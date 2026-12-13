@@ -81,6 +81,30 @@ jobs:
           # This pinned aqt revision supports the compiler-specific Windows SDK directory.
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7'
           arch: win64_msvc2022_64
+      - name: Build and diagnose updater tests first
+        if: steps.merge.outputs.candidate != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:QTDIR = $env:QT_ROOT_DIR
+          $env:PATH = "$(Join-Path $env:QT_ROOT_DIR 'bin');$env:PATH"
+          . ./scripts/devshell.ps1
+          $build = Join-Path $env:RUNNER_TEMP 'quick-grid-build'
+          cmake --preset release -B $build
+          if ($LASTEXITCODE -ne 0) { throw 'Updater test configure failed' }
+          cmake --build $build --config Release --target tst_updater
+          if ($LASTEXITCODE -ne 0) { throw 'Updater test build failed' }
+          ctest --test-dir $build -C Release --verbose --no-tests=error -R '^tst_updater$'
+          if ($LASTEXITCODE -ne 0) {
+            $exe = @(Get-ChildItem -LiteralPath $build -Recurse -Filter 'tst_updater.exe' -File)
+            if ($exe.Count -eq 1) {
+              $log = Join-Path $env:RUNNER_TEMP 'quick-grid-updater-test.txt'
+              & $exe[0].FullName -o "$log,txt"
+              Write-Host "Updater test exit code: $LASTEXITCODE"
+              if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
+            }
+            throw 'Updater tests failed'
+          }
       - name: Build, test and package Windows x64
         if: steps.merge.outputs.candidate != ''
         id: package
@@ -121,6 +145,8 @@ jobs:
           Get-ChildItem -File $out | Sort-Object Name | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(), $_.Name
           } | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+          Write-Host 'Verified package manifest:'
+          Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           "version=$version" >> $env:GITHUB_OUTPUT
       - name: Export tested merge
         if: steps.merge.outputs.candidate != ''
