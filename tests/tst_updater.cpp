@@ -1066,6 +1066,16 @@ private slots:
         if (runAsAdministrator && !elevatesWithoutPrompt())
             QSKIP("needs an administrator account with normal rights here and UAC that elevates without asking "
                   "(ConsentPromptBehaviorAdmin=0); elsewhere the prompt would wait for an answer");
+        // Ordinary CreateProcess launches inherit the test runner's elevation;
+        // GitHub's Windows runner already runs elevated. RUNASADMIN must still
+        // elevate from a non-elevated parent when the test can exercise it.
+        HANDLE token = nullptr;
+        QVERIFY(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        const auto closeToken = qScopeGuard([token] { ::CloseHandle(token); });
+        TOKEN_ELEVATION parentElevation {};
+        DWORD elevationSize = 0;
+        QVERIFY(::GetTokenInformation(token, TokenElevation, &parentElevation, sizeof(parentElevation), &elevationSize));
+        const bool expectedElevated = runAsAdministrator || parentElevation.TokenIsElevated != 0;
         QTemporaryDir dir;
         const QString app = dir.filePath(u"app"_s);
         QVERIFY(QDir().mkpath(app + u"/.stage"_s));
@@ -1103,7 +1113,7 @@ private slots:
         qInfo().noquote() << u"helper log:\n"_s + QString::fromUtf8(readFile(log)).trimmed();
         QCOMPARE(helper.exitCode(), 0);
         QCOMPARE(readFile(app + u"/version.txt"_s), QByteArray("new"));
-        QCOMPARE(readFile(app + u"/data/ran.txt"_s), runAsAdministrator ? QByteArray("new elevated") : QByteArray("new normal"));
+        QCOMPARE(readFile(app + u"/data/ran.txt"_s), expectedElevated ? QByteArray("new elevated") : QByteArray("new normal"));
         QCOMPARE(readFile(app + u"/data/keep.txt"_s), QByteArray("the user's"));
         QVERIFY(!QFileInfo::exists(app + u"/.backup"_s));
         QVERIFY(!QFileInfo::exists(app + u"/.stage"_s));
