@@ -1,0 +1,188 @@
+name: Quick Grid Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quick-grid.yml']
+  schedule:
+    # GitHub reads the schedule from the fork's default branch (main).
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish tested packages to this fork's Releases (one release per version)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: winshun-quick-grid
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'githhhhhhbli/WinShun' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 100
+    outputs:
+      candidate: ${{ steps.merge.outputs.candidate }}
+      base: ${{ steps.merge.outputs.base }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/quick-grid
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge upstream without rewriting fork history
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          base=$(git rev-parse HEAD)
+          git fetch --no-tags https://github.com/LingCore/WinShun.git refs/heads/main
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+              echo "Already contains upstream $upstream"
+              exit 0
+            fi
+          elif ! git merge --no-edit --no-ff "$upstream"; then
+            git status --short
+            echo "::error::Upstream merge failed. Resolve the merge on feat/quick-grid; nothing was pushed."
+            exit 1
+          fi
+          git merge-base --is-ancestor "$base" HEAD
+          git merge-base --is-ancestor "$upstream" HEAD
+          git cat-file -e HEAD:src/app/qml/QuickGridWindow.qml
+          git cat-file -e HEAD:src/app/platform/QuickGridRelease.h
+          git diff --check "$base" HEAD
+          {
+            echo "base=$base"
+            echo "upstream=$upstream"
+            echo "candidate=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005
+        if: steps.merge.outputs.candidate != ''
+        with:
+          version: '6.12.0'
+          arch: win64_msvc2022_64
+      - name: Build, test and package Windows x64
+        if: steps.merge.outputs.candidate != ''
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cmake = Get-Content -Raw CMakeLists.txt
+          if ($cmake -notmatch 'project\(WinShun\s+VERSION\s+(\d+\.\d+\.\d+)') { throw 'Missing WinShun version' }
+          $version = $Matches[1]
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot install Inno Setup' }
+          }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup compiler not found' }
+          $qt = Join-Path $env:QT_ROOT_DIR 'bin'
+          $env:PATH = "$qt;$env:PATH"
+          $stage = Join-Path $env:RUNNER_TEMP 'quick-grid-stage'
+          $build = Join-Path $env:RUNNER_TEMP 'quick-grid-build'
+          $out = Join-Path $PWD 'release-assets'
+          $deploy = Join-Path $stage 'WinShun'
+          New-Item -ItemType Directory -Path $out -Force | Out-Null
+          ./scripts/build.ps1 -QtDir $env:QT_ROOT_DIR -BuildDir $build -DeployDir $deploy
+          ctest --test-dir $build -C Release --output-on-failure --no-tests=error -R '^(tst_quickgrid|tst_quickgridplacement|tst_updater)$'
+          if ($LASTEXITCODE -ne 0) { throw 'Quick Grid or updater tests failed' }
+          Copy-Item LICENSE (Join-Path $deploy 'LICENSE.txt')
+          ./tools/verify-installer.ps1 -WorkDir (Join-Path $env:RUNNER_TEMP 'quick-grid-installer-test') -Iscc $iscc
+          if ($LASTEXITCODE -ne 0) { throw 'Installer verification failed' }
+          & $iscc /Q "/DAppVersion=$version" "/DSourceDir=$deploy" "/DOutputDir=$out" installer/WinShun.iss
+          $setup = Join-Path $out "WinShun-$version-x64-setup.exe"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $setup)) { throw 'Installer packaging failed' }
+          New-Item -ItemType Directory -Path (Join-Path $deploy 'data') | Out-Null
+          Copy-Item installer/portable-data-README.txt (Join-Path $deploy 'data/README.txt')
+          Compress-Archive -LiteralPath $deploy -DestinationPath (Join-Path $out "WinShun-$version-x64-portable.zip")
+          $ocr = (Get-Content -Raw resources/ocr/package.json | ConvertFrom-Json).name
+          python -X utf8 tools/package_ocr.py --build-dir $build --output (Join-Path $out $ocr)
+          if ($LASTEXITCODE -ne 0) { throw 'OCR package verification failed' }
+          Get-ChildItem -File $out | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Export tested merge
+        if: steps.merge.outputs.candidate != ''
+        shell: bash
+        env:
+          BASE: ${{ steps.merge.outputs.base }}
+          CANDIDATE: ${{ steps.merge.outputs.candidate }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE" != "$CANDIDATE" ]]; then
+            git branch quick-grid-candidate "$CANDIDATE"
+            git bundle create release-assets/candidate.bundle quick-grid-candidate "^$BASE"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.merge.outputs.candidate != ''
+        with:
+          name: quick-grid-${{ steps.merge.outputs.candidate }}
+          path: release-assets/
+          if-no-files-found: error
+  sync:
+    needs: build
+    if: needs.build.outputs.candidate != '' && (needs.build.outputs.candidate != needs.build.outputs.base || inputs.publish == true)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/quick-grid
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify candidate, sync branch, optionally release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.build.outputs.base }}
+          CANDIDATE: ${{ needs.build.outputs.candidate }}
+          UPSTREAM: ${{ needs.build.outputs.upstream }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PUBLISH: ${{ inputs.publish == true }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == githhhhhhbli/WinShun ]]
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$CANDIDATE" =~ ^[0-9a-f]{40}$ && "$UPSTREAM" =~ ^[0-9a-f]{40}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(git rev-parse HEAD)" == "$BASE" ]] || { echo 'Fork moved during build; rerun.'; exit 1; }
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "quick-grid-$CANDIDATE" --dir "$RUNNER_TEMP/packages"
+          if [[ "$BASE" != "$CANDIDATE" ]]; then
+            git bundle verify "$RUNNER_TEMP/packages/candidate.bundle"
+            git fetch "$RUNNER_TEMP/packages/candidate.bundle" refs/heads/quick-grid-candidate
+            [[ "$(git rev-parse FETCH_HEAD)" == "$CANDIDATE" ]]
+          fi
+          git merge-base --is-ancestor "$BASE" "$CANDIDATE"
+          git merge-base --is-ancestor "$UPSTREAM" "$CANDIDATE"
+          cd "$RUNNER_TEMP/packages"
+          sha256sum --check --strict SHA256SUMS.txt
+          cd "$GITHUB_WORKSPACE"
+          if [[ "$BASE" != "$CANDIDATE" ]]; then
+            gh auth setup-git --hostname github.com
+            git push origin "$CANDIDATE:refs/heads/feat/quick-grid"
+          fi
+          if [[ "$PUBLISH" != true ]]; then exit 0; fi
+          remote=$(git ls-remote origin refs/heads/feat/quick-grid | cut -f1)
+          [[ "$remote" == "$CANDIDATE" ]] || { echo 'Fork moved; no release created.'; exit 1; }
+          tag="v$VERSION"
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]] || gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$tag is already used. No existing release or tag was changed."
+            exit 1
+          fi
+          git show "$CANDIDATE:docs/release-notes/$tag.md" > "$RUNNER_TEMP/release-notes.md"
+          printf '\n\n## 九宫格定制版\n\n保留 Quick Grid；应用内更新来自本仓库。构建提交： `%s`\n' "$CANDIDATE" >> "$RUNNER_TEMP/release-notes.md"
+          cd "$RUNNER_TEMP/packages"
+          mapfile -t names < <(awk '{print $2}' SHA256SUMS.txt)
+          [[ ${#names[@]} -eq 3 ]]
+          gh release create "$tag" "${names[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$CANDIDATE" --title "WinShun $VERSION · Quick Grid" --notes-file "$RUNNER_TEMP/release-notes.md" --draft
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
