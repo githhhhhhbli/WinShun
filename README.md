@@ -104,7 +104,7 @@
 | [压缩包搜索](src/archive-plugin/package/README.md) | 按文件名找 zip、7z、rar、tar.gz 等压缩包里的文件：直接搜，或打 `zip 名字` 只看压缩包里的；后台只读文件列表，不解压 | 插件库 |
 | [云备份](docs/使用说明.md#外观设置和备份) | 设置自动备份到 WebDAV（坚果云、NAS）或 GitHub 私有仓库，`cloud` 立即备份；云端的备份可选内容恢复、存到本机或删除 | 插件库 |
 | 开发工具 | `json` 格式化、压缩、转义剪贴板里的 JSON，`Enter` 打开树形窗口查看、搜索键名和值；直接粘贴 JSON 也认 | 插件库 |
-| [模型预览](src/modelview-plugin/package/README.md) | 打开 FBX 模型，旋转、平移、缩放着看；右键 `.fbx` 选“预览模型”，也可以设成双击直接打开；`模型` 开窗 | 插件库 |
+| [模型预览](src/modelview-plugin/package/README.md) | 打开 FBX、OBJ 模型，旋转、平移、缩放着看；在搜索结果里右键选“预览模型”，也可以在窗口里打开开关，让双击直接打开；`模型` 开窗 | 插件库 |
 
 想自己写插件：零代码的 `plugin.json`、任意语言的脚本都行，附 Python / PowerShell / C++ SDK，并支持零依赖的主程序原生界面（`hostUi`），见 [插件文档](docs/plugins.md)。
 
@@ -205,6 +205,14 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.90.0**
+
+- ⌨️ **结果上直接设全局快捷键**：右键“设置全局快捷键…”，在那一行按下就生效（#678）。
+- 🔀 **多台电脑同步时收藏可以分开**（关掉“收藏也同步”）；Arke 里拖文件按 `` ` `` 也能弹出收藏圆盘。
+- 🧊 **模型预览能打开 OBJ**（感谢 @csdjk，#680）；修复 Arke 打开坚果云文件夹后 Ctrl+G 总跳到那里（#679）。
+
+详见 [0.90.0 发布说明](docs/release-notes/v0.90.0.md)。
+
 **0.89.0**
 
 - 🔄 **结果列表自己刷新**。搜索窗口开着时，新建、改名、删除的文件直接反映出来（默认开，可关）。
@@ -227,15 +235,7 @@ winget install LingCore.WinShun
 - 📁 **打开 WSL 文件时自动启动发行版**，修复跨权限窗口时 Ctrl+G 找不到映射网络盘的问题。
 - 📷 **截图支持圆角**，修复“识别表格”点了没反应、打码有色条和标注工具条跳动。鼠标手势可调触发角停留时间。
 
-详见 [0.87.0 发布说明](docs/release-notes/v0.87.0.md)。
-
-**0.86.0**
-
-- 🛠️ 修复**按截图键整个屏幕变黑**（显示器拔插过或休眠唤醒后）。
-- 📋 修复装了酷呆桌面这类软件时**在桌面上呼不出剪贴板**，以及开着鼠标手势时**右键偶尔没反应**（#588）。
-- 🖱️ **划词工具条**：选中文字，旁边弹出复制、搜索、翻译、二维码（鼠标手势 2.9.0，默认关）。
-
-详见 [0.86.0 发布说明](docs/release-notes/v0.86.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.87.0 发布说明](docs/release-notes/v0.87.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 ### 常见问题
 
@@ -391,7 +391,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | [Archive search](src/archive-plugin/package/README.md) | Finds files by name inside zip, 7z, rar, tar.gz and other archives: just search, or type `zip name` for archives only; only the lists of files are read, nothing is unpacked | Plugin library |
 | [Cloud backup](docs/features.en.md#looks-and-settings) | Keeps the settings backup on a WebDAV server or in a private GitHub repository; `cloud` backs up; the cloud's backups restore with a choice of parts, save to this PC or are removed | Plugin library |
 | Developer tools | `json` formats, minifies or escapes the JSON on the clipboard, `Enter` opens a tree to browse and search it; JSON pasted into the box works too | Plugin library |
-| [Model preview](src/modelview-plugin/package/README.md) | Look at an FBX model: turn, move and zoom it; right-click a `.fbx` for Preview model, or have a double-click open it; `model` opens the window | Plugin library |
+| [Model preview](src/modelview-plugin/package/README.md) | Look at an FBX or OBJ model: turn, move and zoom it; right-click a result for Preview model, or turn on the switch in the window to have a double-click open it; `model` opens the window | Plugin library |
 
 Write your own: a zero-code `plugin.json` or scripts in any language, with SDKs for Python, PowerShell and C++ plus zero-SDK host-rendered native UI (`hostUi`). See [docs/plugins.en.md](docs/plugins.en.md).
 
@@ -492,6 +492,14 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.90.0**
+
+- ⌨️ **Set a global hotkey right on a result**: right-click, Set global hotkey, press the keys on that row (#678).
+- 🔀 **Favorites can stay apart while syncing** PCs (turn off Sync favorites too); the drop pie now works in Arke.
+- 🧊 **Model preview opens OBJ** (thanks @csdjk, #680); Ctrl+G no longer keeps jumping to a cloud folder opened in Arke (#679).
+
+See the [0.90.0 release notes](docs/release-notes/v0.90.0.md).
+
 **0.89.0**
 
 - 🔄 **Results refresh on their own** while the search window is open (on by default).
@@ -514,15 +522,7 @@ See the [0.88.0 release notes](docs/release-notes/v0.88.0.md).
 - 📁 **Opening a WSL result starts its distribution** if needed. Ctrl+G can reach mapped drives across elevation levels.
 - 📷 **Round the corners of a screenshot**. Table recognition responds again, redactions lose the color streaks and the annotation toolbar stays put. Mouse gestures adds a corner delay setting.
 
-See the [0.87.0 release notes](docs/release-notes/v0.87.0.md).
-
-**0.86.0**
-
-- 🛠️ Fixes **the screen going black on a screenshot** after a monitor was unplugged or asleep.
-- 📋 Fixes **the clipboard not opening from the desktop** with a desktop organiser installed, and **right clicks lost** with mouse gestures on (#588).
-- 🖱️ **Selection toolbar**: select words and Copy, Search, Translate and QR code appear beside them (Mouse gestures 2.9.0, off by default).
-
-See the [0.86.0 release notes](docs/release-notes/v0.86.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.87.0 release notes](docs/release-notes/v0.87.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 ### FAQ
 

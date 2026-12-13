@@ -1143,6 +1143,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     });
     connect(m_launcher.get(), &Launcher::quickFilterSettingsRequested, this, &App::showQuickFilterSettings);
     connect(m_launcher.get(), &Launcher::favoriteSettingsRequested, this, &App::showFavoriteSettings);
+    connect(m_launcher.get(), &Launcher::recordingHotkeyChanged, this, &App::applyRecordingHotkey);
+    m_launcher->setHotkeyCheck([this](const QString& path) { return m_favoriteHotkeyErrors.value(path.toCaseFolded()); });
     connect(m_launcher.get(), &Launcher::pluginSettingsRequested, this, &App::showPluginSettings);
     connect(m_launcher.get(), &Launcher::settingsPlaceRequested, this,
         [this](const QString& command) { showSettingsAt(winshunuri::parse(command)); });
@@ -2724,7 +2726,7 @@ void App::applySettings(bool initial)
         const bool throughCloud = cloud && cloud->enabled && std::ranges::any_of(cloud->settings, [](const auto& setting) {
             return (setting.first == u"webdavUrl" || setting.first == u"githubRepo") && !setting.second.trimmed().isEmpty();
         });
-        m_sync->configure(m_settings.settingsSync, m_settings.backupFolder, throughCloud);
+        m_sync->configure(m_settings.settingsSync, m_settings.backupFolder, throughCloud, m_settings.settingsSyncFavorites);
     }
     m_launcher->setRecordHistory(m_settings.recordHistory);
     m_launcher->setRememberAdmin(m_settings.rememberAdmin);
@@ -2850,7 +2852,7 @@ void App::applyHotkey()
     m_messages->unregisterHotkey(kHotkeyId);
     m_messages->unregisterHotkey(kPanelHotkeyId);
     m_messages->unregisterHotkey(kSettingsHotkeyId);
-    if (m_settingsEditor && m_settingsEditor->recordingHotkey())
+    if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const auto registerChord = [this](int id, const QString& raw, const QString& settingKey) {
         const QString chord = raw.trimmed();
@@ -2916,7 +2918,7 @@ void App::folderMenuHotkey()
 void App::applyFolderMenuHotkey()
 {
     m_messages->unregisterHotkey(kFolderMenuHotkeyId);
-    if (m_settingsEditor && m_settingsEditor->recordingHotkey())
+    if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const QString hotkey = m_settings.folderMenuHotkey.trimmed();
     QString hotkeyError;
@@ -2938,7 +2940,7 @@ void App::applyFolderMenuHotkey()
 void App::applyPastePlainHotkey()
 {
     m_messages->unregisterHotkey(kPastePlainHotkeyId);
-    if (m_settingsEditor && m_settingsEditor->recordingHotkey())
+    if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const QString hotkey = m_settings.pastePlainHotkey.trimmed();
     QString hotkeyError;
@@ -3962,7 +3964,7 @@ void App::applyClipboardHotkeys()
     // before that is registered (and all of them while one is recorded).
     applyQuickPasteHotkeys();
     applyEntryHotkeys(); // after the digits, which they must not be
-    if (m_settingsEditor && m_settingsEditor->recordingHotkey())
+    if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const bool winV = m_settings.clipboardWinV && m_messages->registerHotkey(kWinVHotkeyId, u"Win+V"_s);
     QString state = u"off"_s;
@@ -4009,7 +4011,7 @@ void App::applyQuickPasteHotkeys()
     // GitHub #195). One still held is let go of only once it is up (at most
     // kDrainCapMs): its auto-repeats would be a fresh press there (#175).
     const QString& keys = m_settings.clipboardQuickPaste;
-    const bool recording = m_settingsEditor && m_settingsEditor->recordingHotkey();
+    const bool recording = recordingHotkey();
     const bool wanted = !recording && m_settings.clipboard && (keys == u"ctrl" || keys == u"alt");
     const QString modifier = keys == u"ctrl" ? u"Ctrl"_s : u"Alt"_s;
     const bool suspended = quickPasteSuspended();
@@ -4147,7 +4149,7 @@ void App::applyEntryHotkeys()
 {
     if (!m_messages || !m_clipStore || !m_clipboard)
         return;
-    const bool recording = m_settingsEditor && m_settingsEditor->recordingHotkey();
+    const bool recording = recordingHotkey();
     // Wanted: every entry's keys, while the history is on and none recorded.
     std::vector<std::pair<qint64, QString>> wanted;
     if (!recording && m_settings.clipboard && m_clipStore->isOpen())
@@ -4221,7 +4223,7 @@ void App::applyPluginHotkeysSuspended()
 {
     if (!m_pluginKeyRelay)
         return;
-    const bool recording = m_settingsEditor && m_settingsEditor->recordingHotkey();
+    const bool recording = recordingHotkey();
     const auto failed = m_pluginKeyRelay->setSuspended(recording);
     for (const auto& [owner, errors] : failed) {
         if (owner != kCommandKeysOwner && owner != kFavoriteKeysOwner)
@@ -4234,7 +4236,7 @@ void App::applyCommandHotkeys()
     if (!m_pluginHost || !m_pluginKeyRelay)
         return;
     const plugin::Catalog& catalog = m_pluginHost->catalog();
-    const bool recording = m_settingsEditor && m_settingsEditor->recordingHotkey();
+    const bool recording = recordingHotkey();
     const auto normalizedKeys = [](const Settings::CommandHotkey& h) { return hotkeys::normalized(h.keys); };
     QHash<QString, QString> errors;
     QList<Settings::CommandHotkey> wanted;
@@ -4316,13 +4318,30 @@ void App::applyCommandHotkeys()
         m_messages->showNotification(tr("插件命令的快捷键不可用"), fresh.join(u'\n'));
 }
 
+bool App::recordingHotkey() const
+{
+    return (m_settingsEditor && m_settingsEditor->recordingHotkey()) || (m_launcher && m_launcher->recordingHotkey());
+}
+
+void App::applyRecordingHotkey()
+{
+    applyHotkey();
+    applyClipboardHotkeys();
+    applyTaskbarHotkeys();
+    applyFolderMenuHotkey();
+    applyPastePlainHotkey();
+    applyPluginHotkeysSuspended();
+    applyCommandHotkeys();
+    applyFavoriteHotkeys(); // last: a favorite's keys are not a command's
+}
+
 void App::applyFavoriteHotkeys()
 {
     // Not while the app is still being made (the plugins are set up before
     // its message window is): it is asked again once they are read.
     if (!m_pluginKeyRelay || !m_favorites || !m_messages)
         return;
-    const bool recording = m_settingsEditor && m_settingsEditor->recordingHotkey();
+    const bool recording = recordingHotkey();
     QHash<QString, QString> errors;
     QList<FavoriteHotkey> wanted;
     QStringList names; // of `wanted`
@@ -4390,7 +4409,8 @@ void App::applyFavoriteHotkeys()
     noteApplyProblem(u"Favorites/Hotkeys"_s, all.join(u' '));
     if (m_settingsEditor)
         m_settingsEditor->favorites()->setHotkeyErrors(m_favoriteHotkeyErrors);
-    if (!settingsShown() && !fresh.isEmpty() && !m_aiApplying)
+    // Recorded over a result's row, the box itself says why (savingHotkey).
+    if (!settingsShown() && !fresh.isEmpty() && !m_aiApplying && !(m_launcher && m_launcher->savingHotkey()))
         m_messages->showNotification(tr("收藏的快捷键不可用"), fresh.join(u'\n'));
 }
 
@@ -5639,7 +5659,7 @@ void App::applyTaskbarHotkeys()
 {
     m_messages->unregisterHotkey(kWinSHotkeyId);
     m_messages->unregisterHotkey(kScreenClipHotkeyId);
-    if (m_settingsEditor && m_settingsEditor->recordingHotkey())
+    if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const bool winS = m_settings.taskbarWinS && m_messages->registerHotkey(kWinSHotkeyId, u"Win+S"_s);
     QString state = u"off"_s;
@@ -6004,14 +6024,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         editor->setMonitor(m_health.get());
         connect(editor, &SettingsEditor::giveBackMemoryRequested, this, &App::giveMemoryBack);
         connect(editor, &SettingsEditor::pagesWentAway, this, &App::settingsPagesWentAway);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyHotkey);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyClipboardHotkeys);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyTaskbarHotkeys);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyFolderMenuHotkey);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyPastePlainHotkey);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyPluginHotkeysSuspended);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyCommandHotkeys);
-        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyFavoriteHotkeys);
+        connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyRecordingHotkey);
         editor->favorites()->setHotkeyErrors(m_favoriteHotkeyErrors);
         editor->plugins()->setCommandHotkeyErrors(m_commandHotkeyErrors);
         editor->plugins()->setSettingHotkeyErrors(m_settingHotkeyErrors);
@@ -12507,8 +12520,8 @@ App::AiApplyReport App::applyAiState(const aisettings::State& wanted,
             }
         } else if (entry->effect == aisettings::Effect::AppRestart) {
             report.notes.insert(key, u"Takes effect after Win顺 restarts."_s);
-        } else if (entry->type == aisettings::Type::Hotkey && m_settingsEditor && m_settingsEditor->recordingHotkey()) {
-            report.notes.insert(key, u"The settings window is recording a shortcut just now: this one is registered when that ends."_s);
+        } else if (entry->type == aisettings::Type::Hotkey && recordingHotkey()) {
+            report.notes.insert(key, u"A shortcut is being recorded just now: this one is registered when that ends."_s);
         }
         if (key == u"Clipboard/QuickPaste" && !m_applyProblems.value(key).isEmpty())
             report.notes.insert(key, m_applyProblems.value(key)); // partial registration: name the unavailable digits

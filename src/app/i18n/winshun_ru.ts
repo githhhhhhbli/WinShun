@@ -6471,6 +6471,14 @@
         <source>还没有搜索记录</source>
         <translation>История поиска еще не добавлена</translation>
     </message>
+    <message>
+        <source>清除全部搜索记录</source>
+        <translation>Очистить всю историю поиска</translation>
+    </message>
+    <message>
+        <source>确认清除</source>
+        <translation>Очистить</translation>
+    </message>
 </context>
 <context>
     <name>QuickFiltersSection</name>
@@ -11509,8 +11517,8 @@
         <translation>Сетевые и WSL папки</translation>
     </message>
     <message>
-        <source>添加整台服务器（如 \\192.168.1.10）、共享文件夹或 WSL 目录，和本机文件一起搜索</source>
-        <translation>Добавьте целую сервер (например \\192.168.1.10), общую папку или WSL папку для поиска вместе с локальными файлами</translation>
+        <source>添加整台服务器（如 %1）、共享文件夹或 WSL 目录，和本机文件一起搜索</source>
+        <translation>Добавьте целую сервер (например %1), общую папку или WSL папку для поиска вместе с локальными файлами</translation>
     </message>
     <message>
         <source>粘贴服务器、共享路径、WebDAV 或 WSL 路径</source>
@@ -12739,6 +12747,22 @@
     <message>
         <source>复制并打开 Arke 设置</source>
         <translation>Копировать и открыть настройки Arke</translation>
+    </message>
+    <message>
+        <source>收藏也同步</source>
+        <translation>Синхронизировать избранное</translation>
+    </message>
+    <message>
+        <source>收藏夹独立;两台电脑收藏不一样;favorites sync</source>
+        <translation>отдельное избранное;разное избранное;favorites sync</translation>
+    </message>
+    <message>
+        <source>几台电脑的收藏和分组保持一致：这台删掉一项，别的电脑上也删掉</source>
+        <translation>Избранное и группы одинаковы на всех компьютерах: удалённое здесь удаляется и там</translation>
+    </message>
+    <message>
+        <source>这台电脑的收藏和分组自己管：不发给别的电脑，也不收它们的</source>
+        <translation>У этого компьютера своё избранное и группы: они не отправляются и не принимаются</translation>
     </message>
 </context>
 <context>
@@ -15842,6 +15866,14 @@
         <source>只看从“%1”复制的</source>
         <translation>Только то, что скопировано из «%1»</translation>
     </message>
+    <message>
+        <source>隐藏“%1”</source>
+        <translation>Скрыть «%1»</translation>
+    </message>
+    <message>
+        <source>显示“%1”</source>
+        <translation>Показать «%1»</translation>
+    </message>
 </context>
 <context>
     <name>ws::ClipboardKeys</name>
@@ -18864,6 +18896,30 @@
     <message>
         <source>用 %1 打开</source>
         <translation>Открыть в %1</translation>
+    </message>
+    <message>
+        <source>设置全局快捷键…</source>
+        <translation>Назначить горячую клавишу…</translation>
+    </message>
+    <message>
+        <source>给“%1”设全局快捷键：按下就生效，Esc 取消</source>
+        <translation>Клавиши для «%1» · Esc</translation>
+    </message>
+    <message>
+        <source>给“%1”设全局快捷键：按下就生效并加入收藏夹，Esc 取消</source>
+        <translation>Клавиши для «%1», в избранное · Esc</translation>
+    </message>
+    <message>
+        <source>已去掉“%1”的快捷键</source>
+        <translation>Горячая клавиша для «%1» убрана</translation>
+    </message>
+    <message>
+        <source>按 %1 打开“%2”（已加入收藏夹）</source>
+        <translation>%1 открывает «%2» (добавлено в избранное)</translation>
+    </message>
+    <message>
+        <source>按 %1 打开“%2”</source>
+        <translation>%1 открывает «%2»</translation>
     </message>
 </context>
 <context>
@@ -22195,6 +22251,17 @@
     <message>
         <source>“%1”不是电脑上的文件，没法预览</source>
         <translation>«%1» — не файл на этом ПК, поэтому его нельзя предварительно просмотреть</translation>
+    </message>
+</context>
+<context>
+    <name>RowHotkeyBox</name>
+    <message>
+        <source>按新的组合键，退格键去掉</source>
+        <translation>Новое сочетание; Backspace — убрать</translation>
+    </message>
+    <message>
+        <source>请按下组合键…</source>
+        <translation>Нажмите комбинацию клавиш…</translation>
     </message>
 </context>
 </TS>

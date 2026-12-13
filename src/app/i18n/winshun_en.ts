@@ -6457,6 +6457,14 @@ Send suggestions and problems on our website</translation>
         <source>还没有搜索记录</source>
         <translation>No search history yet</translation>
     </message>
+    <message>
+        <source>清除全部搜索记录</source>
+        <translation>Clear all search history</translation>
+    </message>
+    <message>
+        <source>确认清除</source>
+        <translation>Clear</translation>
+    </message>
 </context>
 <context>
     <name>QuickFiltersSection</name>
@@ -11481,8 +11489,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Network and WSL folders</translation>
     </message>
     <message>
-        <source>添加整台服务器（如 \\192.168.1.10）、共享文件夹或 WSL 目录，和本机文件一起搜索</source>
-        <translation>Add a whole server (such as \\192.168.1.10), a shared folder, or a WSL folder to search alongside local files</translation>
+        <source>添加整台服务器（如 %1）、共享文件夹或 WSL 目录，和本机文件一起搜索</source>
+        <translation>Add a whole server (such as %1), a shared folder, or a WSL folder to search alongside local files</translation>
     </message>
     <message>
         <source>粘贴服务器、共享路径、WebDAV 或 WSL 路径</source>
@@ -12711,6 +12719,22 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>复制并打开 Arke 设置</source>
         <translation>Copy and open Arke settings</translation>
+    </message>
+    <message>
+        <source>收藏也同步</source>
+        <translation>Sync favorites too</translation>
+    </message>
+    <message>
+        <source>收藏夹独立;两台电脑收藏不一样;favorites sync</source>
+        <translation>separate favorites;different favorites on two PCs;favorites sync</translation>
+    </message>
+    <message>
+        <source>几台电脑的收藏和分组保持一致：这台删掉一项，别的电脑上也删掉</source>
+        <translation>The same favorites and groups on all your PCs: one removed here is removed there too</translation>
+    </message>
+    <message>
+        <source>这台电脑的收藏和分组自己管：不发给别的电脑，也不收它们的</source>
+        <translation>This PC keeps its own favorites and groups: none sent to other PCs, none taken from them</translation>
     </message>
 </context>
 <context>
@@ -15775,6 +15799,14 @@ Double-click grip: expand/collapse search panel</translation>
         <source>只看从“%1”复制的</source>
         <translation>Only what was copied from “%1”</translation>
     </message>
+    <message>
+        <source>隐藏“%1”</source>
+        <translation>Hide “%1”</translation>
+    </message>
+    <message>
+        <source>显示“%1”</source>
+        <translation>Show “%1”</translation>
+    </message>
 </context>
 <context>
     <name>ws::ClipboardKeys</name>
@@ -18732,6 +18764,30 @@ Content index: %5</translation>
     <message>
         <source>用 %1 打开</source>
         <translation>Open with %1</translation>
+    </message>
+    <message>
+        <source>设置全局快捷键…</source>
+        <translation>Set global hotkey…</translation>
+    </message>
+    <message>
+        <source>给“%1”设全局快捷键：按下就生效，Esc 取消</source>
+        <translation>Press keys for “%1” · Esc cancels</translation>
+    </message>
+    <message>
+        <source>给“%1”设全局快捷键：按下就生效并加入收藏夹，Esc 取消</source>
+        <translation>Press keys for “%1” (to favorites) · Esc</translation>
+    </message>
+    <message>
+        <source>已去掉“%1”的快捷键</source>
+        <translation>Removed the hotkey of “%1”</translation>
+    </message>
+    <message>
+        <source>按 %1 打开“%2”（已加入收藏夹）</source>
+        <translation>%1 now opens “%2” (added to favorites)</translation>
+    </message>
+    <message>
+        <source>按 %1 打开“%2”</source>
+        <translation>%1 now opens “%2”</translation>
     </message>
 </context>
 <context>
@@ -22032,6 +22088,17 @@ Content index: %5</translation>
     <message>
         <source>“%1”不是电脑上的文件，没法预览</source>
         <translation>“%1” is not a file on this PC, so it cannot be previewed</translation>
+    </message>
+</context>
+<context>
+    <name>RowHotkeyBox</name>
+    <message>
+        <source>按新的组合键，退格键去掉</source>
+        <translation>Press new keys; Backspace removes</translation>
+    </message>
+    <message>
+        <source>请按下组合键…</source>
+        <translation>Press a key combination…</translation>
     </message>
 </context>
 </TS>
