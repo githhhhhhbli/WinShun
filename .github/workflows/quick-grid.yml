@@ -145,6 +145,8 @@ jobs:
           Get-ChildItem -File $out | Sort-Object Name | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(), $_.Name
           } | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
+          Write-Host 'Verified package manifest:'
+          Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           "version=$version" >> $env:GITHUB_OUTPUT
       - name: Export tested merge
         if: steps.merge.outputs.candidate != ''
