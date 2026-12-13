@@ -14,6 +14,11 @@ Item {
     property string iconSource
     property string iconGlyph
     property real iconX: 16
+    // Set: the icon is a key, this drawn under it (the settings' logo: a TitleNavButton, to
+    // the search box). A Component, not that type named here: plugins' windows build this
+    // file in without it (src/*-plugin/CMakeLists.txt).
+    property Component iconKeyComponent
+    readonly property Item iconKey: keyLoader.item
     property color foreground: Theme.text
     // The close button asks (closeRequested) instead of closing the window, for a window that
     // empties itself first (EditWindow). Not by refusing the window's closing: that also stops
@@ -43,9 +48,18 @@ Item {
     Component.onCompleted: {
         frame.addDragArea(bar)
         frame.addControl(buttons)
+        frame.addControl(keyLoader)
         frame.addControl(toolRow)
         frame.addControl(leadingToolRow)
         frame.setMaximizeButton(maximize)
+    }
+
+    Loader { // under the icon, when the icon is a key
+        id: keyLoader
+        active: bar.labelled && bar.iconKeyComponent !== null
+        sourceComponent: bar.iconKeyComponent
+        x: bar.iconX + 8 - width / 2
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     Image {
@@ -58,7 +72,7 @@ Item {
         readonly property int pixels: Math.round(16 * dpr)
 
         x: bar.iconX
-        y: Math.round((bar.height - 16) / 2)
+        y: Theme.snap((bar.height - 16) / 2 + (keyLoader.item?.contentOffsetY ?? 0), dpr)
         width: pixels / dpr
         height: pixels / dpr
         source: bar.iconGlyph.length > 0 ? "" : (bar.iconSource.length > 0 ? bar.iconSource : bar.frame.icon)

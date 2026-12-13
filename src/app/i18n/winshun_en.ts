@@ -2406,6 +2406,18 @@
         <source>来源</source>
         <translation>Source</translation>
     </message>
+    <message>
+        <source>已选 %1 条，再按 Ctrl+A 加上固定和分组里的 %2 条</source>
+        <translation>%1 picked · Ctrl+A again adds %2 pinned or grouped</translation>
+    </message>
+    <message>
+        <source>记住这个位置</source>
+        <translation>Keep it here</translation>
+    </message>
+    <message>
+        <source>以后剪贴板都开在这里；设置 › 剪贴板里可以改回</source>
+        <translation>The clipboard will open here from now on; change it back in Settings › Clipboard</translation>
+    </message>
 </context>
 <context>
     <name>ClipboardWindow</name>
@@ -12736,6 +12748,10 @@ Double-click grip: expand/collapse search panel</translation>
         <source>这台电脑的收藏和分组自己管：不发给别的电脑，也不收它们的</source>
         <translation>This PC keeps its own favorites and groups: none sent to other PCs, none taken from them</translation>
     </message>
+    <message>
+        <source>打开搜索框</source>
+        <translation>Open the search bar</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -13170,6 +13186,18 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>遮住或显示内容</source>
         <translation>Mask or reveal content</translation>
+    </message>
+    <message>
+        <source>全选；固定和分组里的，再按一次加上</source>
+        <translation>Select all; press again to add the pinned and grouped</translation>
+    </message>
+    <message>
+        <source>拖动顶部</source>
+        <translation>Drag the top</translation>
+    </message>
+    <message>
+        <source>移动窗口；要每次都开在那里，选“上次的位置”</source>
+        <translation>Move the window; to open there every time, choose “Where it was last”</translation>
     </message>
 </context>
 <context>
@@ -14889,6 +14917,10 @@ Double-click grip: expand/collapse search panel</translation>
         <source>蓝牙</source>
         <comment>an example typed in the search box</comment>
         <translation>bluetooth</translation>
+    </message>
+    <message>
+        <source>以后都开在这里，设置 › 剪贴板里可以改回</source>
+        <translation>It opens here from now on; change it back in Settings › Clipboard</translation>
     </message>
 </context>
 <context>

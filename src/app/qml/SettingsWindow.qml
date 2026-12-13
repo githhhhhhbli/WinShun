@@ -1739,6 +1739,19 @@ Window {
         frame: window.frame
         title: window.title + " - " + Qt.application.displayName
         iconX: navList.x + 16 // over the categories' icons, the title over their names
+        iconKeyComponent: TitleNavButton { // the logo: to the search box
+            objectName: "titleBarIconKey"
+            implicitWidth: 28
+            menu: false
+            warm: window.warm
+            dpr: window.dpr
+            accessibleName: qsTr("打开搜索框")
+            onClicked: {
+                titleKeyTip.dismiss()
+                window.close()
+                window.editor.tryFeature("search")
+            }
+        }
         foreground: window.warm ? WarmPalette.ink : Theme.text
         leadingToolsX: nav.width // icon ink sits at nav.width + 8, lined up with the page title and cards below
         leadingTools: [
@@ -1798,13 +1811,16 @@ Window {
         }
     }
 
-    HoverTip { // shared gliding tooltip for the title bar's Back / Forward keys
+    HoverTip { // shared gliding tooltip for the title bar's logo and Back / Forward keys
+        id: titleKeyTip
         target: historyMenu.open ? null
+                : titleBar.iconKey?.hovered ? titleBar.iconKey
                 : backButton.hovered ? backButton
                 : forwardButton.hovered ? forwardButton
                 : null
-        text: backButton.hovered ? backButton.accessibleName : forwardButton.accessibleName
-        shortcut: backButton.hovered ? "Alt+←" : "Alt+→"
+        text: titleBar.iconKey?.hovered ? titleBar.iconKey.accessibleName
+              : backButton.hovered ? backButton.accessibleName : forwardButton.accessibleName
+        shortcut: titleBar.iconKey?.hovered ? window.openKeys : backButton.hovered ? "Alt+←" : "Alt+→"
         dpr: window.dpr
     }
 
@@ -8395,6 +8411,7 @@ Window {
                     parts: ({
                         captureKeywordError: captureKeywordError, // the probe's (--settings-reopen-check)
                         clipboardUiSizeRow: clipboardUiSizeRow,
+                        clipboardOpenAtRow: clipboardOpenAtRow,
                         clipboardWinVRow: clipboardWinVRow,
                         clipboardHotkeyRow: clipboardHotkeyRow,
                         pastePlainHotkeyRow: pastePlainHotkeyRow,
