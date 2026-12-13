@@ -1,8 +1,7 @@
 name: Quick Grid Windows
 on:
   push:
-    branches: [main]
-    paths: ['.github/workflows/quick-grid.yml']
+    branches: [main, 'quick-grid-sync/**']
   schedule:
     # GitHub reads the schedule from the fork's default branch (main).
     - cron: '23 2 * * *'
@@ -20,7 +19,10 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'githhhhhhbli/WinShun' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'githhhhhhbli/WinShun' &&
+      (github.ref == 'refs/heads/main' ||
+      (github.event_name == 'push' && github.actor == 'githhhhhhbli' && startsWith(github.ref, 'refs/heads/quick-grid-sync/')))
     runs-on: windows-2022
     timeout-minutes: 100
     outputs:
@@ -44,7 +46,14 @@ jobs:
           base=$(git rev-parse HEAD)
           git fetch --no-tags https://github.com/LingCore/WinShun.git refs/heads/main
           upstream=$(git rev-parse FETCH_HEAD)
-          if git merge-base --is-ancestor "$upstream" HEAD; then
+          if [[ "$GITHUB_REF" == refs/heads/quick-grid-sync/* ]]; then
+            # A conflict repair must be based on the current feature and upstream tips.
+            git fetch --no-tags origin "$GITHUB_REF"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]
+            git merge-base --is-ancestor "$base" "$GITHUB_SHA"
+            git merge-base --is-ancestor "$upstream" "$GITHUB_SHA"
+            git switch --detach "$GITHUB_SHA"
+          elif git merge-base --is-ancestor "$upstream" HEAD; then
             if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
               echo "Already contains upstream $upstream"
               exit 0
