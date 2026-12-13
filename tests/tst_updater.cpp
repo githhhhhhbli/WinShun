@@ -8,6 +8,7 @@
 #include "UpdatePackage.h"
 #include "platform/Http.h"
 #include "platform/IniStore.h"
+#include "platform/QuickGridRelease.h"
 #include "Swap.h"
 #include "UsageReport.h"
 
@@ -238,6 +239,35 @@ class TestUpdater : public QObject {
     Q_OBJECT
 
 private slots:
+    void quickGridUsesOnlyOwnReleaseAndRequestedPackage()
+    {
+        const auto makeAsset = [](const QString& name, const QString& repo) {
+            return QJsonObject{
+                {u"name"_s, name},
+                {u"size"_s, 123},
+                {u"digest"_s, u"sha256:"_s + QString(64, u'a')},
+                {u"browser_download_url"_s, u"https://github.com/"_s + repo + u"/releases/download/v0.91.0/"_s + name},
+            };
+        };
+        const auto own = u"githhhhhhbli/WinShun"_s;
+        const auto setup = u"WinShun-0.91.0-x64-setup.exe"_s;
+        const auto portable = u"WinShun-0.91.0-x64-portable.zip"_s;
+        QJsonObject response{
+            {u"tag_name"_s, u"v0.91.0"_s},
+            {u"assets"_s, QJsonArray{makeAsset(setup, own), makeAsset(portable, own),
+                               makeAsset(setup, u"LingCore/WinShun"_s), makeAsset(u"SHA256SUMS.txt"_s, own)}},
+        };
+        for (const bool isPortable : {false, true}) {
+            const auto chosen = release::parse(quickGridRelease::feedBody(QJsonDocument(response).toJson(), isPortable));
+            QVERIFY(chosen.has_value());
+            QCOMPARE(chosen->assets.size(), 1);
+            QCOMPARE(chosen->assets.front().name, isPortable ? portable : setup);
+            QVERIFY(chosen->assets.front().url.contains(own));
+        }
+        response.insert(u"assets"_s, QJsonArray{makeAsset(setup, u"LingCore/WinShun"_s)});
+        QVERIFY(quickGridRelease::feedBody(QJsonDocument(response).toJson(), false).isEmpty());
+    }
+
     // GitHub #300: what a silent Setup waited for, from its log.
     void setupLogNamesWhatHeldTheFiles()
     {

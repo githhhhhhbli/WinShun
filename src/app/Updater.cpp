@@ -6,6 +6,7 @@
 #include "UsageReport.h"
 #include "platform/Http.h"
 #include "platform/IniStore.h"
+#include "platform/QuickGridRelease.h"
 #include "platform/Integrity.h"
 #include "platform/Shell.h"
 
@@ -39,7 +40,7 @@ namespace {
 // Checked at every start, then every 10 minutes (looked at every 5, so a
 // sleeping PC catches up when it wakes), so that a version the publisher
 // pushes at once (release::Push::Now) reaches everyone within minutes of
-// lcstp.com having it. Cheap: from the second check of a run on, the
+// the fork publishing it. Cheap: from the second check of a run on, the
 // request carries the last answer's ETag, and an unchanged answer is a 304
 // without a body.
 constexpr auto kInterval = std::chrono::minutes(10);
@@ -47,7 +48,7 @@ constexpr auto kLook = std::chrono::minutes(5);
 // The packages are 40-60 MB; a hundred times more is no update of ours.
 constexpr qint64 kMaxPackageBytes = 400LL << 20;
 // Where the downloads page is, for a copy that cannot update itself.
-constexpr auto kDownloadsPage = "https://lcstp.com/projects/winshun#downloads";
+constexpr auto kDownloadsPage = quickGridRelease::kPage;
 // The portable copy's new files and its old ones while they are swapped:
 // inside the program folder, so on its volume (moves are renames) and
 // known to be writable. WinShunUpdate.exe removes both when it is done.
@@ -86,13 +87,8 @@ QString updatesDir()
 QString feedUrl(bool portable)
 {
     QString url = qEnvironmentVariable("WINSHUN_UPDATE_FEED");
-    if (url.isEmpty()) {
-        const QOperatingSystemVersion os = QOperatingSystemVersion::current();
-        url = u"https://lcstp.com/updates/winshun/stable.json?platform=windows&arch=x64&osVersion=%1.%2.%3"_s
-                  .arg(os.majorVersion())
-                  .arg(os.minorVersion())
-                  .arg(os.microVersion());
-    }
+    if (url.isEmpty())
+        return QString::fromLatin1(quickGridRelease::kFeed);
     if (portable && !url.contains(u"package="_s))
         url += (url.contains(u'?') ? u"&"_s : u"?"_s) + u"package=portable"_s;
     return url;
@@ -288,7 +284,10 @@ void Updater::reportIfDue()
     const QDate today = QDate::currentDate();
     if (!usage::due(state().value(u"Usage/LastReport"_s).toDate(), today))
         return;
-    const QString url = usage::reportUrl(feedUrl(false));
+    const QString customFeed = qEnvironmentVariable("WINSHUN_UPDATE_FEED");
+    if (customFeed.isEmpty())
+        return; // GitHub Releases has no WinShun usage service.
+    const QString url = usage::reportUrl(customFeed);
     if (url.isEmpty())
         return;
     // Remembered before it is sent: a failure waits for tomorrow, as
@@ -321,7 +320,10 @@ void Updater::fetchUserCounts()
 {
     if (m_userCountsAsked.isValid() && m_userCountsAsked.secsTo(QDateTime::currentDateTime()) < 600)
         return;
-    const QString url = usage::projectsUrl(feedUrl(false));
+    const QString customFeed = qEnvironmentVariable("WINSHUN_UPDATE_FEED");
+    if (customFeed.isEmpty())
+        return; // GitHub Releases has no WinShun usage service.
+    const QString url = usage::projectsUrl(customFeed);
     if (url.isEmpty())
         return;
     m_userCountsAsked = QDateTime::currentDateTime();
@@ -374,13 +376,19 @@ void Updater::check(bool manual)
     emit changed();
 
     // Scoop installs the portable zip.
-    const QString url = feedUrl(m_kind == update::Kind::Portable || m_kind == update::Kind::Scoop);
+    const bool portable = m_kind == update::Kind::Portable || m_kind == update::Kind::Scoop;
+    const bool forkFeed = qEnvironmentVariableIsEmpty("WINSHUN_UPDATE_FEED");
+    const QString url = feedUrl(portable);
     // The answer this run already has, unless the user asks: a 304 then.
     QList<std::pair<QString, QString>> headers;
     if (!manual && m_checkedThisRun && !m_etag.isEmpty())
         headers.append({u"If-None-Match"_s, m_etag});
-    QThreadPool::globalInstance()->start([self = QPointer(this), url, headers, manual] {
-        const http::Response response = http::get(url, headers, 20000, 1 << 20);
+    QThreadPool::globalInstance()->start([self = QPointer(this), url, headers, manual, forkFeed, portable] {
+        auto response = http::get(url, headers, 20000, 1 << 20);
+        if (forkFeed && response.status == 200)
+            response.body = quickGridRelease::feedBody(response.body, portable);
+        else if (forkFeed && response.status == 404)
+            response.status = 204; // no public release yet
         QMetaObject::invokeMethod(qApp, [self, response, manual] {
             if (self)
                 self->finishCheck(response.status, response.body, response.error, response.etag, manual);
@@ -524,7 +532,11 @@ void Updater::announceIfDue()
 
 void Updater::openDownloadPage()
 {
-    shell::openUrl(release::releasePage(m_release ? m_release->pageUrl : QString()));
+    if (!qEnvironmentVariableIsEmpty("WINSHUN_UPDATE_FEED")) {
+        shell::openUrl(release::releasePage(m_release ? m_release->pageUrl : QString()));
+        return;
+    }
+    shell::openUrl(m_release ? m_release->pageUrl : QString::fromLatin1(kDownloadsPage));
 }
 
 void Updater::openDownloads()
@@ -811,7 +823,7 @@ void Updater::downloaded(const std::shared_ptr<Job>& job, const update::Download
         // WinVerifyTrust on the held file compared with it, never with
         // anything the service's answer names (whoever could change that
         // could name their own). They are not signed yet, so nothing is
-        // checked here: what makes them trustworthy is https to lcstp.com,
+        // checked here: what makes them trustworthy is HTTPS to the configured release feed,
         // the SHA-256 it gave and the version below.
         if (verdict.why.isEmpty() && !portable)
             checkVersion(job->file, u"Setup"_s);

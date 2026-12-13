@@ -150,3 +150,11 @@ git fetch upstream
 git rebase upstream/main
 ```
 绝大多数上游变更都能自动合并，人工仅需关注极少数标注了 `// Quick Grid` 的接入行。
+
+## 跟随上游与独立发布
+
+- 定制源代码在 `feat/quick-grid`；`main` 保持原有默认分支角色，只额外承载 Actions 配置。
+- Actions 每天尝试合入 `LingCore/WinShun:main`。Windows Release 构建、Quick Grid 和更新器测试、安装器验证都通过后才普通推送，不强推、不重写历史。遇到冲突或失败，Actions 留下错误，远端功能分支不更新。
+- 在 **Actions → Quick Grid Windows → Run workflow** 中从 `main` 运行。默认只构建和上传产物；勾选 `publish` 才把工具验证通过的 Windows x64 安装版、便携版、OCR 包和 SHA256 发布到本 fork。一个上游数字版本仅发一次；相同版本的后续提交仍可下载 Actions 构建，不覆盖已发版。
+- 应用内升级读取 `githhhhhhbli/WinShun` 的正式 GitHub Release，不回退到上游。发布前建议先解压便携版验证九宫格，因为安装版沿用原版 WinShun 的安装标识，会更新现有安装，不是并排安装。
+- 不要在 fork 中使用上游的 `scripts/release.ps1 -Publish`；此 fork 的发布入口是上述 Actions。

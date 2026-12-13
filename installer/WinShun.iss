@@ -35,7 +35,7 @@
   #define AppGuid "C582F95C-EAF2-4AF2-961D-E35C4506652A"
   #define DesktopLink "{autodesktop}\" + AppName
 #endif
-#define Repository "https://github.com/LingCore/WinShun"
+#define Repository "https://github.com/githhhhhhbli/WinShun"
 
 [Setup]
 ; Never change the AppId: it is how a new version finds the old one.

@@ -1,4 +1,5 @@
 #include "OcrPackage.h"
+#include "QuickGridRelease.h"
 
 #include "DiagnosticLog.h"
 #include "OcrFiles.h"
@@ -627,7 +628,7 @@ void OcrPackage::refresh()
 
 QString OcrPackage::link() const
 {
-    return u"https://github.com/LingCore/WinShun/releases/download/v"_s + QString::fromLatin1(WINSHUN_VERSION) + u'/' + ocr::package().name;
+    return QString::fromLatin1(quickGridRelease::kAssetPrefix) + u'v' + QString::fromLatin1(WINSHUN_VERSION) + u'/' + ocr::package().name;
 }
 
 void OcrPackage::download()
