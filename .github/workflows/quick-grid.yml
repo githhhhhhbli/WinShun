@@ -67,7 +67,10 @@ jobs:
           git merge-base --is-ancestor "$upstream" HEAD
           git cat-file -e HEAD:src/app/qml/QuickGridWindow.qml
           git cat-file -e HEAD:src/app/platform/QuickGridRelease.h
-          git diff --check "$base" HEAD
+          # Keep PowerPoint's byte-for-byte clipboard fixture from upstream.
+          fixture=tests/data/clipboard/powerpoint-column.html
+          git diff --exit-code "$upstream" HEAD -- "$fixture"
+          git diff --check "$base" HEAD -- . ":(exclude)$fixture"
           {
             echo "base=$base"
             echo "upstream=$upstream"
