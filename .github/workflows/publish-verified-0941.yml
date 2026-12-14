@@ -1,0 +1,52 @@
+name: Publish verified WinShun v0.94.1
+on:
+  push:
+    branches: [release-once/v0.94.1]
+    paths: [.github/workflows/publish-verified-0941.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'githhhhhhbli/WinShun' && github.ref == 'refs/heads/release-once/v0.94.1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify and publish the already tested package
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=githhhhhhbli/WinShun
+          tag=v0.94.1
+          candidate=49b57571314c6584b5566554b468e5ad0a6dbbe6
+          run=49259580414
+          artifact=16749239463
+          portable=WinShun-0.94.1-x64-portable.zip
+          setup=WinShun-0.94.1-x64-setup.exe
+          ocr=WinShun-ocr-ppocr-v6-ort1.30.0-x64.zip
+          remote=$(gh api "repos/$repo/git/ref/heads/feat/quick-grid" --jq .object.sha)
+          [[ "$remote" == "$candidate" ]]
+          [[ "$(gh api "repos/$repo/actions/jobs/151597187859" --jq '.conclusion + ":" + (.run_id|tostring)')" == "success:$run" ]]
+          [[ "$(gh api "repos/$repo/actions/artifacts/$artifact" --jq '.name + ":" + (.workflow_run.id|tostring) + ":" + (.expired|tostring)')" == "quick-grid-$candidate:$run:false" ]]
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1 || git ls-remote --exit-code --tags "https://github.com/$repo.git" "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag or release already exists; nothing was overwritten."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/publish"
+          cd "$RUNNER_TEMP/publish"
+          gh run download "$run" --repo "$repo" --name "quick-grid-$candidate" --dir .
+          sed 's/\r$//' SHA256SUMS.txt > verified-sums.txt
+          cat > expected-sums.txt <<'SUMS'
+          a93cdea8842de639384cfa28015b720d4332fada145778d98a7000036169459c  WinShun-0.94.1-x64-portable.zip
+          21fcad7eacc1849554bf0d945a5603a9ecacfe261e3f5dc52a063de11e0a2176  WinShun-0.94.1-x64-setup.exe
+          ccb82d77a545f183504edc51e6353370742d0423b71fa1cf7800db919494277e  WinShun-ocr-ppocr-v6-ort1.30.0-x64.zip
+          SUMS
+          diff -u expected-sums.txt verified-sums.txt
+          sha256sum --check --strict expected-sums.txt
+          cp expected-sums.txt SHA256SUMS.txt
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/docs/release-notes/$tag.md?ref=$candidate" > release-notes.md
+          printf '\n\n## 九宫格定制版\n\n保留 Quick Grid，应用内更新来自本仓库。构建提交： `%s`。\n' "$candidate" >> release-notes.md
+          gh release create "$tag" "$portable" "$setup" "$ocr" SHA256SUMS.txt --repo "$repo" --target "$candidate" --title 'WinShun 0.94.1 · Quick Grid' --notes-file release-notes.md --draft
+          gh release edit "$tag" --repo "$repo" --draft=false --latest
