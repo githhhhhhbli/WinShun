@@ -2999,6 +2999,8 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         // "Favorites" also matches the opening-menu option; use this page's exact setting title.
         {QCoreApplication::translate("FavoritesSection", "拖文件时按 ` 键，弹出收藏圆盘"), favoritesPage, 0},
         {QCoreApplication::translate("SettingsWindow", "网络与 WSL 文件夹"), scopePage, 3},
+        // Where the search box's link to the data folder lands (GitHub #714).
+        {QCoreApplication::translate("SettingsWindow", "也搜索 Win顺 自己的数据文件夹"), scopePage, 0},
         // Under 建立内容索引, which brings it up while the index is off.
         {QCoreApplication::translate("SettingsWindow", "只在电脑空闲时建立索引"), scopePage, 4},
         {QCoreApplication::translate("SettingsWindow", "排序"), resultsPage, 0},
@@ -3759,6 +3761,8 @@ int runSettings(const QStringList& args)
         return finish(window, checkDonatePlace(window, editor, out));
     if (args.contains(u"--gleaning-new"_s)) // the badge and the pulse for a work the 拾穗计划 page has not shown
         return finish(window, checkGleaningNew(window, editor, out));
+    if (args.contains(u"--gleaning-announce"_s)) // a work new on the 拾穗计划 page told of once (NewWorkDialog)
+        return finish(window, checkGleaningAnnounce(window, editor, out));
     if (args.contains(u"--update-failed"_s)) // the update dialog after a failed install
         return finish(window, checkUpdateFailed(window, updater, out));
     if (args.contains(u"--update-notes"_s)) { // <release-notes.md>: the update dialog as it shows that version
@@ -19614,13 +19618,14 @@ bool checkExcludedRecovery(QQmlEngine* qml, const QDir& output, bool countData)
         const auto textOf = [&](const QString& kind) { return findHint(kind).value(u"text"_s).toString(); };
         const QString ownMissing = u"Win顺 自己的数据文件夹没搜"_s;
 
-        // Nothing excluded by the user: the data folder alone, no settings to go to.
+        // Nothing excluded by the user: the data folder alone, its switch a click away (GitHub #714).
         launcher.setExcludedFolders({}, {}, false, std::nullopt, own);
         launcher.setQuery(u"shot-673.png"_s);
         check(u"own_only_hint"_s, waitFor([&] {
             return !launcher.searching() && textOf(u"excluded-folders"_s) == ownMissing;
         }));
-        check(u"own_only_no_settings"_s, findHint(u"excluded-folders"_s).value(u"kind2"_s).toString().isEmpty());
+        check(u"own_only_settings"_s, findHint(u"excluded-folders"_s).value(u"kind2"_s).toString() == u"own-data-settings"_s
+            && findHint(u"excluded-folders"_s).value(u"action2"_s).toString() == u"搜索范围…"_s);
         wait(60);
         check(u"own_screenshot"_s, saveGrab(window, output.filePath(u"own-folder-empty.png"_s)));
         launcher.searchLeftOut(u"excluded-folders"_s);
@@ -19632,11 +19637,19 @@ bool checkExcludedRecovery(QQmlEngine* qml, const QDir& output, bool countData)
         check(u"own_typed_hint"_s, waitFor([&] {
             return !launcher.searching() && textOf(ownHint) == u"这是 Win顺 自己的文件夹，未建索引"_s;
         }));
-        check(u"own_typed_no_settings"_s, findHint(ownHint).value(u"kind2"_s).toString().isEmpty());
+        // The switch that keeps it searched (GitHub #714): a link to it.
+        const QString ownSettings = u"own-data-settings"_s;
+        check(u"own_typed_settings"_s, findHint(ownHint).value(u"kind2"_s).toString() == ownSettings);
         wait(60);
         check(u"own_typed_screenshot"_s, saveGrab(window, output.filePath(u"own-folder-typed.png"_s)));
         launcher.searchLeftOut(ownHint);
         check(u"own_typed_walk_finds"_s, waitFor([&] { return !launcher.busy() && hasPath(ownTarget); }));
+        int ownSettingsCalls = 0;
+        const auto ownConnection = QObject::connect(&launcher, &Launcher::ownDataSettingsRequested, &launcher, [&] { ++ownSettingsCalls; });
+        check(u"own_typed_settings_stays"_s, waitFor([&] { return !findHint(ownSettings).isEmpty(); }));
+        launcher.searchLeftOut(ownSettings);
+        check(u"own_settings_asked"_s, ownSettingsCalls == 1);
+        QObject::disconnect(ownConnection);
 
         // Explorer's 用 Win顺 搜索此处 on it: walked at once, nothing to click.
         launcher.setQuery({});
@@ -19656,8 +19669,10 @@ bool checkExcludedRecovery(QQmlEngine* qml, const QDir& output, bool countData)
         check(u"own_with_others_counted"_s, waitFor([&] {
             return !launcher.searching() && textOf(u"excluded-folders"_s).contains(u" 等 2 个"_s);
         }));
+        // Among others: 排除设置… lands on the switch, the list right below it.
         check(u"own_with_others_settings"_s,
-            findHint(u"excluded-folders"_s).value(u"kind2"_s).toString() == u"excluded-settings"_s);
+            findHint(u"excluded-folders"_s).value(u"kind2"_s).toString() == u"own-data-settings"_s
+                && findHint(u"excluded-folders"_s).value(u"action2"_s).toString() == u"排除设置…"_s);
 
         // Everything's way of showing exclusions: theirs are indexed, this one is not.
         launcher.setQuery({});

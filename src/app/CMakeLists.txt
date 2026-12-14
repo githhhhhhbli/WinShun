@@ -303,6 +303,8 @@ set(qml_files
     qml/PixelFrame.qml
     qml/DonateMoveDialog.qml
     qml/DonateSideKey.qml
+    qml/NewWorkDialog.qml
+    qml/WorkShortcuts.qml
     qml/SettingsSection.qml
     qml/SettingsSectionLead.qml
     qml/SettingsContext.qml
@@ -378,6 +380,7 @@ set(qml_files
     qml/ScreenshotConfirm.qml
     qml/SettingsConfirm.qml
     qml/SettingsNotice.qml
+    qml/PointerNote.qml
     # Quick Grid
     qml/QuickGridWindow.qml
     qml/QuickGridSettingsPage.qml
@@ -413,6 +416,7 @@ set(gleaning_images
     ${PROJECT_SOURCE_DIR}/resources/gleaning/avatar.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/winshun.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/macshun.png
+    ${PROJECT_SOURCE_DIR}/resources/gleaning/postcard.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/ghxi.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/qq-group.svg
     ${PROJECT_SOURCE_DIR}/resources/gleaning/wechat-reward.png
@@ -464,6 +468,7 @@ qt_add_qml_module(WinShun
         FileFacts.cpp FileFacts.h
         KeyPresser.cpp KeyPresser.h
         FilePreview.cpp FilePreview.h
+        MarkdownPreview.cpp MarkdownPreview.h
         QuickLook.cpp QuickLook.h # 空格预览 over File Explorer and the desktop
         VideoView.cpp VideoView.h # a video in the preview, by Windows' media engine
         LineHighlighter.cpp LineHighlighter.h

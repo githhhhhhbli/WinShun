@@ -318,6 +318,7 @@ IndexService::Options indexOptions(const Settings& settings, bool folders)
     options.content.includeLowPriority = settings.contentInLowPriority;
     options.content.documents = settings.contentDocuments;
     options.content.hidden = options.hidden;
+    options.content.unread = settings.ownFolders();
     for (const QString& path : settings.contentFolders)
         options.content.localFolders.push_back(Settings::indexFolderPath(path));
     if (folders)
@@ -650,6 +651,7 @@ App::~App()
     m_mcpContentEngine.reset();
     delete m_noticeWindow.data();
     m_noticeFrame.reset();
+    delete m_pointerNote.data();
     delete m_folderMenuWindow; // before its view-model and the QML engine
     m_folderMenu.reset();
     delete m_dropPieWindow; // likewise
@@ -1003,6 +1005,9 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         = std::make_unique<Launcher>(m_index.get(), m_apps.get(), m_places.get(), m_engine.get(), m_history.get());
     m_launcher->setFavorites(m_favorites.get());
     m_launcher->setSwitches(nullptr, statePath());
+    // Markdown laid out or as source, as last chosen in any preview (GitHub #691).
+    FilePreview::setMarkdownSource(ini::Store::of(statePath()).value(u"Preview/MarkdownSource"_s).toBool(),
+        [](bool source) { ini::Store::of(statePath()).setValue(u"Preview/MarkdownSource"_s, source); });
     m_preview = std::make_unique<FilePreview>();
     m_preview->setWindowFactory([this] { return createPreviewWindow(); });
     m_launcher->setPreview(m_preview.get());
@@ -1093,6 +1098,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     // Only the chosen folders are indexed (GitHub #52): the notes under the results.
     connect(m_launcher.get(), &Launcher::folderSettingsRequested, this, [this] { showSettingsFor(u"Index/Folders"_s); });
     connect(m_launcher.get(), &Launcher::excludedSettingsRequested, this, [this] { showSettingsFor(u"Index/ExcludedPaths"_s); });
+    connect(m_launcher.get(), &Launcher::ownDataSettingsRequested, this, [this] { showSettingsFor(u"Index/SearchOwnData"_s); });
     connect(m_launcher.get(), &Launcher::excludedFilesSettingsRequested, this, [this] { showSettingsFor(u"Index/ExcludedTypes"_s); });
     // Not a setting the AI settings know of: the section, by its row's title (SettingsWindow.qml).
     connect(m_launcher.get(), &Launcher::shareSettingsRequested, this, [this] {
@@ -2992,8 +2998,8 @@ void App::dropPieForSelection()
                 return;
             }
             qInfo().noquote() << u"Drop pie: its shortcut with %1"_s.arg(files ? u"nothing selected"_s : u"no file window in front"_s);
-            self->m_messages->showNotification(tr("收藏圆盘"),
-                tr("先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。"));
+            // Not a balloon: a gesture drawn without selecting left one up for long (GitHub #687).
+            self->showPointerNote(tr("先在文件夹里选中文件，再按快捷键"));
         }, Qt::QueuedConnection);
     }).detach();
 }
@@ -4877,9 +4883,12 @@ void App::applyQuickLook()
         }
         return;
     }
-    if (m_quickLook)
+    if (m_quickLook) {
+        m_quickLook->setSkipped(m_settings.spacePreviewFolders, m_settings.spacePreviewSkipTypes);
         return;
+    }
     m_quickLook = std::make_unique<QuickLook>(statePath());
+    m_quickLook->setSkipped(m_settings.spacePreviewFolders, m_settings.spacePreviewSkipTypes);
     FilePreview* preview = m_quickLook->preview();
     preview->setWindowFactory([this] { return createQuickLookWindow(); });
     preview->setDark(isDarkMode());
@@ -6987,7 +6996,7 @@ void App::giveMemoryBack()
     QPixmapCache::clear();
     win::trimD3d11Device(m_window);
     win::trimD3d11Device(m_clipWindow);
-    for (QQuickWindow* secondary : {m_barWindow.data(), m_folderMenuWindow.data(), m_dropPieWindow.data(), m_noticeWindow.data()})
+    for (QQuickWindow* secondary : {m_barWindow.data(), m_folderMenuWindow.data(), m_dropPieWindow.data(), m_noticeWindow.data(), m_pointerNote.data()})
         win::releaseWindowGraphics(secondary);
     if (m_qml) {
         m_qml->collectGarbage();
@@ -11489,7 +11498,7 @@ void App::tellLauncherFolders()
         chosen.push_back(QString::fromStdWString(path));
     m_launcher->setChosenFolders(m_foldersInEffect, chosen, m_settings.folderHintDismissed);
     m_launcher->setExcludedFolders(m_settings.excludedPaths, m_settings.excludedNames, m_settings.everythingCompat,
-        m_settings.selectedDrives, m_settings.ownFolders());
+        m_settings.selectedDrives, m_settings.unindexedFolders());
 }
 
 void App::addFolderFromLauncher(const QString& path)
@@ -13206,6 +13215,39 @@ void App::settingsAnswered(int answer, bool always)
                       << (how == mcp::SettingsAnswer::Allowed ? "allowed" : how == mcp::SettingsAnswer::Refused ? "refused" : "no answer in time");
     if (ask->done)
         ask->done(how, always);
+}
+
+void App::showPointerNote(const QString& words)
+{
+    if (!m_pointerNote) {
+        QQmlComponent component(m_qml.get(), u"WinShun"_s, u"PointerNote"_s);
+        QObject* object = component.create();
+        auto* window = qobject_cast<QQuickWindow*>(object);
+        if (!window) {
+            qWarning().noquote() << component.errorString();
+            delete object;
+            return;
+        }
+        window->create();
+        styleWindow(window);
+        m_pointerNote = window;
+    }
+    QQuickWindow* window = m_pointerNote;
+    win::setDarkFrame(window, isDarkMode());
+    QMetaObject::invokeMethod(window, "present", Q_ARG(QString, words));
+    // Below and right of the pointer, on the other side of it at a screen's edge.
+    QScreen* screen = screenWithMouse();
+    const QRect area = screen->availableGeometry();
+    const QPoint at = QCursor::pos();
+    constexpr int kAway = 16;
+    const int x = at.x() + kAway + window->width() <= area.right() ? at.x() + kAway : at.x() - kAway - window->width();
+    const int y = at.y() + kAway + window->height() <= area.bottom() ? at.y() + kAway : at.y() - kAway - window->height();
+    window->setScreen(screen);
+    window->setPosition(x, y);
+    window->setProperty("_q_showWithoutActivating", true);
+    window->show();
+    window->setProperty("_q_showWithoutActivating", QVariant());
+    ::SetWindowPos(reinterpret_cast<HWND>(window->winId()), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
 // SettingsNotice.qml: the batch said in the corner of the work area (of the
