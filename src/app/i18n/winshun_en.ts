@@ -435,6 +435,10 @@
 <context>
     <name>AiSettings</name>
     <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Favorites pie for the selected files</translation>
+    </message>
+    <message>
         <source>按空格预览文件</source>
         <translation>Preview a file with Space</translation>
     </message>
@@ -477,10 +481,6 @@
     <message>
         <source>触发位置</source>
         <translation>Trigger location</translation>
-    </message>
-    <message>
-        <source>在资源管理器或桌面弹出文件夹快捷菜单</source>
-        <translation>Folder quick menu in File Explorer or on the desktop</translation>
     </message>
     <message>
         <source>触发方式</source>
@@ -1853,6 +1853,30 @@
         <source>在 Arke 的空白处双击</source>
         <translation>Double-click on blank space in Arke</translation>
     </message>
+    <message>
+        <source>鼠标停在对话框旁的搜索框上就展开列表</source>
+        <translation>Open the dialog search bar’s list on hover</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开列表</source>
+        <translation>Open the list when the pointer rests on the bar</translation>
+    </message>
+    <message>
+        <source>在打开和另存为窗口里直接打字搜索</source>
+        <translation>Type to search in Open and Save dialogs</translation>
+    </message>
+    <message>
+        <source>在文件列表里直接打字搜索</source>
+        <translation>Type to search in the file list</translation>
+    </message>
+    <message>
+        <source>在空白处弹出文件夹快捷菜单</source>
+        <translation>Folder quick menu on blank space</translation>
+    </message>
+    <message>
+        <source>鼠标停在历史按钮上就展开</source>
+        <translation>Open search history when the pointer rests on its button</translation>
+    </message>
 </context>
 <context>
     <name>AppearancePreview</name>
@@ -3183,6 +3207,22 @@
 </context>
 <context>
     <name>FavoritesSection</name>
+    <message>
+        <source>清除</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <source>圆盘;收藏;快捷键;热键;手势;鼠标手势;移动;复制;gesture;pie;hotkey;shortcut;favorite</source>
+        <translation>pie;favorite;shortcut;hotkey;gesture;mouse gesture;move;copy;圆盘;收藏</translation>
+    </message>
+    <message>
+        <source>在资源管理器或桌面选中文件后按它，点文件夹就移过去（按住 Ctrl 复制）。鼠标手势软件里把手势设成发送这个键就行</source>
+        <translation>Select files in Explorer or on the desktop, press it, then click a folder to move them there (hold Ctrl to copy). In a mouse gesture tool, set a gesture to send this key</translation>
+    </message>
+    <message>
+        <source>对选中的文件弹出圆盘</source>
+        <translation>Pie for the selected files</translation>
+    </message>
     <message>
         <source>什么都不输入时，收藏排在最前（可切换为图标平铺）；只输入关键词再按 Enter 就打开。支持应用、文件、文件夹、命令、系统位置和单层分组，也可以把文件或文件夹拖到这里。</source>
         <translation>Favorites come first when nothing is typed (can switch to icon tiles). Type a keyword and press Enter to open it. Supports apps, files, folders, commands, system locations and lightweight single-level groups, or drop files and folders here.</translation>
@@ -4914,8 +4954,8 @@
         <translation>Search is ready. You can install capture later.</translation>
     </message>
     <message>
-        <source>之后都能在设置里改。</source>
-        <translation>Change anytime in Settings.</translation>
+        <source>之后都能在设置里改：点搜索框左上角的 Logo 打开。</source>
+        <translation>Change anytime in Settings: click the logo at the top left of the search box.</translation>
     </message>
     <message>
         <source>稍后安装</source>
@@ -6426,6 +6466,18 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
         <source>还原</source>
         <translation>Restore</translation>
     </message>
+    <message>
+        <source>复制选中的文字</source>
+        <translation>Copy the selected text</translation>
+    </message>
+    <message>
+        <source>取消固定</source>
+        <translation>Unpin</translation>
+    </message>
+    <message>
+        <source>固定在旁边，切到别的窗口也不关</source>
+        <translation>Pin beside the folder; stays open over other windows</translation>
+    </message>
 </context>
 <context>
     <name>QCoreApplication::App</name>
@@ -7344,16 +7396,16 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Preview a file with Space</translation>
     </message>
     <message>
-        <source>空格;预览;快速预览;看一眼;资源管理器;桌面;Directory Opus;DOpus;QuickLook;Seer;Quick Look;preview;space;peek</source>
-        <translation>space;preview;quick look;peek;QuickLook;Seer;explorer;desktop;Directory Opus;DOpus</translation>
+        <source>空格;预览;快速预览;预览窗格;固定;看一眼;资源管理器;桌面;Directory Opus;DOpus;QuickLook;Seer;Quick Look;preview;space;peek</source>
+        <translation>space;preview;preview pane;pin;quick look;peek;QuickLook;Seer;explorer;desktop;Directory Opus;DOpus</translation>
     </message>
     <message>
         <source>在资源管理器、Directory Opus 或桌面选中文件按空格，不打开就能看内容</source>
         <translation>Select a file in File Explorer, Directory Opus or on the desktop and press Space to see it without opening it</translation>
     </message>
     <message>
-        <source>再按空格或 Esc 关闭，方向键换下一个；按住空格看，松开就关。重命名、地址栏、打字定位文件时空格照常；开着 QuickLook 或 Seer 时由它们来预览</source>
-        <translation>Space or Esc closes it, the arrows go to the next file; hold Space to peek and let go to close. Space types as usual while renaming, in the address bar and while typing a name to jump to it. With QuickLook or Seer running, they preview instead</translation>
+        <source>再按空格或 Esc 关闭，方向键换下一个；按住空格看，松开就关。点标题栏的图钉，它固定在文件夹窗口旁边。重命名、地址栏、打字定位文件时空格照常；开着 QuickLook 或 Seer 时由它们来预览</source>
+        <translation>Space or Esc closes it, the arrows go to the next file; hold Space to peek and let go to close. The pin in its title bar keeps it beside the folder window. Space types as usual while renaming, in the address bar and while typing a name to jump to it. With QuickLook or Seer running, they preview instead</translation>
     </message>
     <message>
         <source>在资源管理器里按空格预览</source>
@@ -8224,10 +8276,6 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>winshun://search/report opens the search box with “report” typed; winshun://settings opens the settings. A link only types words or shows the settings; it never opens or runs files</translation>
     </message>
     <message>
-        <source>在资源管理器或桌面弹出文件夹快捷菜单</source>
-        <translation>Folder quick menu in File Explorer or on the desktop</translation>
-    </message>
-    <message>
         <source>双击;空白;空白处;收藏;收藏夹;最近;文件夹菜单;文件夹快捷菜单;资源管理器;桌面;Listary;double-click;folder menu</source>
         <translation>double click;blank;empty space;favorites;recent;folder menu;folder quick menu;File Explorer;desktop;Listary</translation>
     </message>
@@ -8440,16 +8488,16 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Card clarity</translation>
     </message>
     <message>
-        <source>越高，窗口背后的颜色越明显；文字和按钮保持清晰</source>
-        <translation>Higher reveals more background colour; text and buttons stay clear</translation>
+        <source>越高越通透，搜索栏、状态栏和结果一起变</source>
+        <translation>Higher is more see-through: search bar, status bar and results together</translation>
     </message>
     <message>
-        <source>越高，卡片和工具栏的底色越实，更容易阅读</source>
-        <translation>Higher makes cards and toolbars more opaque and easier to read</translation>
+        <source>越高，卡片的底色越实，更容易阅读</source>
+        <translation>Higher makes cards more opaque and easier to read</translation>
     </message>
     <message>
-        <source>透明度;通透;玻璃;opacity;transparency;glass</source>
-        <translation>opacity;transparency;glass;透明度;玻璃</translation>
+        <source>透明度;通透;玻璃;搜索栏;状态栏;顶栏;底栏;白色;opacity;transparency;glass</source>
+        <translation>opacity;transparency;glass;search bar;status bar;white;透明度;玻璃</translation>
     </message>
     <message>
         <source>清晰度;卡片;玻璃;clarity;surface;glass</source>
@@ -8526,6 +8574,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>这些文件夹里的内容都不出现在结果里，支持手动输入和 %TEMP% 等环境变量</source>
         <translation>Nothing in these folders appears in results; manual input and environment variables like %TEMP% are supported</translation>
+    </message>
+    <message>
+        <source>Win顺 自己的数据文件夹本来就不收录；要找里面的文件，在搜索框里输入它的路径，临时搜一次</source>
+        <translation>WinShun&apos;s own data folder is not indexed either; to find a file in it, type its path in the search box and search it once</translation>
     </message>
     <message>
         <source>选择不需要搜索的文件夹</source>
@@ -11354,10 +11406,6 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Unchecked sources never appear, even on ↓, without affecting search; uncheck all for search only</translation>
     </message>
     <message>
-        <source>“最近使用”是最近用过的文件夹：取自 Windows 的“最近使用”记录和 Win顺 自己的历史（打开的是文件就算它所在的文件夹），新的在前，不含网络盘；关掉“记住搜索和打开过的项目”后不列</source>
-        <translation>“Recent” is the folders used lately: from Windows’ recent items and WinShun’s own history (a file counts as its folder), newest first, without network drives; none are listed while “Remember searches and opened items” is off</translation>
-    </message>
-    <message>
         <source>已打开文件夹</source>
         <translation>Open folders</translation>
     </message>
@@ -11945,10 +11993,6 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Double-click or middle-click blank space to show a menu of your usual folders; picking one opens it in the current window</translation>
     </message>
     <message>
-        <source>Listary 正在运行时会自动交给 Listary 处理，避免弹出两个菜单</source>
-        <translation>Automatically left to Listary while it runs to avoid showing two menus</translation>
-    </message>
-    <message>
         <source>触发方式</source>
         <translation>Trigger method</translation>
     </message>
@@ -12327,6 +12371,18 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>连按两下 %1，执行下方选择的动作</source>
         <translation>Tap %1 twice to perform the action selected below</translation>
+    </message>
+    <message>
+        <source>管理员窗口里双击没反应</source>
+        <translation>Double tap does nothing over administrator windows</translation>
+    </message>
+    <message>
+        <source>管理员;任务管理器;注册表;没反应;提权;索引服务;admin;task manager;registry</source>
+        <translation>administrator;task manager;registry;no response;elevated;index service;管理员;任务管理器</translation>
+    </message>
+    <message>
+        <source>查看索引服务</source>
+        <translation>Show the index service</translation>
     </message>
     <message>
         <source>双击后做什么</source>
@@ -12752,6 +12808,70 @@ Double-click grip: expand/collapse search panel</translation>
         <source>打开搜索框</source>
         <translation>Open the search bar</translation>
     </message>
+    <message>
+        <source>在文件列表里直接打字搜索</source>
+        <translation>Type to search in the file list</translation>
+    </message>
+    <message>
+        <source>打字;直接打字;输入;对话框;文件列表;当前文件夹;Listary;type to search</source>
+        <translation>typing;type to search;input;dialog;file list;current folder;Listary</translation>
+    </message>
+    <message>
+        <source>点到文件列表里打字，直接进搜索框</source>
+        <translation>Typing in the file list goes straight into the search box</translation>
+    </message>
+    <message>
+        <source>当前文件夹里的结果排在前面；按 Esc 回到文件列表。改名、文件名框、地址栏里的输入不受影响；以管理员身份运行的程序的窗口里不生效</source>
+        <translation>Results in the current folder come first; Esc returns to the file list. Renaming, the file name box and the address bar are not affected; not in windows of programs run as administrator</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开列表</source>
+        <translation>Open the list when the pointer rests on the bar</translation>
+    </message>
+    <message>
+        <source>悬停;鼠标;停留;自动展开;收藏;最近;对话框;hover</source>
+        <translation>hover;mouse;rest;auto open;favorites;recent;dialog</translation>
+    </message>
+    <message>
+        <source>停在搜索框或收藏、最近按钮上展开，移开就收起</source>
+        <translation>Resting on the box, Favorites or Recent opens it; moving away closes it</translation>
+    </message>
+    <message>
+        <source>展开时不抢对话框的输入；停在搜索框上展开的是常用位置，需要上面的“点进来就列出常用位置”开着</source>
+        <translation>The dialog keeps the keyboard. Resting on the box lists common places, which needs “List common places on click” above</translation>
+    </message>
+    <message>
+        <source>“最近使用”取自 Windows 的“最近使用”记录和 Win顺 自己的历史，新的在前，不含网络盘；关掉“记住搜索和打开过的项目”后不列。打开文件的窗口里列最近打开过的文件（只列它能打开的类型），别的窗口里列文件夹</source>
+        <translation>“Recent” comes from Windows’ recent items and WinShun’s own history, newest first, without network drives; none are listed while “Remember searches and opened items” is off. A window that opens files lists the files opened lately (only those it can open), any other window lists folders</translation>
+    </message>
+    <message>
+        <source>在空白处弹出文件夹快捷菜单</source>
+        <translation>Folder quick menu on blank space</translation>
+    </message>
+    <message>
+        <source>至少保留一项；Directory Opus 见下一行</source>
+        <translation>Keep at least one; Directory Opus: next row</translation>
+    </message>
+    <message>
+        <source>Listary 正在运行时会自动交给 Listary 处理，避免弹出两个菜单。Total Commander 等别的文件管理器里认不出空白处，用下面的快捷键弹出</source>
+        <translation>Automatically left to Listary while it runs to avoid showing two menus. In other file managers such as Total Commander blank space cannot be told apart: use the hotkey below</translation>
+    </message>
+    <message>
+        <source>节能模式开着，Windows 可能暂时不画透明效果，关掉节能模式后恢复</source>
+        <translation>Energy saver is on: Windows may not draw transparency meanwhile; it comes back once energy saver is off</translation>
+    </message>
+    <message>
+        <source>鼠标停在历史按钮上就展开</source>
+        <translation>Open when the pointer rests on the history button</translation>
+    </message>
+    <message>
+        <source>悬停;鼠标;停留;自动展开;历史;history;hover</source>
+        <translation>hover;mouse;pointer;rest;history</translation>
+    </message>
+    <message>
+        <source>停在搜索框右上角的时钟图标上列出搜索历史，移开就收起；点一下图标则一直开着</source>
+        <translation>Rest the pointer on the clock icon at the top right of the search box to list your search history; move away and it closes. Click the icon to keep it open.</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -12923,6 +13043,10 @@ Double-click grip: expand/collapse search panel</translation>
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Favorites pie for the selected files</translation>
+    </message>
     <message>
         <source>在资源管理器、桌面里预览选中的文件</source>
         <translation>Preview the selected file in File Explorer or on the desktop</translation>
@@ -13750,6 +13874,18 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>ws::App</name>
     <message>
+        <source>先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。</source>
+        <translation>Select the files in Explorer, on the desktop or in Directory Opus first, then press the shortcut.</translation>
+    </message>
+    <message>
+        <source>Win顺 以管理员身份运行时，圆盘只能用拖放呼出。</source>
+        <translation>While WinShun runs as administrator, the pie only comes up during a drag.</translation>
+    </message>
+    <message>
+        <source>收藏圆盘</source>
+        <translation>Favorites pie</translation>
+    </message>
+    <message>
         <source>空格预览已关掉</source>
         <translation>Preview with Space is off</translation>
     </message>
@@ -14442,6 +14578,34 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>索引服务已更新。</source>
         <translation>The index service is updated.</translation>
+    </message>
+    <message>
+        <source>这个账户装不了索引服务（需要管理员权限）。</source>
+        <translation>This account cannot install the index service (it takes administrator rights). </translation>
+    </message>
+    <message>
+        <source>这份 Win顺 是“只为我安装”的，不带索引服务。</source>
+        <translation>This WinShun was installed for you only, which has no index service. </translation>
+    </message>
+    <message>
+        <source>还没装索引服务，装上就好。</source>
+        <translation>The index service is not installed; installing it fixes this. </translation>
+    </message>
+    <message>
+        <source>索引服务没有在运行（可能被优化或安全软件停用了）。</source>
+        <translation>The index service is not running (an optimizer or security program may have disabled it). </translation>
+    </message>
+    <message>
+        <source>索引服务的版本太旧。</source>
+        <translation>The index service is too old. </translation>
+    </message>
+    <message>
+        <source>索引服务在运行，但没有接上按键监听。可以在“常规 › 诊断日志”导出诊断日志发给作者。</source>
+        <translation>The index service runs but its key listener did not connect. Export the diagnostics under General › Diagnostic logs and send them to the author. </translation>
+    </message>
+    <message>
+        <source>任务管理器、注册表编辑器这类管理员窗口在前面时，Windows 不让普通程序听到按键：%1组合键在那些窗口里照常能用。</source>
+        <translation>Over administrator windows such as Task Manager or Registry Editor, Windows lets no ordinary program hear the keys. %1A key combination still works there.</translation>
     </message>
     <message>
         <source>索引服务可以更新了</source>
@@ -16358,6 +16522,22 @@ Content index: %5</translation>
         <source>未分组</source>
         <translation>Ungrouped</translation>
     </message>
+    <message>
+        <source>鼠标停上去时不展开</source>
+        <translation>Don’t open the list on hover</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开</source>
+        <translation>Open the list on hover</translation>
+    </message>
+    <message>
+        <source>文件夹</source>
+        <translation>Folders</translation>
+    </message>
+    <message>
+        <source>文件</source>
+        <translation>Files</translation>
+    </message>
 </context>
 <context>
     <name>ws::DialogRuleStore</name>
@@ -16388,6 +16568,18 @@ Content index: %5</translation>
 </context>
 <context>
     <name>ws::DropPie</name>
+    <message>
+        <source>点中间或按 Esc 取消</source>
+        <translation>Click the middle or press Esc to cancel</translation>
+    </message>
+    <message>
+        <source>指向文件夹，点一下放进去</source>
+        <translation>Point at a folder and click to put them there</translation>
+    </message>
+    <message>
+        <source>点“收藏”把选中的文件夹加进来</source>
+        <translation>Click Favorite to add the selected folders</translation>
+    </message>
     <message>
         <source>没能移动到“%1”</source>
         <translation>Could not move to “%1”</translation>
@@ -17343,6 +17535,10 @@ Content index: %5</translation>
 <context>
     <name>ws::Launcher</name>
     <message>
+        <source>清空</source>
+        <translation>Empty</translation>
+    </message>
+    <message>
         <source>这一项暂不可用，请稍后重试</source>
         <translation>This item is temporarily unavailable. Try again later.</translation>
     </message>
@@ -17697,6 +17893,14 @@ Content index: %5</translation>
     <message>
         <source>这个文件夹在排除目录里，未建索引</source>
         <translation>This folder is excluded from the index</translation>
+    </message>
+    <message>
+        <source>Win顺 自己的数据文件夹没搜</source>
+        <translation>WinShun&apos;s own data folder was not searched</translation>
+    </message>
+    <message>
+        <source>这是 Win顺 自己的文件夹，未建索引</source>
+        <translation>WinShun&apos;s own folder, not indexed</translation>
     </message>
     <message>
         <source>这个磁盘不在索引范围内</source>
@@ -19987,6 +20191,10 @@ Content index: %5</translation>
 <context>
     <name>ws::ResultModel</name>
     <message>
+        <source>永久删除回收站里的东西 · Windows 会先问一次</source>
+        <translation>Deletes what is in the Recycle Bin for good · Windows asks first</translation>
+    </message>
+    <message>
         <source>关闭电脑 · 需二次确认</source>
         <translation>Shut down computer · press twice to confirm</translation>
     </message>
@@ -20336,6 +20544,10 @@ Content index: %5</translation>
 </context>
 <context>
     <name>ws::SettingsEditor</name>
+    <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Favorites pie for the selected files</translation>
+    </message>
     <message>
         <source>备份剪贴板历史</source>
         <translation>Back up clipboard history</translation>
@@ -21126,6 +21338,10 @@ Content index: %5</translation>
         <translation>In the excluded folders: not indexed</translation>
     </message>
     <message>
+        <source>Win顺 自己的文件夹，不会索引；在搜索框里输入它的路径可以临时搜</source>
+        <translation>WinShun&apos;s own folder, never indexed; type its path in the search box to search it once</translation>
+    </message>
+    <message>
         <source>所在的磁盘现在不在，接上后再索引</source>
         <translation>Its disk is not there now: indexed once it is connected</translation>
     </message>
@@ -21566,6 +21782,22 @@ Content index: %5</translation>
     <message>
         <source>没能保持唤醒：Windows 没有接受请求</source>
         <translation>Couldn&apos;t keep awake: Windows refused the request</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭</source>
+        <translation>The PC stays awake; the screen turns off as usual</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭，合盖也不睡眠</source>
+        <translation>The PC stays awake, with the lid closed too; the screen turns off as usual</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭；合盖仍会睡眠</source>
+        <translation>The PC stays awake; the screen turns off as usual, and closing the lid still sleeps</translation>
+    </message>
+    <message>
+        <source>用电池时，熄屏一阵后这台电脑仍会睡眠</source>
+        <translation>On battery, this PC still sleeps a while after the screen turns off</translation>
     </message>
 </context>
 <context>
@@ -22131,6 +22363,17 @@ Content index: %5</translation>
     <message>
         <source>请按下组合键…</source>
         <translation>Press a key combination…</translation>
+    </message>
+</context>
+<context>
+    <name>ws::shell</name>
+    <message>
+        <source>Windows 没能清空回收站</source>
+        <translation>Windows could not empty the Recycle Bin</translation>
+    </message>
+    <message>
+        <source>回收站是空的</source>
+        <translation>The Recycle Bin is empty</translation>
     </message>
 </context>
 </TS>

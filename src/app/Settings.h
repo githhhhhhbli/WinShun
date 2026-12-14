@@ -164,6 +164,14 @@ struct Settings {
     bool dialogBarSuggestClipboard = true;
     bool dialogBarSuggestFavorites = true;
     bool dialogBarSuggestRecent = true;
+    // The pointer resting on the box or its Favorites / Recent buttons opens
+    // the list without taking the focus from the dialog (GitHub #686). Off:
+    // the list opens only as the bar has the focus.
+    bool dialogBarHover = false;
+    // Typing in the file list of an Open or Save dialog goes into the bar, as
+    // explorerTyping does in a folder window (GitHub #686). Read as
+    // explorerTyping until written: whoever has that has this.
+    bool dialogTyping = true;
     bool dialogAutoJump = false; // file dialogs go to the folder open in a file manager by themselves
     // open | back: as a dialog comes up, or only when the user comes back to
     // it from the file manager (GitHub #14: it opens where Windows left it).
@@ -280,6 +288,9 @@ struct Settings {
     // them in. Does nothing while Win顺 runs as administrator (drops cannot
     // reach it then).
     bool dropPie = true;
+    // ... and a shortcut that brings it up for the files selected (a mouse
+    // gesture sends it; GitHub #687). None by default.
+    QString dropPieHotkey;
     // Told that another program's hotkey has its key (GitHub #150): once, not every run.
     bool dropPieKeyTakenTold = false;
 
@@ -364,6 +375,7 @@ struct Settings {
     bool mergeFileScope = false;
     bool appsTab = false; // 程序 among the launcher's tabs: the apps as a grid of icons (GitHub #296)
     QString queryHistoryKeys = QStringLiteral("ctrl"); // ctrl | alt | off, local Up/Down navigation
+    bool queryHistoryHover = false; // the history button's list opens as the pointer rests on it (GitHub #686)
     QString logoRightClick = QStringLiteral("menu"); // menu | top | center | restore
     // The Logo at the search box's left end (GitHub #433). Off: the words
     // start there; the grip still moves the window, a pinned box says so by
@@ -921,6 +933,10 @@ struct Settings {
 
     bool operator==(const Settings&) const = default;
 
+    // Win顺's own folders, as the index names them (OwnFolders). A drive's root
+    // is never one (an empty drive chosen for the index): that would leave the
+    // whole drive out.
+    [[nodiscard]] OwnFolders ownFolders() const;
     // What the index leaves out. With everythingCompat, the folders the user
     // excluded are not left out of it but of Win顺's own searches
     // (hiddenRules; GitHub #351): the programs asking over the Everything

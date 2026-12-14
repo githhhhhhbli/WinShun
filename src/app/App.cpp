@@ -37,6 +37,7 @@
 #include "ThumbnailProvider.h"
 #include "ClipThumbnailProvider.h"
 #include "DropPie.h"
+#include "platform/ExplorerSelection.h"
 #include "DropPieHelper.h"
 #include "FolderMenu.h"
 #include "HostedExplorer.h"
@@ -211,6 +212,7 @@ constexpr int kPanelHotkeyId = 8; // directly open the full search panel (#206)
 constexpr int kPastePlainHotkeyId = 9; // the clipboard pasted as plain text into the window in front (#408)
 constexpr int kSettingsHotkeyId = 10; // directly open or toggle the settings window
 constexpr int kPreviewHotkeyId = 11; // + 0…3: Esc, Delete, F2, Ctrl+C while another program's preview is up
+constexpr int kDropPieHotkeyId = 15; // the drop pie for the files selected (GitHub #687)
 constexpr int kQuickPasteHotkeyId = 20; // + 1…9: paste without opening the clipboard
 // + 0…kEntryHotkeys - 1: entries' own shortcuts (Clip::hotkey), pasting each anywhere.
 constexpr int kEntryHotkeyId = 100;
@@ -1541,6 +1543,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         }
         else if (id == kSettingsHotkeyId)
             settingsHotkey();
+        else if (id == kDropPieHotkeyId)
+            dropPieForSelection();
         else if (id >= kPreviewHotkeyId && id < kPreviewHotkeyId + 4) {
             constexpr UINT kKeys[] {VK_ESCAPE, VK_DELETE, VK_F2, 'C'};
             if (m_quickLook)
@@ -2626,7 +2630,14 @@ void App::applyKeyListener(bool force)
             m_keyListenerMade.start();
             if ((doubleTap || !plainKeys.empty()) && m_keyListener->isActive())
                 m_serviceKeyListener = std::make_unique<ServiceKeyListener>(m_keyListener->window(),
-                    [listener = m_keyListener.get()](DWORD pid) { listener->setServiceProcess(pid); }, plainKeys);
+                    [this, listener = m_keyListener.get()](DWORD pid) {
+                        listener->setServiceProcess(pid);
+                        // Its first heartbeat follows at once: the settings'
+                        // line about it is right again after that.
+                        QMetaObject::invokeMethod(
+                            this, [this] { QTimer::singleShot(1500ms, this, &App::refreshDoubleTapNote); }, Qt::QueuedConnection);
+                    },
+                    plainKeys);
         }
     }
     if (m_keyListener) {
@@ -2717,6 +2728,7 @@ void App::applySettings(bool initial)
     applyFolderMenu(); // before the listener, which tells it double clicks
     applyDropPie(); // likewise its key
     applyKeyListener();
+    refreshDoubleTapNote();
     applyDialogs();
     applyClipboard(initial);
     applyTaskbar(initial);
@@ -2763,6 +2775,7 @@ void App::applySettings(bool initial)
     m_launcher->setMergeFileScope(m_settings.mergeFileScope);
     m_launcher->setAppsTab(m_settings.appsTab);
     m_launcher->setHistoryKeys(m_settings.queryHistoryKeys);
+    m_launcher->setHistoryHover(m_settings.queryHistoryHover);
     m_launcher->setLogoRightClick(m_settings.logoRightClick);
     m_launcher->setSearchLogo(m_settings.searchLogo);
     m_launcher->setResultOptions(m_settings.resultKindOrder(), m_settings.showModified, m_settings.showFileSize, m_settings.thumbnails, m_settings.numberKeys);
@@ -2881,6 +2894,7 @@ void App::applyHotkey()
     m_messages->unregisterHotkey(kHotkeyId);
     m_messages->unregisterHotkey(kPanelHotkeyId);
     m_messages->unregisterHotkey(kSettingsHotkeyId);
+    m_messages->unregisterHotkey(kDropPieHotkeyId);
     if (recordingHotkey())
         return; // the keys being pressed must reach the settings window
     const auto registerChord = [this](int id, const QString& raw, const QString& settingKey) {
@@ -2909,11 +2923,52 @@ void App::applyHotkey()
         && (hotkeyModifiers & (MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN)) != 0;
     const QString panelError = registerChord(kPanelHotkeyId, m_settings.panelHotkey, u"Launcher/PanelHotkey"_s);
     const QString settingsError = registerChord(kSettingsHotkeyId, m_settings.settingsHotkey, u"Launcher/SettingsHotkey"_s);
+    const QString pieError = registerChord(kDropPieHotkeyId, m_settings.dropPie ? m_settings.dropPieHotkey : QString(),
+        u"Favorites/DropPieHotkey"_s);
     if (m_settingsEditor) {
         m_settingsEditor->setHotkeyError(hotkeyError); // shown next to the shortcut
         m_settingsEditor->setPanelHotkeyError(panelError);
         m_settingsEditor->setSettingsHotkeyError(settingsError);
+        m_settingsEditor->setDropPieHotkeyError(pieError);
     }
+}
+
+// The drop pie for the files selected in the window in front, by its
+// shortcut, which a mouse gesture can send (GitHub #687: the gesture cannot
+// hold a file with the left button and press the key).
+void App::dropPieForSelection()
+{
+    if (integrity::processElevated()) { // the pie is a helper's then, which takes drops only
+        m_messages->showNotification(tr("收藏圆盘"), tr("Win顺 以管理员身份运行时，圆盘只能用拖放呼出。"));
+        return;
+    }
+    if (!m_dropPie)
+        return;
+    if (m_dropPie->picking()) {
+        m_dropPie->cancel(); // its shortcut again: away
+        return;
+    }
+    const HWND front = ::GetForegroundWindow();
+    POINT at {};
+    ::GetPhysicalCursorPos(&at);
+    // Explorer is asked on a thread of its own: it may answer slowly.
+    std::thread([self = QPointer(this), front, at] {
+        const HRESULT com = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        std::optional<std::vector<std::wstring>> files = explorerselection::selectedFiles(front);
+        if (SUCCEEDED(com))
+            ::CoUninitialize();
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, files = std::move(files), at] {
+            if (!self || !self->m_dropPie)
+                return;
+            if (files && !files->empty()) {
+                self->m_dropPie->openFor(at, *files);
+                return;
+            }
+            qInfo().noquote() << u"Drop pie: its shortcut with %1"_s.arg(files ? u"nothing selected"_s : u"no file window in front"_s);
+            self->m_messages->showNotification(tr("收藏圆盘"),
+                tr("先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。"));
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 // The folder menu's hotkey (GitHub #25). Over the launcher itself, the
@@ -4731,7 +4786,8 @@ void App::applyTypeToSearch()
         .arke = m_settings.arkeTyping,
         .desktop = m_settings.desktopTyping,
         .pasteFile = m_settings.pasteFileEnabled && m_settings.pasteFileCtrlV,
-        .preview = m_settings.spacePreview};
+        .preview = m_settings.spacePreview,
+        .dialog = m_settings.dialogBar && m_settings.dialogTyping};
     if (m_typing && m_typing->surfaces() == wanted)
         return;
     m_typing.reset();
@@ -4740,6 +4796,9 @@ void App::applyTypeToSearch()
     // Called on its thread: hop to the GUI thread.
     TypeToSearch::Callbacks callbacks;
     callbacks.typed = [this] { QMetaObject::invokeMethod(this, &App::startMenuTyped, Qt::QueuedConnection); };
+    callbacks.typedInStart = [this](TypeToSearch::RequestId request) {
+        QMetaObject::invokeMethod(this, [this, request] { startTyped(request); }, Qt::QueuedConnection);
+    };
     callbacks.typedInExplorer = [this](HWND root, HWND tab, unsigned vk, TypeToSearch::RequestId request) {
         QMetaObject::invokeMethod(
             this,
@@ -4784,6 +4843,16 @@ void App::applyTypeToSearch()
             },
             Qt::QueuedConnection);
     };
+    callbacks.typedInDialog = [this](HWND dialog, unsigned vk, TypeToSearch::RequestId request) {
+        QMetaObject::invokeMethod(
+            this,
+            [this, dialog, vk, request] {
+                qInfo().noquote() << u"Dialog typing: key 0x%1 in window 0x%2"_s.arg(vk, 2, 16, QLatin1Char('0'))
+                                         .arg(reinterpret_cast<quintptr>(dialog), 0, 16);
+                dialogTyped(dialog, request);
+            },
+            Qt::QueuedConnection);
+    };
     callbacks.pastedInto = [this](HWND view) {
         QMetaObject::invokeMethod(this, [this, view] { pasteAsFile(view); }, Qt::QueuedConnection);
     };
@@ -4806,7 +4875,36 @@ void App::applyTypeToSearch()
     m_typing->setRouted(TypeToSearch::Router::Launcher, launcherRouted());
     m_typing->setRouted(TypeToSearch::Router::Clipboard, m_keyRouter != nullptr);
     m_typing->setRouted(TypeToSearch::Router::FolderMenu, m_folderMenu && m_folderMenu->isOpen());
+    tellTypingDialog();
     tellTypingPreview();
+}
+
+// Typed in the file list of the dialog the bar is under (TypeToSearch, GitHub
+// #686): into the bar, the keys following once it has the keyboard.
+void App::dialogTyped(HWND dialog, std::uint64_t request)
+{
+    if (!m_typing || !m_typing->pending(request))
+        return;
+    const bool started = m_dialogBar && m_settings.dialogTyping && ::GetForegroundWindow() == dialog
+        && m_dialogBar->startTyping(dialog, [this, request](bool ready) {
+               if (!m_typing || !m_typing->pending(request))
+                   return;
+               if (ready)
+                   m_typing->deliver();
+               else
+                   m_typing->giveBack(request);
+           });
+    if (!started) {
+        qInfo() << "Dialog typing: the search bar cannot take it; the keys go back to the dialog";
+        m_typing->giveBack(request);
+    }
+}
+
+// The hook: the dialog whose file list takes typing now.
+void App::tellTypingDialog()
+{
+    if (m_typing)
+        m_typing->setDialog(m_dialogBar ? m_dialogBar->typingDialog() : nullptr);
 }
 
 void App::pasteAsFile(HWND view)
@@ -5038,6 +5136,35 @@ void App::startMenuTyped()
     else
         showLauncher({}, taskbar::locate(false));
     deliverTyping(); // pinned and up already: it may be now
+}
+
+// Typed in the Start menu: the launcher, unless a text box of the menu's own
+// has the keyboard (a pinned folder's or a tile group's name being changed),
+// which keeps its keys. Asked off the GUI thread: the menu's answer may wait.
+void App::startTyped(std::uint64_t request)
+{
+    if (!m_typing || !m_typing->pending(request))
+        return;
+    if (!m_typingWorker)
+        m_typingWorker = std::make_unique<ComWorker>();
+    m_typingWorker->post([this, request] {
+        const DWORD process = folderview::startMenuTextFocus();
+        // Not the program's behind, should UI Automation still name its box.
+        const bool own = process && foreground::isSearchHost(foreground::programOfProcess(process));
+        QMetaObject::invokeMethod(
+            this,
+            [this, request, own] {
+                if (!m_typing || !m_typing->pending(request))
+                    return;
+                if (own) {
+                    qInfo() << "Start typing: a text box of the Start menu's has the keyboard; the keys go back to it";
+                    m_typing->giveBack(request, true);
+                    return;
+                }
+                startMenuTyped();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void App::beginHandoff(const QString& surface)
@@ -5781,6 +5908,7 @@ void App::releaseWinChordsForExplorer()
         {kHotkeyId, m_settings.hotkey},
         {kPanelHotkeyId, m_settings.panelHotkey},
         {kSettingsHotkeyId, m_settings.settingsHotkey},
+        {kDropPieHotkeyId, m_settings.dropPieHotkey},
         {kFolderMenuHotkeyId, m_settings.folderMenuHotkey},
         {kClipboardHotkeyId, m_settings.clipboardHotkey},
         {kPastePlainHotkeyId, m_settings.pastePlainHotkey},
@@ -6272,7 +6400,17 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
                 });
             }
             context[u"chosen_folders"_s] = chosen;
-            context[u"display"_s] = diagnostics::display(m_renderer, SystemTheme::backdropAvailable()); // fonts: this thread's
+            QJsonObject display = diagnostics::display(m_renderer, SystemTheme::backdropAvailable()); // fonts: this thread's
+            // Why a window meant to be see-through may not be (GitHub #690).
+            display[u"materials"_s] = win::materialsEnabled(); // 透明效果 on, no high contrast
+            display[u"energy_saver"_s] = win::energySaverOn();
+            context[u"display"_s] = display;
+            // "A double tap does nothing over Task Manager" (GitHub #695): who
+            // hears it there (admintap::Listener), and whether it is heard at all.
+            context[u"double_tap"_s] = QJsonObject {{u"enabled"_s, m_settings.anyDoubleTap()},
+                {u"key"_s, m_settings.doubleTapKey}, {u"elevated"_s, integrity::processElevated()},
+                {u"listening"_s, m_keyListener && m_keyListener->isActive()},
+                {u"over_administrator_windows"_s, QString::fromLatin1(admintap::name(tapListener()))}};
             if (m_clipWatcher)
                 context[u"clipboard"_s] = m_clipWatcher->diagnosticStatus();
             // "Win顺 uses a lot of memory" (GitHub #459): what holds the memory
@@ -6482,7 +6620,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         // Shown again. A hotkey another program held may be free now: tried
         // again where one did not work (working ones are left registered).
         if (!m_settingsEditor->hotkeyError().isEmpty() || !m_settingsEditor->panelHotkeyError().isEmpty()
-            || !m_settingsEditor->settingsHotkeyError().isEmpty())
+            || !m_settingsEditor->settingsHotkeyError().isEmpty() || !m_settingsEditor->dropPieHotkeyError().isEmpty())
             applyHotkey();
         if (!m_settingsEditor->folderMenuHotkeyError().isEmpty())
             applyFolderMenuHotkey();
@@ -7396,6 +7534,14 @@ void App::applyDialogs()
                     m_dialogJump->go(dialog, std::move(path), destination);
             });
         connect(m_dialogBar.get(), &DialogBar::excludeAppRequested, this, &App::excludeFromDialogBar);
+        connect(m_dialogBar.get(), &DialogBar::typingDialogChanged, this, &App::tellTypingDialog);
+        connect(m_dialogBar.get(), &DialogBar::hoverRequested, this, [this](bool on) {
+            if (std::exchange(m_settings.dialogBarHover, on) == on)
+                return;
+            m_settings.save();
+            if (m_settingsEditor)
+                m_settingsEditor->setSettings(m_settings);
+        });
         connect(m_dialogBar.get(), &DialogBar::folderOnlyRequested, this, [this](bool on) {
             if (std::exchange(m_settings.dialogBarFolderOnly, on) == on)
                 return;
@@ -7423,6 +7569,7 @@ void App::applyDialogs()
     } else if (!m_settings.dialogBar && m_dialogBar) {
         delete m_barWindow;
         m_dialogBar.reset();
+        tellTypingDialog();
         updateCompanions();
     }
     if (m_dialogBar) {
@@ -7435,6 +7582,7 @@ void App::applyDialogs()
         m_dialogBar->setPlace(m_settings.dialogBarPlace);
         m_dialogBar->setScope(m_settings.dialogBarFolderOnly, m_settings.dialogBarFolderFirst);
         m_dialogBar->setSuggestOnFocus(m_settings.dialogBarSuggestions);
+        m_dialogBar->setHover(m_settings.dialogBarHover);
         m_dialogBar->setSuggestionSources({m_settings.dialogBarSuggestOpen, m_settings.dialogBarSuggestClipboard,
             m_settings.dialogBarSuggestFavorites, m_settings.dialogBarSuggestRecent});
         m_dialogBar->setResultOptions(m_settings.showModified, m_settings.thumbnails, m_settings.numberKeys);
@@ -9937,6 +10085,51 @@ QString programTitle(HWND window, const std::shared_ptr<const AppList>& apps)
 
 } // namespace
 
+// The service's UIAccess listener for the double tap's key; an old one (from
+// before double Alt or Shift); a service that runs and has not answered yet;
+// one stopped or disabled; none. An elevated Win顺 hears every key itself.
+admintap::Listener App::tapListener() const
+{
+    using admintap::Listener;
+    if (integrity::processElevated() || (m_keyListener && m_keyListener->serviceTells()))
+        return Listener::Hears;
+    if (m_keyListener && m_keyListener->serviceActive())
+        return Listener::Old;
+    const ntfs::ServiceState state = ntfs::ServiceVolumeAccess::state();
+    return state == ntfs::ServiceState::NotInstalled ? Listener::None
+        : state == ntfs::ServiceState::Disabled || state == ntfs::ServiceState::Stopped ? Listener::Off
+                                                                                        : Listener::Connecting;
+}
+
+// Windows gives the keys typed over an administrator's window to no program
+// with normal rights: without the index service's listener a double tap does
+// nothing there and says nothing (GitHub #695). The settings say why.
+void App::refreshDoubleTapNote()
+{
+    if (!m_settingsEditor)
+        return;
+    using admintap::Listener;
+    const bool settled = m_keyListenerMade.isValid() && m_keyListenerMade.elapsed() >= kAdminTapSettleMs;
+    const Listener listener = m_keyListener && m_settings.anyDoubleTap() ? tapListener() : Listener::Hears;
+    if (!admintap::unheardThere(listener, settled)) {
+        m_settingsEditor->setDoubleTapNote({});
+        return;
+    }
+    QString why;
+    if (listener == Listener::None) {
+        why = !userIsAdministrator() ? tr("这个账户装不了索引服务（需要管理员权限）。")
+            : !QFile::exists(QCoreApplication::applicationDirPath() + u"/WinShunService.exe"_s)
+            ? tr("这份 Win顺 是“只为我安装”的，不带索引服务。")
+            : tr("还没装索引服务，装上就好。");
+    } else {
+        why = listener == Listener::Off ? tr("索引服务没有在运行（可能被优化或安全软件停用了）。")
+            : listener == Listener::Old ? tr("索引服务的版本太旧。")
+                                        : tr("索引服务在运行，但没有接上按键监听。可以在“常规 › 诊断日志”导出诊断日志发给作者。");
+    }
+    m_settingsEditor->setDoubleTapNote(
+        tr("任务管理器、注册表编辑器这类管理员窗口在前面时，Windows 不让普通程序听到按键：%1组合键在那些窗口里照常能用。").arg(why));
+}
+
 // Any window came to the front: one of a program run as administrator is
 // looked at once it has stayed there a moment (adminTapCheck). Nothing to
 // look at when there is nothing to say: no double tap, Win顺 elevated (it
@@ -9964,19 +10157,7 @@ void App::adminTapCheck()
         return; // the usual case: not even logged
     f.elevated = integrity::elevated(front);
     f.doubleTap = m_settings.anyDoubleTap() && m_keyListener->isActive();
-    // Who hears the tap there: the service's UIAccess listener for this key;
-    // an old one (from before double Alt or Shift); a service that runs and
-    // has not answered yet; one stopped or disabled; none.
-    if (integrity::processElevated() || m_keyListener->serviceTells()) {
-        f.listener = Listener::Hears;
-    } else if (m_keyListener->serviceActive()) {
-        f.listener = Listener::Old;
-    } else {
-        const ntfs::ServiceState state = ntfs::ServiceVolumeAccess::state();
-        f.listener = state == ntfs::ServiceState::NotInstalled ? Listener::None
-            : state == ntfs::ServiceState::Disabled || state == ntfs::ServiceState::Stopped ? Listener::Off
-                                                                                               : Listener::Connecting;
-    }
+    f.listener = tapListener();
     f.settled = m_keyListenerMade.isValid() && m_keyListenerMade.elapsed() >= kAdminTapSettleMs;
     f.trayShown = m_messages && m_messages->trayVisible();
     f.program = foreground::programOf(front);
@@ -11157,8 +11338,8 @@ void App::tellLauncherFolders()
     for (const std::wstring& path : m_settings.indexFolderPaths())
         chosen.push_back(QString::fromStdWString(path));
     m_launcher->setChosenFolders(m_foldersInEffect, chosen, m_settings.folderHintDismissed);
-    m_launcher->setExcludedFolders(
-        m_settings.excludedPaths, m_settings.excludedNames, m_settings.everythingCompat, m_settings.selectedDrives);
+    m_launcher->setExcludedFolders(m_settings.excludedPaths, m_settings.excludedNames, m_settings.everythingCompat,
+        m_settings.selectedDrives, m_settings.ownFolders());
 }
 
 void App::addFolderFromLauncher(const QString& path)
@@ -11304,6 +11485,7 @@ void App::refreshIndexAccess()
     }
     state.note = notes.join(u'\n');
     m_settingsEditor->setIndexAccessState(state);
+    refreshDoubleTapNote(); // the same service makes the double tap heard everywhere
 }
 
 void App::installIndexService(bool install)

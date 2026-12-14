@@ -443,6 +443,9 @@ std::vector<Entry> buildCatalog()
     add(boolean({"Favorites/DropPie", QT_TRANSLATE_NOOP("AiSettings", "拖文件时按 ` 键，弹出收藏圆盘"), "favorites", -1,
                     "While dragging files or folders (File Explorer, the desktop, file managers), pressing the key left of 1 (` and ~ on most keyboards, · in a Chinese input method; it is the key's place that counts, not what is printed on it) with them held (no need to move) brings up the favorite folders round the pointer, eight to a page (Tab turns to the next page, Shift+Tab to the one before). Moving toward one and letting go drops the files there: moved within a drive, copied to another, Ctrl copies and Shift moves. Does nothing while Win顺 runs as administrator."},
         &Settings::dropPie));
+    add(hotkey({"Favorites/DropPieHotkey", QT_TRANSLATE_NOOP("AiSettings", "对选中的文件弹出收藏圆盘"), "favorites", -1,
+                   "A shortcut that brings up the favorite folders round the pointer for the files selected in File Explorer, on the desktop, in Directory Opus or Arke: a click moves or copies them there. Mouse gesture tools can send it. Empty: none. Needs Favorites/DropPie."},
+        &Settings::dropPieHotkey));
     add(hotkey({"Launcher/FolderMenuHotkey", QT_TRANSLATE_NOOP("AiSettings", "用快捷键弹出文件夹菜单"), "files_and_dialogs", 2,
                    "A shortcut that brings up the folder menu in whatever window is in front, like Ctrl+Alt+D. Empty: none."},
         &Settings::folderMenuHotkey));
@@ -479,6 +482,18 @@ std::vector<Entry> buildCatalog()
                                    "Clicked into with nothing typed, the dialog search bar lists the enabled suggestion sources. Off: nothing until typing (or the Down key)."},
             &Settings::dialogBarSuggestions));
         e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "点进来就列出常用位置");
+    }
+    {
+        Entry& e = add(boolean({"Launcher/DialogBarHover", QT_TRANSLATE_NOOP("AiSettings", "鼠标停在对话框旁的搜索框上就展开列表"), "files_and_dialogs", 3,
+                                   "The pointer resting on the dialog search bar (its box, or its Favorites and Recent buttons) opens that list without taking the focus from the dialog; moving away closes it. Off by default."},
+            &Settings::dialogBarHover));
+        e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "鼠标停上去就展开列表");
+    }
+    {
+        Entry& e = add(boolean({"Launcher/DialogTyping", QT_TRANSLATE_NOOP("AiSettings", "在打开和另存为窗口里直接打字搜索"), "files_and_dialogs", 3,
+                                   "Typing in the file list of an Open or Save dialog goes into the dialog search bar (the dialog's folder first) instead of the list's jump to a name by its first letters; needs the dialog search bar (Launcher/DialogBar)."},
+            &Settings::dialogTyping));
+        e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "在文件列表里直接打字搜索");
     }
     {
         Entry& e = add(boolean({"Launcher/DialogBarSuggestOpen", QT_TRANSLATE_NOOP("AiSettings", "对话框常用位置列出已打开的文件夹"), "files_and_dialogs", 3,
@@ -536,6 +551,10 @@ std::vector<Entry> buildCatalog()
                     "A program last run as administrator from Win顺 (Ctrl+Shift+Enter) runs so again on Enter, until it is "
                     "run with normal rights from its menu. Needs Launcher/History."},
         &Settings::rememberAdmin));
+    add(boolean({"Launcher/QueryHistoryHover", QT_TRANSLATE_NOOP("AiSettings", "鼠标停在历史按钮上就展开"), "results", 2,
+                    "Resting the pointer on the search box's history button opens the list of earlier searches; moving away "
+                    "closes it, a click on the button keeps it. Needs Launcher/History. Off by default."},
+        &Settings::queryHistoryHover));
 
     // ---- 外观 ----
     add(boolean({"Appearance/ScopeButton", QT_TRANSLATE_NOOP("AiSettings", "范围标签"), "appearance", -1,
@@ -612,7 +631,7 @@ std::vector<Entry> buildCatalog()
             {u"tactile"_s, u"raised keys, light depth"_s, QT_TRANSLATE_NOOP("AiSettings", "轻拟物质感")},
             {u"liquid"_s, u"liquid glass, Acrylic backdrop, clear highlights"_s, QT_TRANSLATE_NOOP("AiSettings", "液态玻璃")}}));
     add(integer({"Appearance/GlassTransparency", QT_TRANSLATE_NOOP("AiSettings", "透明程度"), "appearance", -1,
-                    "Liquid glass background transparency. 50 is the theme default; higher reveals more background. Requires transparency on."},
+                    "Liquid glass transparency of the whole window, search row and status bar included. 50 is the theme default; higher reveals more background. Requires transparency on."},
         &Settings::glassTransparency, 0, 100));
     add(integer({"Appearance/GlassClarity", QT_TRANSLATE_NOOP("AiSettings", "卡片清晰度"), "appearance", -1,
                     "Liquid glass reading surface opacity. 50 is the theme default; higher makes cards more opaque."},
@@ -1233,7 +1252,7 @@ std::vector<Entry> buildCatalog()
         if (e.key == u"Taskbar/SearchBox")
             e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "任务栏上的 Win顺");
         else if (e.key == u"Launcher/FolderMenu")
-            e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "在资源管理器或桌面弹出文件夹快捷菜单");
+            e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "在空白处弹出文件夹快捷菜单");
         else if (e.key == u"Launcher/FolderMenuDouble" || e.key == u"Launcher/FolderMenuMiddle")
             e.rowTitle = QT_TRANSLATE_NOOP("AiSettings", "触发方式");
         else if (e.key == u"Launcher/FolderMenuExplorer" || e.key == u"Launcher/FolderMenuDesktop" || e.key == u"Launcher/FolderMenuArke")
@@ -2312,7 +2331,7 @@ namespace {
 void checkHotkeysDiffer(Plan& plan)
 {
     static const QStringList own {u"Launcher/Hotkey"_s, u"Launcher/PanelHotkey"_s, u"Launcher/SettingsHotkey"_s,
-        u"Launcher/FolderMenuHotkey"_s, u"Clipboard/Hotkey"_s, u"Clipboard/PastePlainHotkey"_s};
+        u"Launcher/FolderMenuHotkey"_s, u"Clipboard/Hotkey"_s, u"Clipboard/PastePlainHotkey"_s, u"Favorites/DropPieHotkey"_s};
     for (const Item& item : plan.items) {
         const QString wanted = Settings::normalizedHotkey(item.newValue.toString());
         if (!item.changed || item.entry->type != Type::Hotkey || wanted.isEmpty())

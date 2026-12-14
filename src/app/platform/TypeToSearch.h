@@ -116,12 +116,17 @@ public:
         bool desktop = false; // typing with the desktop's icons focused opens the launcher
         bool pasteFile = false; // Ctrl+V pastes the clipboard as a file
         bool preview = false; // Space on a file shows it
+        bool dialog = false; // typing in an Open or Save dialog's file list (setDialog)
         bool operator==(const Surfaces&) const = default;
     };
     enum class Pane { OneCommander, Arke };
     struct Callbacks {
         // The first key was taken: show the launcher. On the hook's thread.
-        std::function<void()> typed; // in the Start menu: over the taskbar
+        std::function<void()> typed; // in the Start menu: over the taskbar (asked for again)
+        // ... the first time: App looks first whether a text box of the Start
+        // menu's own has the keyboard (a folder's name being changed), then
+        // shows it or gives the keys back (giveBack, notFileList).
+        std::function<void(RequestId request)> typedInStart;
         // ... in the Explorer window `root`, whose tab (ShellTabWindowClass,
         // one per tab; `root` itself should it have none) shows the folder
         // to search; `vk` is the key, for the log.
@@ -135,6 +140,9 @@ public:
         // `attached` is true, `focus` is a third-party desktop-hosted surface
         // that App checks via UIA off the hook thread before opening.
         std::function<void(HWND desktop, HWND focus, bool attached, unsigned vk, RequestId request)> typedOnDesktop;
+        // ... in the file list of the Open or Save dialog `dialog` (setDialog):
+        // its search bar is asked for, the keys follow once it has the keyboard.
+        std::function<void(HWND dialog, unsigned vk, RequestId request)> typedInDialog;
         // Ctrl+V was taken in `view`: the Explorer tab, or the desktop's
         // window (Progman or WorkerW). On the hook's thread.
         std::function<void(HWND view)> pastedInto;
@@ -155,6 +163,10 @@ public:
 
     Surfaces surfaces() const noexcept { return m_surfaces; }
 
+    // The dialog whose file list takes typing (the one the search bar is under,
+    // GitHub #686), or none. Any thread.
+    void setDialog(HWND dialog) noexcept;
+
     // The launcher has the keyboard: the keys held back are typed into it.
     // `ready` false: it went before it was ready (hidden): the keys stay for
     // it, typed once it says so again (shown anew, asked for again from the
@@ -162,8 +174,9 @@ public:
     void deliver(bool ready = true);
     // The launcher is not coming (no folder there): the keys held back go on
     // to the window they were typed in. Any thread. `notFileList`: typed in
-    // OneCommander, something other than a file list has its keyboard; the
-    // keys after them go straight to it until its focus moves.
+    // OneCommander, something other than a file list has its keyboard (in the
+    // Start menu, a text box of its own); the keys after them go straight to
+    // it until its focus moves.
     void giveBack(RequestId request = 0, bool notFileList = false);
     // The launcher is up, refused the front, its keys routed to it (App):
     // the keys held back go to it as they are (handedOver), and the hold
@@ -210,6 +223,7 @@ private:
     static void CALLBACK focusProc(HWINEVENTHOOK, DWORD, HWND hwnd, LONG, LONG, DWORD, DWORD); // OneCommander's
     bool handleKey(WPARAM message, const KBDLLHOOKSTRUCT& event); // true: taken
     bool startsHold(UINT vk, bool press);
+    bool stillElsewhere(DWORD process); // keys were just given back there (m_elsewhereAt)
     void passedOn(WPARAM message, const KBDLLHOOKSTRUCT& event, bool delivered); // delivered: no hook after took it
     bool handlePaste(bool press); // V with Ctrl alone held, or let go; true: taken
     bool handlePreviewKey(UINT vk, bool press); // 空格预览's; true: taken
@@ -217,13 +231,14 @@ private:
     bool explorerFocused(HWND& tab) const; // the view of m_explorer's folder has the focus: its tab
     bool opusFocused(HWND& tab) const;
     bool paneFocused(); // its main window in front, no menu, not known to be typed in elsewhere
+    bool dialogFocused(HWND& view) const; // m_dialog's file list has the focus: it
     void watchFocusProcess(DWORD process); // EVENT_OBJECT_FOCUS while OneCommander, Arke or an attached desktop is in front
     bool sourceFocused() const; // keys returned only to their original file display
     folderview::DesktopFocus desktopFocus(HWND& focusWindow); // m_desktop is in front and ready for desktop typing/paste
     void foregroundChanged(HWND window, HWND named); // window: in front now; named: the event's
     // What a window is for the keys typed over it: None when they do not
     // count (what for is not switched on, or Windows would not show them to us).
-    enum class Place { None, Explorer, Opus, OneCommander, Arke, Desktop, AttachedDesktop };
+    enum class Place { None, Explorer, Opus, OneCommander, Arke, Desktop, AttachedDesktop, Dialog };
     Place placeOf(HWND window) const;
     static bool activeBehind(HWND window); // the active window of its thread (not in front: it comes silently)
     HWND openedBehind(HWND front) const; // one that came to wait behind another before the start, or none
@@ -240,6 +255,7 @@ private:
     std::atomic<DWORD> m_threadId = 0;
     std::atomic<RequestId> m_pendingRequest = 0;
     std::atomic<unsigned> m_routed = 0; // Router bits
+    std::atomic<HWND> m_dialogGiven = nullptr; // setDialog
     static constexpr unsigned kPreviewShowing = 1, kPreviewTextPicked = 2, kPreviewHoldsFile = 4;
     std::atomic<unsigned> m_previewState = 0; // setPreview
     // timing(): steady_clock ticks, written on the hook's thread.
@@ -270,6 +286,7 @@ private:
     HWND m_sourceWindow = nullptr; // the hold's originating folder window and focus
     HWND m_sourceFocus = nullptr;
     HWND m_desktop = nullptr; // the desktop host in front, when typing or pasting there counts
+    HWND m_dialog = nullptr; // the dialog of m_dialogGiven, in front
     bool m_desktopAttached = false; // m_desktop itself is a third-party window anchored to Progman/WorkerW
     bool m_pasteTaken = false; // Ctrl+V taken, V not let go yet: its repeats and release are taken too
     spacepreview::Keys m_previewKeys;

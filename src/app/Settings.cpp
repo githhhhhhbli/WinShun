@@ -1141,6 +1141,7 @@ void Settings::load()
     queryHistoryKeys = readOrDefault(s, u"Launcher/QueryHistoryKeys"_s, d.queryHistoryKeys);
     if (queryHistoryKeys != u"ctrl" && queryHistoryKeys != u"alt" && queryHistoryKeys != u"off")
         queryHistoryKeys = d.queryHistoryKeys;
+    queryHistoryHover = readOrDefault(s, u"Launcher/QueryHistoryHover"_s, d.queryHistoryHover);
     searchLogo = readOrDefault(s, u"Launcher/SearchLogo"_s, d.searchLogo);
     logoRightClick = readOrDefault(s, u"Launcher/LogoRightClick"_s, d.logoRightClick);
     if (logoRightClick != u"menu" && logoRightClick != u"top" && logoRightClick != u"center" && logoRightClick != u"restore")
@@ -1157,6 +1158,7 @@ void Settings::load()
     dialogBarSuggestClipboard = readOrDefault(s, u"Launcher/DialogBarSuggestClipboard"_s, d.dialogBarSuggestClipboard);
     dialogBarSuggestFavorites = readOrDefault(s, u"Launcher/DialogBarSuggestFavorites"_s, d.dialogBarSuggestFavorites);
     dialogBarSuggestRecent = readOrDefault(s, u"Launcher/DialogBarSuggestRecent"_s, d.dialogBarSuggestRecent);
+    dialogBarHover = readOrDefault(s, u"Launcher/DialogBarHover"_s, d.dialogBarHover);
     dialogAutoJump = readOrDefault(s, u"Launcher/DialogAutoJump"_s, d.dialogAutoJump);
     dialogAutoJumpWhen = readOrDefault(s, u"Launcher/DialogAutoJumpWhen"_s, d.dialogAutoJumpWhen).trimmed().toLower();
     if (dialogAutoJumpWhen != u"back")
@@ -1190,6 +1192,7 @@ void Settings::load()
     }
     // On for new installs; an ini from before without the key had it off.
     explorerTyping = readOrDefault(s, u"Launcher/ExplorerTyping"_s, firstRun ? d.explorerTyping : false);
+    dialogTyping = readOrDefault(s, u"Launcher/DialogTyping"_s, explorerTyping);
     explorerTypingFrame = readOrDefault(s, u"Launcher/ExplorerTypingFrame"_s, d.explorerTypingFrame);
     desktopTyping = readOrDefault(s, u"Launcher/DesktopTyping"_s, d.desktopTyping);
     spacePreview = readOrDefault(s, u"Launcher/SpacePreview"_s, d.spacePreview);
@@ -1252,6 +1255,7 @@ void Settings::load()
     folderMenuOpusSingleMiddleBefore
         = readOrDefault(s, u"Launcher/FolderMenuOpusSingleMiddleBefore"_s, d.folderMenuOpusSingleMiddleBefore);
     dropPie = readOrDefault(s, u"Favorites/DropPie"_s, d.dropPie);
+    dropPieHotkey = readOrDefault(s, u"Favorites/DropPieHotkey"_s, d.dropPieHotkey).trimmed();
     dropPieKeyTakenTold = readOrDefault(s, u"Favorites/DropPieKeyTakenTold"_s, d.dropPieKeyTakenTold);
 
     kindOrder = s.contains(u"Results/KindOrder"_s) ? s.value(u"Results/KindOrder"_s).toString().trimmed().toLower()
@@ -1796,6 +1800,8 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/DialogBarSuggestClipboard"_s, dialogBarSuggestClipboard);
     s.setValue(u"Launcher/DialogBarSuggestFavorites"_s, dialogBarSuggestFavorites);
     s.setValue(u"Launcher/DialogBarSuggestRecent"_s, dialogBarSuggestRecent);
+    s.setValue(u"Launcher/DialogBarHover"_s, dialogBarHover);
+    s.setValue(u"Launcher/DialogTyping"_s, dialogTyping);
     s.setValue(u"Launcher/DialogAutoJump"_s, dialogAutoJump);
     s.setValue(u"Launcher/DialogAutoJumpWhen"_s, dialogAutoJumpWhen);
     s.setValue(u"Launcher/DialogAutoJumpAsked"_s, dialogAutoJumpAsked);
@@ -1847,6 +1853,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/FolderMenuOpusMiddleBefore"_s, folderMenuOpusMiddleBefore);
     s.setValue(u"Launcher/FolderMenuOpusSingleMiddleBefore"_s, folderMenuOpusSingleMiddleBefore);
     s.setValue(u"Favorites/DropPie"_s, dropPie);
+    s.setValue(u"Favorites/DropPieHotkey"_s, dropPieHotkey);
     s.setValue(u"Favorites/DropPieKeyTakenTold"_s, dropPieKeyTakenTold);
     s.setValue(u"Results/KindOrder"_s, kindOrder);
     s.setValue(u"Results/FoldersFirst"_s, kindOrder == u"folders");
@@ -1883,6 +1890,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Results/MergeFileScope"_s, mergeFileScope);
     s.setValue(u"Results/AppsTab"_s, appsTab);
     s.setValue(u"Launcher/QueryHistoryKeys"_s, queryHistoryKeys);
+    s.setValue(u"Launcher/QueryHistoryHover"_s, queryHistoryHover);
     s.setValue(u"Launcher/SearchLogo"_s, searchLogo);
     s.setValue(u"Launcher/LogoRightClick"_s, logoRightClick);
     s.setValue(u"Results/FavoritesOnStart"_s, favoritesOnStart);
@@ -2098,6 +2106,20 @@ ContentSizeLimits Settings::contentSizeLimits() const
     return limits;
 }
 
+OwnFolders Settings::ownFolders() const
+{
+    const auto folder = [](const QString& path) {
+        std::wstring p = normalizePath(path);
+        return p.size() == 2 && p[1] == L':' ? std::wstring() : p;
+    };
+    OwnFolders own {.data = folder(dataDir()), .index = {}, .plugins = normalizePath(dataDir() + u"\\plugins"_s)};
+    if (!indexFolder.isEmpty()) {
+        if (std::wstring index = folder(indexDir()); !win32::equalsIgnoreCase(index, own.data))
+            own.index = std::move(index);
+    }
+    return own;
+}
+
 CrawlRules Settings::crawlRules() const
 {
     CrawlRules rules;
@@ -2107,22 +2129,17 @@ CrawlRules Settings::crawlRules() const
         if (ExcludedPath excluded = excludedPath(p); !everythingCompat || excluded.wholeDrive)
             rules.excludedPaths.push_back(std::move(excluded.path));
     }
-    // Our own files churn constantly. Not when they are a drive's root (an
-    // empty drive chosen for the index): that would leave the whole drive out.
-    const auto ownFolder = [&](const QString& folder) {
-        std::wstring path = normalizePath(folder);
-        if (!(path.size() == 2 && path[1] == L':'))
-            rules.excludedPaths.push_back(std::move(path));
-    };
-    ownFolder(dataDir());
-    if (!indexFolder.isEmpty())
-        ownFolder(indexDir());
-    // But not the plugins installed there (GitHub #406): found by name, as
-    // anything of the user's, ranked with the program folders. Each one's
-    // .data folder too: a plugin's own files, written now and then.
-    const std::wstring pluginsDir = normalizePath(dataDir() + u"\\plugins"_s);
-    rules.keptPaths.push_back(pluginsDir);
-    rules.lowPriorityPaths.push_back(pluginsDir);
+    // Our own files churn constantly (OwnFolders). But not the plugins
+    // installed there (GitHub #406): found by name, as anything of the
+    // user's, ranked with the program folders. Each one's .data folder too:
+    // a plugin's own files, written now and then.
+    const OwnFolders own = ownFolders();
+    for (const std::wstring& path : {own.data, own.index}) {
+        if (!path.empty())
+            rules.excludedPaths.push_back(path);
+    }
+    rules.keptPaths.push_back(own.plugins);
+    rules.lowPriorityPaths.push_back(own.plugins);
     for (const QString& n : excludedNames) {
         if (!n.trimmed().isEmpty() && !everythingCompat)
             rules.excludedNames.push_back(normalizeName(n));

@@ -56,6 +56,8 @@ namespace ws {
 
 namespace preview { struct DoubleTapActionsProbe; struct IdleOpenProbe; struct ForegroundUseProbe; struct ClipboardAnimationProbe; struct SearchShadowProbe; struct LauncherSettingsProbe; struct EntryHotkeyProbe; struct CommandHotkeyProbe; }
 
+namespace admintap { enum class Listener : std::uint8_t; }
+
 namespace piedrop {
 class FileOperations;
 }
@@ -534,6 +536,7 @@ private:
     void previewForProgram(HWND owner, const QString& path);
     void holdPreviewKeys(unsigned keys); // QuickLook::HeldKeys, as hotkeys; none: let go
     void startMenuTyped(); // typed in the Start menu (TypeToSearch): the launcher over the taskbar
+    void startTyped(std::uint64_t request); // ... asked first: not for a text box of the menu's own
     // Ctrl+V taken in the Explorer tab or on the desktop `view` (TypeToSearch):
     // WinShunSearch.exe pastes the clipboard there as a file.
     void pasteAsFile(HWND view);
@@ -544,6 +547,10 @@ private:
     std::optional<QString> hostedPlace(HWND frame, HWND control) const; // 360文件夹's tab: hostedexplorer::place
     void folderTyped(HWND root, HWND tab, TypingIn in, std::uint64_t request);
     void desktopTyped(HWND desktop, HWND focus, bool attached, std::uint64_t request); // typed on the desktop (native or desktop-attached organizer)
+    // Typed in the file list of the Open or Save dialog `dialog` the search
+    // bar is under (GitHub #686): the keys follow into the bar.
+    void dialogTyped(HWND dialog, std::uint64_t request);
+    void tellTypingDialog(); // the hook: which dialog that is now (DialogBar::typingDialog)
     // notFileList: typed in OneCommander or Arke elsewhere than a file list (TypeToSearch::giveBack)
     void typingFolderKnown(HWND root, HWND tab, TypingIn in, std::uint64_t request, bool known, const QString& folder,
         const RECT& list = {}, bool notFileList = false);
@@ -631,6 +638,7 @@ private:
     void showSettingsAt(const winshunuri::Request& request);
     void tryFeature(const QString& what); // 功能一览's 试一下 (SettingsEditor::tryFeature)
     void applyHotkey();
+    void dropPieForSelection(); // the drop pie's own shortcut
     void applyDialogs(); // Ctrl+G, the bar and going by themselves in file dialogs
     void applyFolderMenu(); // the menu on a double click in File Explorer (GitHub #22)
     void applyFolderMenuHotkey(); // ... and on its hotkey, anywhere (GitHub #25)
@@ -912,6 +920,10 @@ private:
     void rustyfilesStateOff(); // Rustyfiles was asked, its state pipe off (filemanager::setRustyfilesOff)
     bool m_rustyfilesOffLogged = false; // this run
     void adminTapCheck();
+    // Who hears a double tap over an administrator's window now.
+    admintap::Listener tapListener() const;
+    // The line under the double tap in the settings (SettingsEditor::doubleTapNote).
+    void refreshDoubleTapNote();
     QTimer m_adminTapDwell;
     HWND m_adminTapWindow = nullptr; // what came to the front last
     bool m_adminTapShownThisRun = false;

@@ -2,6 +2,7 @@
 
 #include "AppCatalog.h"
 #include "ContentIndex.h"
+#include "Crawler.h"
 #include "Favorites.h"
 #include "LauncherNavigation.h"
 #include "ResultModel.h"
@@ -40,7 +41,6 @@
 
 namespace ws {
 
-class Crawler;
 class FilePreview;
 class History;
 class IndexService;
@@ -74,6 +74,8 @@ class Launcher : public QObject {
     Q_PROPERTY(QStringList queryHistory READ queryHistory NOTIFY queryHistoryChanged FINAL)
     Q_PROPERTY(bool queryHistoryEnabled READ queryHistoryEnabled NOTIFY historyChanged FINAL)
     Q_PROPERTY(QString historyKeys READ historyKeys NOTIFY historyChanged FINAL)
+    // Settings::queryHistoryHover (GitHub #686).
+    Q_PROPERTY(bool historyHover READ historyHover NOTIFY historyChanged FINAL)
     Q_PROPERTY(QString logoRightClick READ logoRightClick NOTIFY logoRightClickChanged FINAL)
     // The Logo at the search box's left end (Settings::searchLogo, GitHub #433).
     Q_PROPERTY(bool searchLogo READ searchLogo NOTIFY searchLogoChanged FINAL)
@@ -593,10 +595,11 @@ public:
     // has them; `only`: set), for the notes about what lies outside them
     // (leftOutHints), and whether the user closed the general one for good.
     void setChosenFolders(bool only, const QStringList& folders, bool noteDismissed);
-    // Excluded folders/names and selected local drives from Settings: used to
-    // detect excluded typed paths and offer on-demand excluded-folder search.
+    // Excluded folders/names and selected local drives from Settings, and Win顺's
+    // own folders (never indexed, listed or not): used to detect excluded typed
+    // paths and offer on-demand excluded-folder search.
     void setExcludedFolders(const QStringList& paths, const QStringList& names, bool everythingCompat,
-        const std::optional<QStringList>& selectedDrives = std::nullopt);
+        const std::optional<QStringList>& selectedDrives = std::nullopt, const OwnFolders& own = {});
     // Explorer's "search here": the folder is typed; one not indexed is
     // walked at once for what is typed after it, as the user named it.
     void noteSearchHere(const QString& folder);
@@ -797,6 +800,8 @@ public:
     int queryHistoryCount() const { return int(m_queryHistory.items().size()); }
     QString historyKeys() const { return m_historyKeys; }
     void setHistoryKeys(const QString& keys);
+    bool historyHover() const { return m_historyHover; }
+    void setHistoryHover(bool on);
     QString logoRightClick() const { return m_logoRightClick; }
     void setLogoRightClick(const QString& action);
     bool searchLogo() const { return m_searchLogo; }
@@ -1535,10 +1540,11 @@ private:
     // known, and the hints shown.
     bool hintsSettled() const;
     // A typed path's folder when it is not covered by the index, on a local
-    // fixed disk that exists: excluded by rules, outside the chosen folders
-    // (#52), or on an unselected drive. Asked of the disk once per query.
+    // fixed disk that exists: excluded by rules, Win顺's own, outside the
+    // chosen folders (#52), or on an unselected drive. Asked of the disk once
+    // per query.
     struct OutsideTarget {
-        enum class Kind : std::uint8_t { None, NotChosen, Excluded, UnselectedDrive };
+        enum class Kind : std::uint8_t { None, NotChosen, Excluded, OwnFolder, UnselectedDrive };
         Kind kind = Kind::None;
         QString folder;
     };
@@ -1550,7 +1556,10 @@ private:
         QString raw;
         QString path;
         QString label;
-        int priority = 1; // 0: user-added / %TEMP%; 1: system folders; 2: WinSxS
+        int priority = 1; // 0: user-added / %TEMP%; 1: system folders; 2: WinSxS; kOwnPriority
+        // Win顺's data folder, walked last: not in the list in the settings.
+        static constexpr int kOwnPriority = 3;
+        bool own() const noexcept { return priority == kOwnPriority; }
     };
     std::vector<const ExcludedFolder*> applicableExcludedFolders() const;
     void walkHereSoon(); // noteSearchHere: its folder walked as soon as the search ends
@@ -1616,6 +1625,7 @@ private:
     bool m_queryRecorded = false;
     bool m_mergeFileScope = false;
     QString m_historyKeys = QStringLiteral("ctrl");
+    bool m_historyHover = false;
     QString m_logoRightClick = QStringLiteral("menu");
     bool m_searchLogo = true;
     ResultModel m_results;
@@ -1719,11 +1729,13 @@ private:
     bool m_foldersOnly = false;
     QStringList m_chosenFolders;
     bool m_folderNoteDismissed = false;
-    // Excluded folders/names and selected drives (setExcludedFolders).
+    // Excluded folders/names, selected drives and Win顺's own folders
+    // (setExcludedFolders).
     QStringList m_excludedPathsRaw;
     QStringList m_excludedNamesRaw;
     bool m_everythingCompat = false;
     std::optional<QStringList> m_selectedDrives;
+    OwnFolders m_ownFolders;
     std::unique_ptr<Crawler> m_excludedCrawler;
     std::vector<ExcludedFolder> m_excludedFolders;
     QString m_hereFolder; // "search here" named it (noteSearchHere)

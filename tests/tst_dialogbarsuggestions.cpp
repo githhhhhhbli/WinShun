@@ -343,6 +343,38 @@ private slots:
         QCOMPARE(recent, (QStringList {u"E:\\Work\\Project"_s, u"F:\\BrandNew"_s, u"C:\\"_s}));
     }
 
+    // GitHub #686: beside a dialog that opens files, the files used lately of
+    // the type it shows are a part of 最近 of their own, so that they take no
+    // room from the folders there, nor in the list of everything.
+    void recentFilesApartFromTheFolders()
+    {
+        QVERIFY(hasExtension(u"C:\\a\\报告.DOCX"_s, {u"docx"_s}));
+        QVERIFY(!hasExtension(u"docx"_s, {u"docx"_s}));
+        QVERIFY(!hasExtension(u"a.xdocx"_s, {u"docx"_s}));
+
+        SuggestionInputs in;
+        in.recent = {u"D:\\Work"_s, u"D:\\Pictures"_s};
+        in.recentFiles = {u"D:\\Work\\报告.docx"_s};
+        in.recentTag = u"最近"_s;
+        for (const QuickView view : {QuickView::Recent, QuickView::All}) {
+            const SuggestionList folders = buildSuggestions(in, {}, leafName, view);
+            QCOMPARE(folders.rows.size(), 2);
+            QVERIFY(folders.rows[0].isDir && folders.rows[1].isDir);
+        }
+
+        in.showRecentFiles = true; // the 文件 pill of 最近
+        const SuggestionList files = buildSuggestions(in, {}, leafName, QuickView::Recent);
+        QCOMPARE(files.rows.size(), 1);
+        QVERIFY(!files.rows[0].isDir);
+        QCOMPARE(files.rows[0].name, u"报告.docx"_s);
+        QVERIFY(files.rows[0].recent);
+        QCOMPARE(buildSuggestions(in, {}, leafName, QuickView::All).rows.size(), 2);
+
+        in.foldersOnly = true; // a folder picker takes no file
+        const SuggestionList picker = buildSuggestions(in, {}, leafName, QuickView::Recent);
+        QCOMPARE(picker.rows.size(), 2);
+    }
+
     // GitHub #552: the bar reads the launcher's keywords.
     void kindKeywordsAndQuickFilters()
     {

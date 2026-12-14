@@ -42,6 +42,9 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(QString doubleTapAction READ doubleTapAction WRITE setDoubleTapAction NOTIFY changed FINAL)
     Q_PROPERTY(QVariantList doubleTapActions READ doubleTapActions NOTIFY doubleTapActionsChanged FINAL)
     Q_PROPERTY(QString doubleTapKey READ doubleTapKey WRITE setDoubleTapKey NOTIFY changed FINAL) // ctrl | alt | shift
+    // Why a double tap goes unheard over administrators' windows now, said
+    // under it; empty while it is heard there (App::refreshDoubleTapNote).
+    Q_PROPERTY(QString doubleTapNote READ doubleTapNote NOTIFY doubleTapNoteChanged FINAL)
     Q_PROPERTY(QString doubleCtrlKey READ doubleCtrlKey WRITE setDoubleCtrlKey NOTIFY changed FINAL) // both | left | right
     // The Ctrl PowerToys' Find My Mouse also opens on with a double tap,
     // when that is one Win顺 listens to as well: left | right; empty when
@@ -77,6 +80,8 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(bool dialogBarSuggestClipboard READ dialogBarSuggestClipboard WRITE setDialogBarSuggestClipboard NOTIFY changed FINAL)
     Q_PROPERTY(bool dialogBarSuggestFavorites READ dialogBarSuggestFavorites WRITE setDialogBarSuggestFavorites NOTIFY changed FINAL)
     Q_PROPERTY(bool dialogBarSuggestRecent READ dialogBarSuggestRecent WRITE setDialogBarSuggestRecent NOTIFY changed FINAL)
+    Q_PROPERTY(bool dialogBarHover READ dialogBarHover WRITE setDialogBarHover NOTIFY changed FINAL)
+    Q_PROPERTY(bool dialogTyping READ dialogTyping WRITE setDialogTyping NOTIFY changed FINAL)
     Q_PROPERTY(bool dialogAutoJump READ dialogAutoJump WRITE setDialogAutoJump NOTIFY changed FINAL)
     Q_PROPERTY(QString dialogAutoJumpWhen READ dialogAutoJumpWhen WRITE setDialogAutoJumpWhen NOTIFY changed FINAL)
     Q_PROPERTY(QStringList dialogBarExcludedApps READ dialogBarExcludedApps NOTIFY changed FINAL)
@@ -151,6 +156,8 @@ class SettingsEditor : public QObject {
     // error as the app found it (taken, not understood), like hotkeyError.
     Q_PROPERTY(QString folderMenuHotkey READ folderMenuHotkey WRITE setFolderMenuHotkey NOTIFY changed FINAL)
     Q_PROPERTY(bool dropPie READ dropPie WRITE setDropPie NOTIFY changed FINAL) // 拖放圆盘
+    Q_PROPERTY(QString dropPieHotkey READ dropPieHotkey WRITE setDropPieHotkey NOTIFY changed FINAL)
+    Q_PROPERTY(QString dropPieHotkeyError READ dropPieHotkeyError NOTIFY hotkeyErrorChanged FINAL)
     Q_PROPERTY(QString folderMenuHotkeyError READ folderMenuHotkeyError NOTIFY hotkeyErrorChanged FINAL)
     // 粘贴为纯文本 anywhere (GitHub #408); empty = none.
     Q_PROPERTY(QString pastePlainHotkey READ pastePlainHotkey WRITE setPastePlainHotkey NOTIFY changed FINAL)
@@ -274,6 +281,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(bool mergeFileScope READ mergeFileScope WRITE setMergeFileScope NOTIFY changed FINAL)
     Q_PROPERTY(bool appsTab READ appsTab WRITE setAppsTab NOTIFY changed FINAL)
     Q_PROPERTY(QString queryHistoryKeys READ queryHistoryKeys WRITE setQueryHistoryKeys NOTIFY changed FINAL)
+    Q_PROPERTY(bool queryHistoryHover READ queryHistoryHover WRITE setQueryHistoryHover NOTIFY changed FINAL)
     Q_PROPERTY(QString logoRightClick READ logoRightClick WRITE setLogoRightClick NOTIFY changed FINAL)
     Q_PROPERTY(bool searchLogo READ searchLogo WRITE setSearchLogo NOTIFY changed FINAL)
     Q_PROPERTY(bool favoritesOnStart READ favoritesOnStart WRITE setFavoritesOnStart NOTIFY changed FINAL)
@@ -521,6 +529,14 @@ public:
     void setDoubleTapAction(const QString& action);
     QVariantList doubleTapActions() const;
     void setDoubleTapPluginActions(const QVariantList& actions);
+    QString doubleTapNote() const { return m_doubleTapNote; }
+    void setDoubleTapNote(const QString& note) // set by the app
+    {
+        if (note == m_doubleTapNote)
+            return;
+        m_doubleTapNote = note;
+        emit doubleTapNoteChanged();
+    }
     QString doubleTapKey() const { return m_settings.doubleTapKey; }
     void setDoubleTapKey(const QString& key);
     QString doubleCtrlKey() const { return m_settings.doubleCtrlKey; }
@@ -577,6 +593,10 @@ public:
     void setDialogBarSuggestFavorites(bool on);
     bool dialogBarSuggestRecent() const { return m_settings.dialogBarSuggestRecent; }
     void setDialogBarSuggestRecent(bool on);
+    bool dialogBarHover() const { return m_settings.dialogBarHover; }
+    void setDialogBarHover(bool on);
+    bool dialogTyping() const { return m_settings.dialogTyping; }
+    void setDialogTyping(bool on);
     bool dialogAutoJump() const { return m_settings.dialogAutoJump; }
     void setDialogAutoJump(bool on);
     QString dialogAutoJumpWhen() const { return m_settings.dialogAutoJumpWhen; }
@@ -674,6 +694,10 @@ public:
     void setFolderMenuFiles(bool on);
     QString folderMenuHotkey() const { return m_settings.folderMenuHotkey; }
     bool dropPie() const { return m_settings.dropPie; }
+    QString dropPieHotkey() const { return m_settings.dropPieHotkey; }
+    void setDropPieHotkey(const QString& hotkey);
+    QString dropPieHotkeyError() const { return m_dropPieHotkeyError; }
+    void setDropPieHotkeyError(const QString& error);
     void setDropPie(bool on);
     void setFolderMenuHotkey(const QString& hotkey);
     QString folderMenuHotkeyError() const { return m_folderMenuHotkeyError; }
@@ -1476,6 +1500,8 @@ public:
     bool appsTab() const { return m_settings.appsTab; }
     void setAppsTab(bool on);
     void setQueryHistoryKeys(const QString& keys);
+    bool queryHistoryHover() const { return m_settings.queryHistoryHover; }
+    void setQueryHistoryHover(bool on);
     QString logoRightClick() const { return m_settings.logoRightClick; }
     void setLogoRightClick(const QString& action);
     bool searchLogo() const { return m_settings.searchLogo; }
@@ -1524,6 +1550,7 @@ signals:
     void numberKeysNoteChanged();
     void doubleCtrlClashChanged();
     void doubleTapActionsChanged();
+    void doubleTapNoteChanged();
     void trayActionsChanged();
     void opusFolderMenuChanged();
     void opusRestarted(); // setOpusFolderMenu started Opus again: it came to the front
@@ -1584,6 +1611,7 @@ private:
     QString m_runningRenderer; // resolved: never "auto"
     QString m_hotkeyError;
     QString m_panelHotkeyError;
+    QString m_dropPieHotkeyError;
     QString m_settingsHotkeyError;
     QString m_previewHotkeyError;
     QString m_openHotkeyError;
@@ -1593,6 +1621,7 @@ private:
     QString m_clipboardQuickPasteError;
     QString m_doubleCtrlClash;
     QVariantList m_doubleTapPluginActions;
+    QString m_doubleTapNote;
     QString m_folderMenuHotkeyError;
     QString m_pastePlainHotkeyError;
     bool m_screenshotInstalled = false;

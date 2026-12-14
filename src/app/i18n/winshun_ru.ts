@@ -435,6 +435,10 @@
 <context>
     <name>AiSettings</name>
     <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Круг избранного для выделенных файлов</translation>
+    </message>
+    <message>
         <source>按空格预览文件</source>
         <translation>Предпросмотр файла по пробелу</translation>
     </message>
@@ -477,10 +481,6 @@
     <message>
         <source>触发位置</source>
         <translation>Место срабатывания</translation>
-    </message>
-    <message>
-        <source>在资源管理器或桌面弹出文件夹快捷菜单</source>
-        <translation>Быстрое меню папок в Проводнике или на рабочем столе</translation>
     </message>
     <message>
         <source>触发方式</source>
@@ -1854,6 +1854,30 @@
         <source>在 Arke 的空白处双击</source>
         <translation>Двойной щелчок по пустому месту в Arke</translation>
     </message>
+    <message>
+        <source>鼠标停在对话框旁的搜索框上就展开列表</source>
+        <translation>Открывать список строки поиска у диалога при наведении</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开列表</source>
+        <translation>Открывать список при наведении мыши</translation>
+    </message>
+    <message>
+        <source>在打开和另存为窗口里直接打字搜索</source>
+        <translation>Поиск набором в окнах открытия и сохранения</translation>
+    </message>
+    <message>
+        <source>在文件列表里直接打字搜索</source>
+        <translation>Поиск набором в списке файлов</translation>
+    </message>
+    <message>
+        <source>在空白处弹出文件夹快捷菜单</source>
+        <translation>Быстрое меню папок на пустом месте</translation>
+    </message>
+    <message>
+        <source>鼠标停在历史按钮上就展开</source>
+        <translation>Открывать историю поиска при наведении на кнопку</translation>
+    </message>
 </context>
 <context>
     <name>AppearancePreview</name>
@@ -3190,6 +3214,22 @@
 </context>
 <context>
     <name>FavoritesSection</name>
+    <message>
+        <source>清除</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>圆盘;收藏;快捷键;热键;手势;鼠标手势;移动;复制;gesture;pie;hotkey;shortcut;favorite</source>
+        <translation>круг;избранное;сочетание;горячая клавиша;жест;переместить;копировать;pie;favorite</translation>
+    </message>
+    <message>
+        <source>在资源管理器或桌面选中文件后按它，点文件夹就移过去（按住 Ctrl 复制）。鼠标手势软件里把手势设成发送这个键就行</source>
+        <translation>Выделите файлы в Проводнике или на рабочем столе, нажмите и щёлкните папку, чтобы переместить туда (с Ctrl — копировать). В программе жестов мыши назначьте жест на это сочетание</translation>
+    </message>
+    <message>
+        <source>对选中的文件弹出圆盘</source>
+        <translation>Круг для выделенных файлов</translation>
+    </message>
     <message>
         <source>什么都不输入时，收藏排在最前（可切换为图标平铺）；只输入关键词再按 Enter 就打开。支持应用、文件、文件夹、命令、系统位置和单层分组，也可以把文件或文件夹拖到这里。</source>
         <translation>Когда ничего не введено, избранное отображается первым (можно переключить на плитки иконок). Введите ключевое слово и нажмите Enter для открытия. Поддерживаются приложения, файлы, папки, команды, системные папки и одноуровневые группы; также можно перетащить файлы или папки сюда.</translation>
@@ -4846,19 +4886,19 @@
     </message>
     <message>
         <source>双击 Ctrl</source>
-        <translation>Двойной Ctrl</translation>
+        <translation>Ctrl ×2</translation>
     </message>
     <message>
         <source>双击 Alt</source>
-        <translation>Двойной Alt</translation>
+        <translation>Alt ×2</translation>
     </message>
     <message>
         <source>双击 Shift</source>
-        <translation>Двойной Shift</translation>
+        <translation>Shift ×2</translation>
     </message>
     <message>
         <source>快捷键</source>
-        <translation>Горячая клавиша</translation>
+        <translation>Сочетание</translation>
     </message>
     <message>
         <source>试试按键</source>
@@ -4925,8 +4965,8 @@
         <translation>Поиск готов. Вы можете установить модуль снимков позже.</translation>
     </message>
     <message>
-        <source>之后都能在设置里改。</source>
-        <translation>Это всегда можно изменить в настройках.</translation>
+        <source>之后都能在设置里改：点搜索框左上角的 Logo 打开。</source>
+        <translation>Настройки открываются щелчком по логотипу в окне поиска.</translation>
     </message>
     <message>
         <source>稍后安装</source>
@@ -6440,6 +6480,18 @@
         <source>还原</source>
         <translation>Восстановить</translation>
     </message>
+    <message>
+        <source>复制选中的文字</source>
+        <translation>Копировать выделенный текст</translation>
+    </message>
+    <message>
+        <source>取消固定</source>
+        <translation>Открепить</translation>
+    </message>
+    <message>
+        <source>固定在旁边，切到别的窗口也不关</source>
+        <translation>Закрепить рядом с папкой; не закрывается при переключении окон</translation>
+    </message>
 </context>
 <context>
     <name>QCoreApplication::App</name>
@@ -7361,16 +7413,16 @@
         <translation>Предварительный просмотр файла с помощью Space</translation>
     </message>
     <message>
-        <source>空格;预览;快速预览;看一眼;资源管理器;桌面;Directory Opus;DOpus;QuickLook;Seer;Quick Look;preview;space;peek</source>
-        <translation>пробел;просмотр;быстрый просмотр;проводник;рабочий стол;QuickLook;Seer;Directory Opus;space;preview</translation>
+        <source>空格;预览;快速预览;预览窗格;固定;看一眼;资源管理器;桌面;Directory Opus;DOpus;QuickLook;Seer;Quick Look;preview;space;peek</source>
+        <translation>пробел;просмотр;область просмотра;закрепить;быстрый просмотр;проводник;рабочий стол;QuickLook;Seer;Directory Opus;space;preview</translation>
     </message>
     <message>
         <source>在资源管理器、Directory Opus 或桌面选中文件按空格，不打开就能看内容</source>
         <translation>Выберите файл в Проводнике, Directory Opus или на рабочем столе и нажмите Space, чтобы посмотреть содержимое без открытия</translation>
     </message>
     <message>
-        <source>再按空格或 Esc 关闭，方向键换下一个；按住空格看，松开就关。重命名、地址栏、打字定位文件时空格照常；开着 QuickLook 或 Seer 时由它们来预览</source>
-        <translation>Space или Esc закрывает, стрелки переходят к следующему файлу; удерживайте Space, чтобы посмотреть, и отпустите, чтобы закрыть. Space вводит текст обычно, при переименовании, в адресной строке и при вводе имени для перехода к файлу. С включенным QuickLook или Seer они предварительно просмотрят вместо вас</translation>
+        <source>再按空格或 Esc 关闭，方向键换下一个；按住空格看，松开就关。点标题栏的图钉，它固定在文件夹窗口旁边。重命名、地址栏、打字定位文件时空格照常；开着 QuickLook 或 Seer 时由它们来预览</source>
+        <translation>Space или Esc закрывает, стрелки переходят к следующему файлу; удерживайте Space, чтобы посмотреть, и отпустите, чтобы закрыть. Кнопка с булавкой в заголовке закрепляет окно рядом с папкой. Space вводит текст обычно, при переименовании, в адресной строке и при вводе имени для перехода к файлу. С включенным QuickLook или Seer они предварительно просмотрят вместо вас</translation>
     </message>
     <message>
         <source>在资源管理器里按空格预览</source>
@@ -8249,10 +8301,6 @@
         <translation>winshun://search/отчет открывает поиск с уже введенным «отчет»; winshun://settings открывает настройки. Ссылка только вводит слова или показывает настройки, не открывает и не запускает файлы</translation>
     </message>
     <message>
-        <source>在资源管理器或桌面弹出文件夹快捷菜单</source>
-        <translation>Быстрое меню папок в Проводнике или на рабочем столе</translation>
-    </message>
-    <message>
         <source>双击;空白;空白处;收藏;收藏夹;最近;文件夹菜单;文件夹快捷菜单;资源管理器;桌面;Listary;double-click;folder menu</source>
         <translation>двойной клик;пустое место;избранное;недавние;меню папок;меню быстрого доступа;Проводник;рабочий стол;Listary</translation>
     </message>
@@ -8465,16 +8513,16 @@
         <translation>Четкость карточек</translation>
     </message>
     <message>
-        <source>越高，窗口背后的颜色越明显；文字和按钮保持清晰</source>
-        <translation>Чем выше, тем заметнее цвет за окном; текст и кнопки остаются читаемыми</translation>
+        <source>越高越通透，搜索栏、状态栏和结果一起变</source>
+        <translation>Чем выше, тем прозрачнее всё окно, включая строки поиска и состояния</translation>
     </message>
     <message>
-        <source>越高，卡片和工具栏的底色越实，更容易阅读</source>
-        <translation>Чем выше, тем более непрозрачными становятся карточки и панели инструментов, и их легче читать</translation>
+        <source>越高，卡片的底色越实，更容易阅读</source>
+        <translation>Чем выше, тем непрозрачнее карточки и тем легче их читать</translation>
     </message>
     <message>
-        <source>透明度;通透;玻璃;opacity;transparency;glass</source>
-        <translation>прозрачность;стекло;непрозрачность;opacity;transparency;glass</translation>
+        <source>透明度;通透;玻璃;搜索栏;状态栏;顶栏;底栏;白色;opacity;transparency;glass</source>
+        <translation>прозрачность;стекло;непрозрачность;строка поиска;строка состояния;белый;opacity;transparency;glass</translation>
     </message>
     <message>
         <source>清晰度;卡片;玻璃;clarity;surface;glass</source>
@@ -8551,6 +8599,10 @@
     <message>
         <source>这些文件夹里的内容都不出现在结果里，支持手动输入和 %TEMP% 等环境变量</source>
         <translation>Ничего из этих папок не появляется в результатах; поддерживаются ручной ввод и переменные среды вроде %TEMP%</translation>
+    </message>
+    <message>
+        <source>Win顺 自己的数据文件夹本来就不收录；要找里面的文件，在搜索框里输入它的路径，临时搜一次</source>
+        <translation>Собственная папка данных WinShun тоже не индексируется; чтобы найти в ней файл, введите её путь в строке поиска и выполните разовый поиск</translation>
     </message>
     <message>
         <source>选择不需要搜索的文件夹</source>
@@ -11381,10 +11433,6 @@
         <translation>Неотмеченные источники не показываются даже по ↓, на поиск это не влияет; снимите все отметки, чтобы остался только поиск</translation>
     </message>
     <message>
-        <source>“最近使用”是最近用过的文件夹：取自 Windows 的“最近使用”记录和 Win顺 自己的历史（打开的是文件就算它所在的文件夹），新的在前，不含网络盘；关掉“记住搜索和打开过的项目”后不列</source>
-        <translation>«Недав.» — это недавно использованные папки: из недавних элементов Windows и истории самого WinShun (файл считается за свою папку), сначала новые, без сетевых дисков; если отключено «Запоминать поиски и открытые элементы», они не показываются</translation>
-    </message>
-    <message>
         <source>已打开文件夹</source>
         <translation>Открытые папки</translation>
     </message>
@@ -11973,10 +12021,6 @@
         <translation>Двойной клик или нажатие средней кнопки мыши в пустом месте показывают меню часто используемых папок; выбор открывает папку в текущем окне</translation>
     </message>
     <message>
-        <source>Listary 正在运行时会自动交给 Listary 处理，避免弹出两个菜单</source>
-        <translation>Если Listary запущен, он обрабатывает запрос автоматически, чтобы избежать появления двух меню</translation>
-    </message>
-    <message>
         <source>触发方式</source>
         <translation>Способ активации</translation>
     </message>
@@ -12355,6 +12399,18 @@
     <message>
         <source>连按两下 %1，执行下方选择的动作</source>
         <translation>Нажмите %1 дважды, чтобы выполнить выбранное действие</translation>
+    </message>
+    <message>
+        <source>管理员窗口里双击没反应</source>
+        <translation>Двойное нажатие не работает в окнах администратора</translation>
+    </message>
+    <message>
+        <source>管理员;任务管理器;注册表;没反应;提权;索引服务;admin;task manager;registry</source>
+        <translation>администратор;диспетчер задач;реестр;не реагирует;права;служба индекса;admin;task manager;registry</translation>
+    </message>
+    <message>
+        <source>查看索引服务</source>
+        <translation>Показать службу индекса</translation>
     </message>
     <message>
         <source>双击后做什么</source>
@@ -12780,6 +12836,70 @@
         <source>打开搜索框</source>
         <translation>Открыть строку поиска</translation>
     </message>
+    <message>
+        <source>在文件列表里直接打字搜索</source>
+        <translation>Поиск набором в списке файлов</translation>
+    </message>
+    <message>
+        <source>打字;直接打字;输入;对话框;文件列表;当前文件夹;Listary;type to search</source>
+        <translation>набор;печатать;ввод;диалог;список файлов;текущая папка;Listary;type to search</translation>
+    </message>
+    <message>
+        <source>点到文件列表里打字，直接进搜索框</source>
+        <translation>Набранное в списке файлов сразу попадает в поле поиска</translation>
+    </message>
+    <message>
+        <source>当前文件夹里的结果排在前面；按 Esc 回到文件列表。改名、文件名框、地址栏里的输入不受影响；以管理员身份运行的程序的窗口里不生效</source>
+        <translation>Сначала идут результаты из текущей папки; Esc возвращает в список файлов. Переименование, поле имени файла и адресная строка не затрагиваются; в окнах программ, запущенных от имени администратора, не действует</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开列表</source>
+        <translation>Открывать список при наведении мыши</translation>
+    </message>
+    <message>
+        <source>悬停;鼠标;停留;自动展开;收藏;最近;对话框;hover</source>
+        <translation>наведение;мышь;задержка;раскрытие;избранное;недавние;диалог;hover</translation>
+    </message>
+    <message>
+        <source>停在搜索框或收藏、最近按钮上展开，移开就收起</source>
+        <translation>Наведите на поле, «Избранное» или «Недавние», чтобы открыть; уведите мышь, чтобы закрыть</translation>
+    </message>
+    <message>
+        <source>展开时不抢对话框的输入；停在搜索框上展开的是常用位置，需要上面的“点进来就列出常用位置”开着</source>
+        <translation>Клавиатура остаётся у диалога. При наведении на поле открываются частые места: для этого включите «Показывать частые места по щелчку» выше</translation>
+    </message>
+    <message>
+        <source>“最近使用”取自 Windows 的“最近使用”记录和 Win顺 自己的历史，新的在前，不含网络盘；关掉“记住搜索和打开过的项目”后不列。打开文件的窗口里列最近打开过的文件（只列它能打开的类型），别的窗口里列文件夹</source>
+        <translation>«Недав.» берётся из недавних элементов Windows и истории самого WinShun, сначала новые, без сетевых дисков; если отключено «Запоминать поиски и открытые элементы», они не показываются. В окнах открытия файлов показываются недавно открытые файлы (только подходящих типов), в остальных — папки</translation>
+    </message>
+    <message>
+        <source>在空白处弹出文件夹快捷菜单</source>
+        <translation>Быстрое меню папок на пустом месте</translation>
+    </message>
+    <message>
+        <source>至少保留一项；Directory Opus 见下一行</source>
+        <translation>Хотя бы один; Directory Opus — строкой ниже</translation>
+    </message>
+    <message>
+        <source>Listary 正在运行时会自动交给 Listary 处理，避免弹出两个菜单。Total Commander 等别的文件管理器里认不出空白处，用下面的快捷键弹出</source>
+        <translation>Если Listary запущен, он обрабатывает запрос автоматически, чтобы избежать появления двух меню. В других файловых менеджерах, например Total Commander, пустое место не распознаётся: используйте горячую клавишу ниже</translation>
+    </message>
+    <message>
+        <source>节能模式开着，Windows 可能暂时不画透明效果，关掉节能模式后恢复</source>
+        <translation>Включён режим энергосбережения: Windows может временно не рисовать прозрачность; она вернётся после его выключения</translation>
+    </message>
+    <message>
+        <source>鼠标停在历史按钮上就展开</source>
+        <translation>Открывать при наведении на кнопку истории</translation>
+    </message>
+    <message>
+        <source>悬停;鼠标;停留;自动展开;历史;history;hover</source>
+        <translation>наведение;мышь;указатель;история;hover;history</translation>
+    </message>
+    <message>
+        <source>停在搜索框右上角的时钟图标上列出搜索历史，移开就收起；点一下图标则一直开着</source>
+        <translation>Задержите указатель на значке часов справа вверху поля поиска, чтобы увидеть историю поиска; уведите указатель, и список закроется. Щёлкните значок, чтобы оставить его открытым.</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -12951,6 +13071,10 @@
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Круг избранного для выделенных файлов</translation>
+    </message>
     <message>
         <source>在资源管理器、桌面里预览选中的文件</source>
         <translation>Предварительный просмотр выбранного файла в Проводнике или на рабочем столе</translation>
@@ -13778,6 +13902,18 @@
 <context>
     <name>ws::App</name>
     <message>
+        <source>先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。</source>
+        <translation>Сначала выделите файлы в Проводнике, на рабочем столе или в Directory Opus, затем нажмите сочетание клавиш.</translation>
+    </message>
+    <message>
+        <source>Win顺 以管理员身份运行时，圆盘只能用拖放呼出。</source>
+        <translation>Когда Win顺 запущен от имени администратора, круг вызывается только при перетаскивании.</translation>
+    </message>
+    <message>
+        <source>收藏圆盘</source>
+        <translation>Круг избранного</translation>
+    </message>
+    <message>
         <source>空格预览已关掉</source>
         <translation>Предварительный просмотр с пробелом отключен</translation>
     </message>
@@ -14480,6 +14616,34 @@
     <message>
         <source>索引服务已更新。</source>
         <translation>Индексный сервис обновлен.</translation>
+    </message>
+    <message>
+        <source>这个账户装不了索引服务（需要管理员权限）。</source>
+        <translation>Эта учётная запись не может установить службу индекса (нужны права администратора). </translation>
+    </message>
+    <message>
+        <source>这份 Win顺 是“只为我安装”的，不带索引服务。</source>
+        <translation>WinShun установлен только для вас, без службы индекса. </translation>
+    </message>
+    <message>
+        <source>还没装索引服务，装上就好。</source>
+        <translation>Служба индекса не установлена: установите её. </translation>
+    </message>
+    <message>
+        <source>索引服务没有在运行（可能被优化或安全软件停用了）。</source>
+        <translation>Служба индекса не запущена (возможно, отключена оптимизатором или антивирусом). </translation>
+    </message>
+    <message>
+        <source>索引服务的版本太旧。</source>
+        <translation>Служба индекса слишком старая. </translation>
+    </message>
+    <message>
+        <source>索引服务在运行，但没有接上按键监听。可以在“常规 › 诊断日志”导出诊断日志发给作者。</source>
+        <translation>Служба индекса работает, но прослушивание клавиш не подключилось. Экспортируйте диагностику в «Общие › Диагностические логи» и отправьте автору. </translation>
+    </message>
+    <message>
+        <source>任务管理器、注册表编辑器这类管理员窗口在前面时，Windows 不让普通程序听到按键：%1组合键在那些窗口里照常能用。</source>
+        <translation>В окнах администратора (диспетчер задач, редактор реестра) Windows не передаёт клавиши обычным программам. %1Сочетания клавиш там по-прежнему работают.</translation>
     </message>
     <message>
         <source>索引服务可以更新了</source>
@@ -16425,6 +16589,22 @@
         <source>未分组</source>
         <translation>Без группы</translation>
     </message>
+    <message>
+        <source>鼠标停上去时不展开</source>
+        <translation>Не открывать список при наведении</translation>
+    </message>
+    <message>
+        <source>鼠标停上去就展开</source>
+        <translation>Открывать список при наведении</translation>
+    </message>
+    <message>
+        <source>文件夹</source>
+        <translation>Папки</translation>
+    </message>
+    <message>
+        <source>文件</source>
+        <translation>Файлы</translation>
+    </message>
 </context>
 <context>
     <name>ws::DialogRuleStore</name>
@@ -16455,6 +16635,18 @@
 </context>
 <context>
     <name>ws::DropPie</name>
+    <message>
+        <source>点中间或按 Esc 取消</source>
+        <translation>Щёлкните в центре или нажмите Esc для отмены</translation>
+    </message>
+    <message>
+        <source>指向文件夹，点一下放进去</source>
+        <translation>Наведите на папку и щёлкните, чтобы поместить туда</translation>
+    </message>
+    <message>
+        <source>点“收藏”把选中的文件夹加进来</source>
+        <translation>Нажмите «В избранное», чтобы добавить выбранные папки</translation>
+    </message>
     <message>
         <source>没能移动到“%1”</source>
         <translation>Не удалось переместить в «%1»</translation>
@@ -17428,6 +17620,10 @@
 <context>
     <name>ws::Launcher</name>
     <message>
+        <source>清空</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
         <source>这一项暂不可用，请稍后重试</source>
         <translation>Сейчас недоступно. Повторите попытку позже</translation>
     </message>
@@ -17793,6 +17989,14 @@
     <message>
         <source>这个文件夹在排除目录里，未建索引</source>
         <translation>Эта папка исключена из индекса</translation>
+    </message>
+    <message>
+        <source>Win顺 自己的数据文件夹没搜</source>
+        <translation>Собственная папка данных WinShun не просмотрена</translation>
+    </message>
+    <message>
+        <source>这是 Win顺 自己的文件夹，未建索引</source>
+        <translation>Это собственная папка WinShun, она не проиндексирована</translation>
     </message>
     <message>
         <source>这个磁盘不在索引范围内</source>
@@ -20125,6 +20329,10 @@
 <context>
     <name>ws::ResultModel</name>
     <message>
+        <source>永久删除回收站里的东西 · Windows 会先问一次</source>
+        <translation>Безвозвратно удаляет содержимое корзины · Windows сначала спросит</translation>
+    </message>
+    <message>
         <source>关闭电脑 · 需二次确认</source>
         <translation>Выключить компьютер · нужно подтверждение дважды</translation>
     </message>
@@ -20476,6 +20684,10 @@
 </context>
 <context>
     <name>ws::SettingsEditor</name>
+    <message>
+        <source>对选中的文件弹出收藏圆盘</source>
+        <translation>Круг избранного для выделенных файлов</translation>
+    </message>
     <message>
         <source>备份剪贴板历史</source>
         <translation>Создавать резервную копию истории буфера обмена</translation>
@@ -21285,6 +21497,10 @@
         <translation>В исключенных папках: не индексируется</translation>
     </message>
     <message>
+        <source>Win顺 自己的文件夹，不会索引；在搜索框里输入它的路径可以临时搜</source>
+        <translation>Собственная папка WinShun не индексируется; введите её путь в строке поиска, чтобы поискать один раз</translation>
+    </message>
+    <message>
         <source>所在的磁盘现在不在，接上后再索引</source>
         <translation>Диск отсутствует: проиндексируется при подключении</translation>
     </message>
@@ -21728,6 +21944,22 @@
     <message>
         <source>没能保持唤醒：Windows 没有接受请求</source>
         <translation>Не удалось удержать пробуждение: Windows отказала в запросе</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭</source>
+        <translation>ПК не уходит в сон, экран гаснет как обычно</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭，合盖也不睡眠</source>
+        <translation>ПК не уходит в сон даже при закрытой крышке, экран гаснет как обычно</translation>
+    </message>
+    <message>
+        <source>电脑不睡眠，屏幕照常熄灭；合盖仍会睡眠</source>
+        <translation>ПК не уходит в сон, экран гаснет как обычно; при закрытии крышки всё равно спит</translation>
+    </message>
+    <message>
+        <source>用电池时，熄屏一阵后这台电脑仍会睡眠</source>
+        <translation>От батареи этот ПК всё равно уснёт через некоторое время после отключения экрана</translation>
     </message>
 </context>
 <context>
@@ -22294,6 +22526,17 @@
     <message>
         <source>请按下组合键…</source>
         <translation>Нажмите комбинацию клавиш…</translation>
+    </message>
+</context>
+<context>
+    <name>ws::shell</name>
+    <message>
+        <source>Windows 没能清空回收站</source>
+        <translation>Windows не удалось очистить корзину</translation>
+    </message>
+    <message>
+        <source>回收站是空的</source>
+        <translation>Корзина пуста</translation>
     </message>
 </context>
 </TS>

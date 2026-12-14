@@ -1814,6 +1814,52 @@ private slots:
         QVERIFY(ws::Crawler(settings.crawlRules()).keptFolders().empty());
     }
 
+    // GitHub #673: what the index leaves out of Win顺's own is told to the
+    // search box, so that a folder asked for by name is walked instead of
+    // coming up empty without a word.
+    void ownFoldersAreToldApart()
+    {
+        QTemporaryDir profile;
+        QVERIFY(profile.isValid());
+        ws::Settings::useProfile(profile.path());
+        ws::Settings settings;
+        settings.load();
+        const std::wstring data = QDir::toNativeSeparators(QDir(profile.path()).absolutePath()).toStdWString();
+
+        ws::OwnFolders own = settings.ownFolders();
+        QVERIFY(own.holds(data));
+        QVERIFY(own.holds(data + L"\\history.txt"));
+        QVERIFY(own.holds(data + L"\\clipboard\\images"));
+        QVERIFY(!own.holds(data + L"x")); // a sibling whose name starts alike
+        QVERIFY(!own.holds(data.substr(0, data.rfind(L'\\'))));
+        QVERIFY(!own.holds(data + L"\\plugins")); // indexed (GitHub #406)
+        QVERIFY(!own.holds(data + L"\\plugins\\crazy-zxx.yigengming\\main.ps1"));
+        QVERIFY(own.holds(data + L"\\plugins-old"));
+        // The very folders crawlRules() leaves out.
+        const auto leftOut = [&](const std::wstring& path) {
+            const std::vector<std::wstring> excluded = settings.crawlRules().excludedPaths;
+            return std::ranges::find(excluded, path) != excluded.end();
+        };
+        QVERIFY(leftOut(own.data));
+
+        // The index moved elsewhere is one of them too; moved "into" the data
+        // folder, it is the same one and the plugins stay indexed.
+        QTemporaryDir indexes;
+        settings.indexFolder = indexes.path();
+        const std::wstring moved = QDir::toNativeSeparators(indexes.path()).toStdWString();
+        own = settings.ownFolders();
+        QVERIFY(own.holds(moved + L"\\index.bin"));
+        QVERIFY(leftOut(own.index));
+        settings.indexFolder = profile.path();
+        own = settings.ownFolders();
+        QVERIFY(own.index.empty());
+        QVERIFY(!own.holds(data + L"\\plugins\\a.txt"));
+
+        // A drive's root is never left out (an empty drive for the index).
+        settings.indexFolder = u"Q:\\"_s;
+        QVERIFY(settings.ownFolders().index.empty());
+    }
+
     void opusTyping()
     {
         QTemporaryDir profile;
@@ -2632,6 +2678,8 @@ private slots:
         QVERIFY(!fresh.dialogBarFolderOnly && !fresh.dialogBarFolderFirst); // the whole PC (GitHub #507)
         QCOMPARE(fresh.folderMenu, u"auto"_s);
         QVERIFY(fresh.explorerTyping);
+        QVERIFY(fresh.dialogTyping); // GitHub #686: as in a folder's window
+        QVERIFY(!fresh.dialogBarHover); // its list on hover only once asked for
         QVERIFY(fresh.dialogJump);
         QVERIFY(!fresh.pasteFileEnabled);
         QVERIFY(fresh.pasteFileCtrlV && fresh.pasteFileMenu); // its ways, once it is on
@@ -2663,7 +2711,15 @@ private slots:
         QVERIFY(!upgraded.dialogBarFolderFirst); // 0.52.0 had it first with no key: the whole PC again
         QCOMPARE(upgraded.folderMenu, u"auto"_s);
         QVERIFY(!upgraded.explorerTyping); // an upgrade changes nothing
+        QVERIFY(!upgraded.dialogTyping); // ... as typing in a folder's window
         QVERIFY(!upgraded.pasteFileEnabled); // new: off, as 截图 is
+        upgraded.explorerTyping = true;
+        upgraded.dialogTyping = false;
+        upgraded.dialogBarHover = true;
+        upgraded.save();
+        ws::Settings chosen;
+        chosen.load();
+        QVERIFY(chosen.explorerTyping && !chosen.dialogTyping && chosen.dialogBarHover); // once written, its own
 
         {
             QSettings ini(settled(ws::Settings::filePath()), QSettings::IniFormat);
