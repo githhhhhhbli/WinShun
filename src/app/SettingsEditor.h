@@ -357,6 +357,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(int clipboardMaxDays READ clipboardMaxDays WRITE setClipboardMaxDays NOTIFY changed FINAL)
     Q_PROPERTY(QString clipboardMissingFiles READ clipboardMissingFiles WRITE setClipboardMissingFiles NOTIFY changed FINAL) // keep | hide | clean
     Q_PROPERTY(bool clipboardImages READ clipboardImages WRITE setClipboardImages NOTIFY changed FINAL)
+    Q_PROPERTY(bool clipboardCopySound READ clipboardCopySound WRITE setClipboardCopySound NOTIFY changed FINAL)
     Q_PROPERTY(QString clipboardScreenshots READ clipboardScreenshots WRITE setClipboardScreenshots NOTIFY changed FINAL) // all | copied | off
     Q_PROPERTY(QString clipboardClickAction READ clipboardClickAction WRITE setClipboardClickAction NOTIFY changed FINAL) // select | copy | paste
     Q_PROPERTY(bool clipboardPlainByDefault READ clipboardPlainByDefault WRITE setClipboardPlainByDefault NOTIFY changed FINAL)
@@ -385,6 +386,8 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(QString clipboardSearchBoxSide READ clipboardSearchBoxSide WRITE setClipboardSearchBoxSide NOTIFY changed FINAL) // near | far
     Q_PROPERTY(bool clipboardSearchBox READ clipboardSearchBox WRITE setClipboardSearchBox NOTIFY changed FINAL)
     Q_PROPERTY(bool clipboardSimple READ clipboardSimple WRITE setClipboardSimple NOTIFY changed FINAL)
+    Q_PROPERTY(bool clipboardHoverPreview READ clipboardHoverPreview WRITE setClipboardHoverPreview NOTIFY changed FINAL)
+    Q_PROPERTY(bool clipboardRowButtons READ clipboardRowButtons WRITE setClipboardRowButtons NOTIFY changed FINAL)
     Q_PROPERTY(QStringList clipboardExcludedApps READ clipboardExcludedApps NOTIFY changed FINAL)
     Q_PROPERTY(int clipboardCount READ clipboardCount NOTIFY clipboardCountChanged FINAL)
     Q_PROPERTY(bool clipboardImporting READ clipboardImporting NOTIFY clipboardImportChanged FINAL)
@@ -655,7 +658,7 @@ public:
     void setFolderMenuArke(bool on);
     bool arkePreviewConnected() const { return m_arkePreviewConnected; }
     // The command for it copied, and Arke's settings opened to paste it into.
-    Q_INVOKABLE void connectArkePreview();
+    Q_INVOKABLE QString connectArkePreview(); // empty on success, otherwise what to do next
     bool folderMenuFavorites() const { return m_settings.folderMenuFavorites; }
     void setFolderMenuFavorites(bool on);
     bool folderMenuRecent() const { return m_settings.folderMenuRecent; }
@@ -975,6 +978,8 @@ public:
     void setClipboardMissingFiles(const QString& mode);
     bool clipboardImages() const { return m_settings.clipboardImages; }
     void setClipboardImages(bool on);
+    bool clipboardCopySound() const { return m_settings.clipboardCopySound; }
+    void setClipboardCopySound(bool on);
     QString clipboardScreenshots() const { return m_settings.clipboardScreenshots; }
     void setClipboardScreenshots(const QString& mode);
     QString clipboardClickAction() const { return m_settings.clipboardClickAction; }
@@ -1026,6 +1031,10 @@ public:
     bool clipboardSearchBox() const { return m_settings.clipboardSearchBox; }
     bool clipboardSimple() const { return m_settings.clipboardSimple; }
     void setClipboardSimple(bool on);
+    bool clipboardHoverPreview() const { return m_settings.clipboardHoverPreview; }
+    void setClipboardHoverPreview(bool on);
+    bool clipboardRowButtons() const { return m_settings.clipboardRowButtons; }
+    void setClipboardRowButtons(bool on);
     void setClipboardSearchBox(bool on);
     QStringList clipboardExcludedApps() const { return m_settings.clipboardExcludedApps; }
     int clipboardCount() const { return m_clipboardCount; }
@@ -1561,6 +1570,7 @@ signals:
     void clipboardBackupChanged();
     void clipboardBackupRequested(const QString& path);
     void clipboardRestoreRequested(const QString& path);
+    void copySoundRequested(); // 复制提示音 switched on: to be heard once
     void explorerRestartRequested(); // Win+V changes hands when Explorer starts again
     void giveBackRequested(const QString& letter);
     void edited(const ws::Settings& settings);

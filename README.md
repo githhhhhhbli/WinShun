@@ -205,6 +205,22 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.94.1**
+
+- 🛠️ **更新、卸载插件不再闪退**（#715，截图与录屏最容易碰到）。
+- 📋 **PPT 里复制的表格单元格能记进剪贴板**，粘回去仍是表格（#711）。
+- 🖱️ **鼠标移向预览时不再换掉内容**（#713）；对话框旁的列表记住“文件夹 / 文件”页签（#708）。
+
+详见 [0.94.1 发布说明](docs/release-notes/v0.94.1.md)。
+
+**0.94.0**
+
+- 🔔 **复制提示音**（默认关）：按了 `Ctrl+C`，剪贴板历史记下时轻响一声。
+- ✂️ **划词工具条可以单独用**，不必开鼠标手势（#707，需手势插件 2.10.0）；按类型统计能算上 Win顺 数据目录（#705）。
+- 📌 **Arke 里的空格预览能固定住**；以管理员身份运行时，网络盘上的文件也能预览（#702）。
+
+详见 [0.94.0 发布说明](docs/release-notes/v0.94.0.md)。
+
 **0.93.0**
 
 - 📋 **网页编辑器里的 #话题、@提及能原样粘回**，不再只剩空格（#698）。
@@ -219,23 +235,7 @@ winget install LingCore.WinShun
 - ⌨️ **打开、另存为窗口里直接打字就搜**，“打开”窗口的“最近”还能直接打开用过的文件（#686）。
 - 🪟 **开始菜单里改文件夹名不再被打断**；搜索框能清空回收站（#696），远程桌面复制的内容不再漏记（#694）。
 
-详见 [0.92.0 发布说明](docs/release-notes/v0.92.0.md)。
-
-**0.91.0**
-
-- 🧽 **截图标注加橡皮擦**：点一下或划过画好的标注就删掉（`X`），也可以“清除全部”。
-- 📋 **剪贴板**：导入的记录能 `Ctrl+A` 全选删除；把窗口拖开后可以“记住这个位置”（#682）。
-- 🔄 **结果自动刷新补齐**：框空着的“最近修改”和搜索面板也会刷新，开着内容搜索时也照常。设置窗口左上角的 Logo 点一下回到搜索框。
-
-详见 [0.91.0 发布说明](docs/release-notes/v0.91.0.md)。
-
-**0.90.0**
-
-- ⌨️ **结果上直接设全局快捷键**：右键“设置全局快捷键…”，在那一行按下就生效（#678）。
-- 🔀 **多台电脑同步时收藏可以分开**（关掉“收藏也同步”）；Arke 里拖文件按 `` ` `` 也能弹出收藏圆盘。
-- 🧊 **模型预览能打开 OBJ**（感谢 @csdjk，#680）；修复 Arke 打开坚果云文件夹后 Ctrl+G 总跳到那里（#679）。
-
-详见 [0.90.0 发布说明](docs/release-notes/v0.90.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.92.0 发布说明](docs/release-notes/v0.92.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 ### 常见问题
 
@@ -492,6 +492,22 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.94.1**
+
+- 🛠️ **Updating or removing a plugin no longer crashes WinShun** (#715, the screenshot plugin most of all).
+- 📋 **Table cells copied in PowerPoint reach the clipboard history** and paste back as a table (#711).
+- 🖱️ **Heading for a preview no longer swaps it** (#713); the file dialog bar keeps your Folders / Files tab (#708).
+
+See the [0.94.1 release notes](docs/release-notes/v0.94.1.md).
+
+**0.94.0**
+
+- 🔔 **A copy sound** (off by default): a soft pop when the clipboard history takes what you copied.
+- ✂️ **The selection toolbar works without mouse gestures** (#707, with gestures plugin 2.10.0); type counts can include WinShun's data folder (#705).
+- 📌 **The Space preview in Arke can be pinned**; running as administrator, files on network drives preview too (#702).
+
+See the [0.94.0 release notes](docs/release-notes/v0.94.0.md).
+
 **0.93.0**
 
 - 📋 **#topics and @mentions copied in web editors paste back** as they were, not as spaces (#698).
@@ -506,23 +522,7 @@ See the [0.93.0 release notes](docs/release-notes/v0.93.0.md).
 - ⌨️ **Type to search in Open and Save dialogs**; beside Open, Recent also opens files used lately (#686).
 - 🪟 **Renaming a folder in the Start menu is no longer interrupted**; empty the recycle bin from the box (#696), and copies over Remote Desktop are kept (#694).
 
-See the [0.92.0 release notes](docs/release-notes/v0.92.0.md).
-
-**0.91.0**
-
-- 🧽 **An eraser for screenshot markup**: click or sweep over annotations to remove them (`X`), or Clear all.
-- 📋 **Clipboard**: imported clips can all be picked with `Ctrl+A` and deleted; drag the window aside and keep it there with Remember this position (#682).
-- 🔄 **Results refresh in more places**: the recent list of an empty box and the search panel too, with content search on as well. The logo in Settings now takes you back to the search box.
-
-See the [0.91.0 release notes](docs/release-notes/v0.91.0.md).
-
-**0.90.0**
-
-- ⌨️ **Set a global hotkey right on a result**: right-click, Set global hotkey, press the keys on that row (#678).
-- 🔀 **Favorites can stay apart while syncing** PCs (turn off Sync favorites too); the drop pie now works in Arke.
-- 🧊 **Model preview opens OBJ** (thanks @csdjk, #680); Ctrl+G no longer keeps jumping to a cloud folder opened in Arke (#679).
-
-See the [0.90.0 release notes](docs/release-notes/v0.90.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.92.0 release notes](docs/release-notes/v0.92.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 ### FAQ
 

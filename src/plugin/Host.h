@@ -113,6 +113,12 @@ public:
     // eviction and background quiet updates while the user is using it.
     void setHasHostWindow(std::function<bool(const QString&)> query) { m_hasHostWindow = std::move(query); }
     bool hasHostWindow(const QString& id) const;
+    // Whether `id` has any window on screen: one the host renders for it, or
+    // one its own process drew (the JSON window, the models window). A plugin
+    // the user is looking at is in use: asking it to shut down would close
+    // what is being edited. Keeps it from idle exit and eviction.
+    void setOwnWindowQuery(std::function<bool(quint32 pid)> query) { m_ownWindowQuery = std::move(query); }
+    bool hasWindow(const QString& id) const;
     // Records an explicit user interaction with `id` (action, settings button,
     // tray menu, hotkey, status button, host UI interaction), used to gate
     // foreground activation of host-rendered plugin windows.
@@ -233,6 +239,8 @@ public:
     // is busy (winshun/status "busy"). Whether it shows a window is not
     // looked at here. False when it is not running.
     bool quiet(const QString& id) const;
+    // Whether a window of the plugin's own process is on screen, by pid.
+    bool ownWindowUp(quint32 pid) const;
     // A click on one of its report's buttons (the card's 暂停): the action
     // `actionId` with "trigger": "status", no command and no item. Only what
     // the report on show offers, and only while the process runs; a `notify`
@@ -302,8 +310,8 @@ signals:
     // clipboard (本地模型's 复制接口地址).
     void statusCopy(const QString& pluginId, const QString& text);
     // winshun/hotkeys: the shortcuts a plugin registers itself; empty when it
-    // says so, or its process ended.
-    void hotkeysChanged(const QString& pluginId, const QStringList& keys);
+    // says so, or its process ended. `commands`: Session::Handlers::hotkeys.
+    void hotkeysChanged(const QString& pluginId, const QStringList& keys, const QHash<QString, QString>& commands);
     void settingsUpdateRequested(const QString& pluginId, const QJsonObject& settings);
     // winshun/status: state(pluginId).report is another (or gone). Not a
     // stateChanged(): it comes every second while an index is built.
@@ -412,6 +420,7 @@ private:
     ToolBridge m_bridge;
     std::vector<AppTool> m_appTools;
     std::function<bool(const QString&)> m_hasHostWindow;
+    std::function<bool(quint32 pid)> m_ownWindowQuery;
     std::unique_ptr<Runner> m_runner;
     std::unique_ptr<Runner> m_elevatedRunner; // made when a plugin first starts elevated
     bool m_hostElevated = false;

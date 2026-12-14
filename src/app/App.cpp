@@ -948,7 +948,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
             || (m_launcher && m_launcher->pinned() && launcherShown()) || (m_dialogBar && m_dialogBar->isShown());
     }, [this](IdleTrim::Keep keep) {
         // What the launcher and the clipboard need to come up stays (HotPages),
-        // up to HotPages::kKeptBytes.
+        // up to m_keptMost: HotPages::keptBytes() for this computer, less for a probe.
         if (keep == IdleTrim::Keep::Lean)
             return HotPages::kept({m_launcherPages.get(), m_clipPages.get(), m_barPages.get()}, m_keptMost.load());
         // Windows short of memory: more of those, what a use of the launcher
@@ -958,13 +958,23 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         // time under the first search (GitHub #471). The settings' pages, the
         // pictures and all else go as ever (GitHub #500).
         PageSet pages = HotPages::kept({m_launcherPages.get(), m_clipPages.get(), m_barPages.get(), m_usePages.get()},
-            HotPages::kKeptBytesShort);
+            HotPages::keptBytesShort());
         if (const std::shared_ptr<FileIndex> index = m_index ? m_index->index() : nullptr) {
             const auto lock = index->longReadLock();
             pages = pages.united(PageSet::within(index->searchBlocks()));
         }
         return pages;
     });
+    // Above the floor it grew past: 16 MiB, half of IdleTrim's default 32. A
+    // plugin's process sets its own, lower still (4: a window of rows, or the
+    // capture editor), its idle footprint being smaller. What the launcher
+    // takes between two of these is mostly rows and windows already closed;
+    // left there, it is what the next opening then reads from the disk.
+    m_idleTrim->setTrimAbove(std::size_t {16} << 20);
+    // Qt's cache of drawn pictures: 4 MB, against the 10 it starts with. The
+    // two thumbnail caches hold the rows' pictures, and all of them are emptied
+    // when Win顺 is left.
+    QPixmapCache::setCacheLimit(4 * 1024);
     // Stuck, with nothing to say where (GitHub #111): from now on the journal has it.
     // With the other threads' calls: showing a window, this thread waits for
     // the one that draws it, and what that one waited for (the disk, the
@@ -1267,6 +1277,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     // The screenshot plugin's 贴图 reads the clipboard: told when a copy of ours
     // is on its way there, it reads once it has landed — not the picture before
     // it, or its own capture, as a pin pressed meanwhile used to.
+    // The watcher passes over Win顺's own writes: a copy made here sounds too.
+    connect(m_clipboard.get(), &Clipboard::copied, this, &App::soundCopy);
     connect(m_clipboard.get(), &Clipboard::clipboardWriteStarted, this, [this] {
         if (m_pluginHost)
             m_pluginHost->notify(u"winshun.capture"_s, u"clipboard-write"_s, {{u"state"_s, u"started"_s}});
@@ -1852,6 +1864,15 @@ bool App::createWindow()
     // Its width is its user's: dragged at the left or right edge, both edges
     // move (the centre stays); a double click there goes back to 760.
     m_placement->rememberWidth(760, 640);
+    // Off the middle, it was dragged there: said in the diagnostics, for a
+    // report of a window that comes up off centre (GitHub #712).
+    const auto noteSpot = [this](const QString& by) {
+        const QPointF spot = m_placement->spot();
+        if (spot.x() != 0.5)
+            diagnostics::record(u"launcher-spot"_s, {{u"by"_s, by}, {u"x"_s, spot.x()}, {u"top"_s, spot.y()}});
+    };
+    noteSpot(u"saved"_s);
+    connect(m_placement.get(), &Placement::userMoved, this, [noteSpot] { noteSpot(u"drag"_s); });
     m_frame->setSideSizing(true);
     connect(m_frame.get(), &WindowFrame::sideGrabbed, m_placement.get(), &Placement::beginSizing);
     connect(m_frame.get(), &WindowFrame::sideDoubleClicked, m_placement.get(), &Placement::resetWidth);
@@ -2852,6 +2873,7 @@ void App::applySettings(bool initial)
     const QString clipboardSize = m_settings.clipboardUiSize == u"follow" ? m_settings.uiSize : m_settings.clipboardUiSize;
     const bool clipboardResized = clipboardSize != m_clipboard->uiSize();
     m_clipboard->setRowOptions(m_settings.clipboardClickAction, m_settings.clipboardPictureSize, clipboardSize);
+    m_clipboard->setListOptions(m_settings.clipboardHoverPreview, m_settings.clipboardRowButtons);
     m_clipboard->setPastePlain(m_settings.clipboardPlainByDefault);
     m_clipboard->setTypeTextPaste(m_settings.clipboardTypeTextPaste);
     if (clipboardResized && m_clipPlacement)
@@ -2904,7 +2926,7 @@ void App::applyHotkey()
             UINT modifiers = 0;
             UINT vk = 0;
             error = MessageWindow::parseHotkey(chord, &modifiers, &vk)
-                ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(chord)
+                ? hotkeyTakenMessage(chord)
                 : tr("无法识别“%1”，请重新设置。").arg(chord);
         }
         noteApplyProblem(settingKey, error);
@@ -2938,14 +2960,16 @@ void App::applyHotkey()
 // hold a file with the left button and press the key).
 void App::dropPieForSelection()
 {
-    if (integrity::processElevated()) { // the pie is a helper's then, which takes drops only
-        m_messages->showNotification(tr("收藏圆盘"), tr("Win顺 以管理员身份运行时，圆盘只能用拖放呼出。"));
+    // As administrator the pie is a helper's (the user's rights, to take
+    // drops): what is selected is read here all the same, and handed to it.
+    const bool helped = integrity::processElevated();
+    if (helped ? !m_dropPieHelper : !m_dropPie)
         return;
-    }
-    if (!m_dropPie)
-        return;
-    if (m_dropPie->picking()) {
-        m_dropPie->cancel(); // its shortcut again: away
+    if (helped ? m_dropPieHelper->picking() : m_dropPie->picking()) { // its shortcut again: away
+        if (helped)
+            m_dropPieHelper->pick({}, {});
+        else
+            m_dropPie->cancel();
         return;
     }
     const HWND front = ::GetForegroundWindow();
@@ -2958,10 +2982,13 @@ void App::dropPieForSelection()
         if (SUCCEEDED(com))
             ::CoUninitialize();
         QMetaObject::invokeMethod(QCoreApplication::instance(), [self, files = std::move(files), at] {
-            if (!self || !self->m_dropPie)
+            if (!self)
                 return;
             if (files && !files->empty()) {
-                self->m_dropPie->openFor(at, *files);
+                if (self->m_dropPie)
+                    self->m_dropPie->openFor(at, *files);
+                else if (self->m_dropPieHelper && !self->m_dropPieHelper->pick(at, *files))
+                    self->m_messages->showNotification(tr("收藏圆盘"), tr("收藏圆盘还没准备好，请稍后再按一次。"));
                 return;
             }
             qInfo().noquote() << u"Drop pie: its shortcut with %1"_s.arg(files ? u"nothing selected"_s : u"no file window in front"_s);
@@ -3010,7 +3037,7 @@ void App::applyFolderMenuHotkey()
         UINT modifiers = 0;
         UINT vk = 0;
         hotkeyError = MessageWindow::parseHotkey(hotkey, &modifiers, &vk)
-            ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(hotkey)
+            ? hotkeyTakenMessage(hotkey)
             : tr("无法识别“%1”，请重新设置。").arg(hotkey);
     }
     noteApplyProblem(u"Launcher/FolderMenuHotkey"_s, hotkeyError);
@@ -3032,7 +3059,7 @@ void App::applyPastePlainHotkey()
         UINT modifiers = 0;
         UINT vk = 0;
         hotkeyError = MessageWindow::parseHotkey(hotkey, &modifiers, &vk)
-            ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(hotkey)
+            ? hotkeyTakenMessage(hotkey)
             : tr("无法识别“%1”，请重新设置。").arg(hotkey);
     }
     noteApplyProblem(u"Clipboard/PastePlainHotkey"_s, hotkeyError);
@@ -3418,6 +3445,12 @@ void App::setUpAppTools()
             // A key not allowed is reported in errors; the others still register.
             const QJsonObject errors = m_pluginKeyRelay->replace(owner, keys);
             setPluginHotkeyErrors(owner, errors);
+            // For a plugin that shows its own errors: who, when it is Win顺.
+            QJsonObject reasons;
+            for (auto it = errors.constBegin(); it != errors.constEnd(); ++it) {
+                if (it->toInt() == int(ERROR_HOTKEY_ALREADY_REGISTERED) && !hotkeyHolder(it.key()).isEmpty())
+                    reasons.insert(it.key(), hotkeyTakenMessage(it.key()));
+            }
             // Only plugins using the host's hotkey notification contract can
             // be double-tap targets. A legacy plugin's informational list
             // alone does not mean that it understands the `hotkey` message.
@@ -3428,7 +3461,7 @@ void App::setUpAppTools()
             else
                 m_pluginTapActions[owner] = keys;
             updateDoubleTapActions();
-            done({{{u"errors"_s, errors}}});
+            done({{{u"errors"_s, errors}, {u"reasons"_s, reasons}}});
         }});
     // A picture into the clipboard history: the plugin's file in its own
     // data folder (and the annotations beside it), read off the GUI thread
@@ -4069,7 +4102,7 @@ void App::applyClipboardHotkeys()
         UINT modifiers = 0;
         UINT vk = 0;
         hotkeyError = MessageWindow::parseHotkey(hotkey, &modifiers, &vk)
-            ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(hotkey)
+            ? hotkeyTakenMessage(hotkey)
             : tr("无法识别“%1”，请重新设置。").arg(hotkey);
     }
     m_winVState = state;
@@ -4279,7 +4312,7 @@ void App::applyEntryHotkeys()
             UINT modifiers = 0;
             UINT vk = 0;
             errors.insert(clip, MessageWindow::parseHotkey(keys, &modifiers, &vk)
-                    ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(keys)
+                    ? hotkeyTakenMessage(keys)
                     : tr("无法识别“%1”，请重新设置。").arg(keys));
             continue;
         }
@@ -4347,6 +4380,11 @@ void App::applyCommandHotkeys()
                 continue;
             const QString row = h.plugin + u'/' + h.command;
             const QString keys = normalizedKeys(h);
+            // The plugin keeps these very keys for this command itself: one
+            // shortcut, not two asking Windows for the same keys.
+            if (const auto kept = m_pluginCommandKeys.constFind(h.plugin);
+                    kept != m_pluginCommandKeys.cend() && !keys.isEmpty() && hotkeys::normalized(kept->value(h.command)) == keys)
+                continue;
             const qsizetype holder = std::ranges::find(wanted, keys, normalizedKeys) - wanted.begin();
             if (command->shortcutRuns.isEmpty() && catalog.keywordsOf(h.plugin, h.command).isEmpty())
                 errors.insert(row, tr("这个命令现在没有可用的关键字，快捷键打不开它，请先设好关键字。"));
@@ -4378,7 +4416,7 @@ void App::applyCommandHotkeys()
             return false;
         errors.insert(h.plugin + u'/' + h.command, code->toInt() == int(ERROR_INVALID_PARAMETER)
                 ? tr("无法识别“%1”，请重新设置。").arg(h.keys)
-                : tr("“%1” 已被其他程序或系统占用，请换一个。").arg(h.keys));
+                : hotkeyTakenMessage(h.keys));
         return true;
     });
     m_commandHotkeys = std::move(wanted);
@@ -4474,7 +4512,7 @@ void App::applyFavoriteHotkeys()
             return false;
         errors.insert(h.path.toCaseFolded(), code->toInt() == int(ERROR_INVALID_PARAMETER)
                 ? tr("无法识别“%1”，请重新设置。").arg(h.keys)
-                : tr("“%1” 已被其他程序或系统占用，请换一个。").arg(h.keys));
+                : hotkeyTakenMessage(h.keys));
         return true;
     });
     m_favoriteHotkeys = std::move(wanted);
@@ -4559,10 +4597,109 @@ void App::setPluginHotkeyErrors(const QString& owner, const QJsonObject& errors)
         const QString key = hotkeys::normalized(it.key());
         m_settingHotkeyErrors.insert(prefix + (key.isEmpty() ? it.key().trimmed() : key), it->toInt() == int(ERROR_INVALID_PARAMETER)
                 ? tr("无法识别“%1”，请重新设置。").arg(it.key())
-                : tr("“%1” 已被其他程序或系统占用，请换一个。").arg(it.key()));
+                : hotkeyTakenMessage(it.key()));
     }
     if (m_settingsEditor)
         m_settingsEditor->plugins()->setSettingHotkeyErrors(m_settingHotkeyErrors);
+}
+
+QString App::hotkeyHolder(const QString& keys) const
+{
+    if (const int id = m_messages ? m_messages->hotkeyHolder(keys) : 0) {
+        if (id == kHotkeyId)
+            return tr("“呼出搜索框”");
+        if (id == kPanelHotkeyId)
+            return tr("“搜索面板”");
+        if (id == kSettingsHotkeyId)
+            return tr("“打开设置”");
+        if (id == kDropPieHotkeyId)
+            return tr("“收藏圆盘”");
+        if (id == kWinVHotkeyId || id == kClipboardHotkeyId)
+            return tr("“剪贴板”");
+        if (id == kFolderMenuHotkeyId)
+            return tr("“文件夹菜单”");
+        if (id == kPastePlainHotkeyId)
+            return tr("“粘贴为纯文本”");
+        if (id > kQuickPasteHotkeyId && id <= kQuickPasteHotkeyId + 9)
+            return tr("剪贴板的数字粘贴");
+        if (id >= kEntryHotkeyId && id < kEntryHotkeyId + kEntryHotkeys)
+            return tr("剪贴板里的一条内容");
+        return tr("Win顺 的另一项功能");
+    }
+    const QString owner = m_pluginKeyRelay ? m_pluginKeyRelay->holder(keys) : QString();
+    if (owner.isEmpty() || !m_pluginHost)
+        return {};
+    const QString normal = hotkeys::normalized(keys);
+    if (owner == kFavoriteKeysOwner) {
+        for (const FavoriteHotkey& h : m_favoriteHotkeys) {
+            if (const qsizetype at = m_favorites ? m_favorites->indexOf(h.path) : -1; at >= 0 && hotkeys::normalized(h.keys) == normal)
+                return tr("收藏“%1”").arg(m_favorites->items()[at].name);
+        }
+        return tr("Win顺 的另一项功能");
+    }
+    // A command's name: a shortcut of its own, or one its plugin keeps.
+    const auto commandNamed = [&](const QString& id, const QString& commandId) {
+        const plugin::Entry* entry = m_pluginHost->catalog().find(id);
+        if (!entry || !entry->manifest)
+            return QString();
+        const auto command = std::ranges::find(entry->manifest->commands, commandId, &plugin::Command::id);
+        if (command == entry->manifest->commands.end())
+            return QString();
+        const QString title = command->title.pick(m_language);
+        return u"“%1”"_s.arg(title.isEmpty() ? entry->manifest->name.pick(m_language) : title);
+    };
+    if (owner == kCommandKeysOwner) {
+        for (const Settings::CommandHotkey& h : m_commandHotkeys) {
+            if (hotkeys::normalized(h.keys) == normal)
+                return commandNamed(h.plugin, h.command);
+        }
+        return tr("Win顺 的另一项功能");
+    }
+    if (const auto kept = m_pluginCommandKeys.constFind(owner); kept != m_pluginCommandKeys.cend()) {
+        for (auto it = kept->cbegin(); it != kept->cend(); ++it) {
+            if (hotkeys::normalized(it.value()) == normal)
+                return commandNamed(owner, it.key());
+        }
+    }
+    const plugin::Entry* entry = m_pluginHost->catalog().find(owner);
+    return entry && entry->manifest ? tr("插件“%1”").arg(entry->manifest->name.pick(m_language)) : QString();
+}
+
+QString App::hotkeyTakenMessage(const QString& keys) const
+{
+    const QString who = hotkeyHolder(keys);
+    return who.isEmpty() ? tr("“%1” 已被其他程序或系统占用，请换一个。").arg(keys)
+                         : tr("“%1” 已用于%2，请换一个。").arg(keys, who);
+}
+
+void App::setPluginCommandKeys(const QString& id, const QHash<QString, QString>& commands)
+{
+    const auto had = m_pluginCommandKeys.constFind(id);
+    if (had == m_pluginCommandKeys.cend() ? commands.isEmpty() : *had == commands)
+        return;
+    if (commands.isEmpty())
+        m_pluginCommandKeys.remove(id);
+    else
+        m_pluginCommandKeys.insert(id, commands);
+    // A copy of those keys recorded on the plugin's card says nothing more,
+    // and kept, would be a second shortcut once the plugin's own is changed.
+    bool dropped = false;
+    for (PluginConfig& config : m_settings.plugins) {
+        if (config.id != id)
+            continue;
+        dropped = config.hotkeys.removeIf([&](const std::pair<QString, QString>& h) {
+            const QString own = hotkeys::normalized(commands.value(h.first));
+            return !own.isEmpty() && own == hotkeys::normalized(h.second);
+        }) > 0 || dropped;
+    }
+    if (dropped) {
+        m_settings.save();
+        if (m_settingsEditor)
+            m_settingsEditor->setSettings(m_settings);
+    }
+    if (m_settingsEditor)
+        m_settingsEditor->plugins()->setOwnShortcuts(m_pluginCommandKeys);
+    applyCommandHotkeys();
 }
 
 void App::commandHotkey(const QString& keys)
@@ -5881,6 +6018,14 @@ void App::clipCaptured(const ClipCapture& capture)
     m_clipboard->historyChanged();
     if (m_settingsEditor)
         m_settingsEditor->setClipboardCount(static_cast<int>(m_clipStore->clips().size()));
+    if (!capture.initial) // what was there already as the watching began is no copy
+        soundCopy();
+}
+
+void App::soundCopy()
+{
+    if (m_settings.clipboardCopySound && m_settings.clipboard && !m_clipboardPaused && m_copySound.due(CopySound::userIdle()))
+        CopySound::play();
 }
 
 void App::restartExplorer()
@@ -6183,6 +6328,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         connect(editor, &SettingsEditor::pagesWentAway, this, &App::settingsPagesWentAway);
         connect(editor, &SettingsEditor::recordingHotkeyChanged, this, &App::applyRecordingHotkey);
         editor->favorites()->setHotkeyErrors(m_favoriteHotkeyErrors);
+        editor->plugins()->setOwnShortcuts(m_pluginCommandKeys);
         editor->plugins()->setCommandHotkeyErrors(m_commandHotkeyErrors);
         editor->plugins()->setSettingHotkeyErrors(m_settingHotkeyErrors);
         // Queued: the recorder that sent the keys stops first, then its list is made again.
@@ -6196,6 +6342,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
             return true;
         });
         connect(editor, &SettingsEditor::explorerRestartRequested, this, &App::restartExplorer);
+        connect(editor, &SettingsEditor::copySoundRequested, this, &CopySound::play);
         connect(editor, &SettingsEditor::settingsPlaceRequested, this,
             [this](const QString& command) { showSettingsAt(winshunuri::parse(command)); }, Qt::QueuedConnection);
         connect(editor, &SettingsEditor::featureRequested, this, &App::tryFeature, Qt::QueuedConnection);
@@ -7533,6 +7680,7 @@ void App::applyDialogs()
                 if (m_dialogJump)
                     m_dialogJump->go(dialog, std::move(path), destination);
             });
+        m_dialogBar->setStateFile(Settings::dataDir() + u"\\state.ini"_s);
         connect(m_dialogBar.get(), &DialogBar::excludeAppRequested, this, &App::excludeFromDialogBar);
         connect(m_dialogBar.get(), &DialogBar::typingDialogChanged, this, &App::tellTypingDialog);
         connect(m_dialogBar.get(), &DialogBar::hoverRequested, this, [this](bool on) {
@@ -10021,6 +10169,8 @@ void CALLBACK App::foregroundChanged(HWINEVENTHOOK, DWORD, HWND window, LONG, LO
             app->adminTapFront(window);
         if (app)
             app->clipboardFrontMoved();
+        if (app && app->m_quickLook && app->m_quickLook->external())
+            app->m_quickLook->holdKeys();
         // Another program's window in front while Qt still has one of ours
         // active (no focusWindowChanged comes): the digits are its again.
         if (app && app->quickPasteSuspended() != app->m_quickPasteSuspended)
@@ -11471,6 +11621,9 @@ void App::refreshIndexAccess()
         : kind == ntfs::VolumeAccess::Kind::Direct       ? tr("现在：索引整个磁盘。管理员直读时总是索引整个磁盘")
         : serviceOnItsWay ? tr("现在：索引整个磁盘。装了索引服务、没有停用它时总是索引整个磁盘，它暂时没在运行也一样")
                           : tr("现在：索引整个磁盘");
+    // The third choice greyed: what to change for it to be there.
+    if (!state.foldersPossible)
+        state.scopeStatus += u'\n' + tr("要只索引选中的文件夹：把“磁盘”页的“索引方式”改为“遍历”");
     QStringList notes;
     if (m_settings.indexAccess == u"direct" && !state.elevated) {
         notes << (state.administrator ? tr("“管理员直读”要以管理员身份运行；这次是以普通权限启动的，点“以管理员身份重新启动”。")
@@ -12144,7 +12297,11 @@ void App::createPluginHost()
     setUpAppTools();
     // The shortcuts a plugin registers itself (the screenshot's): Win+Shift+S
     // and the global digits are left to it (applyTaskbarHotkeys, applyQuickPasteHotkeys).
-    connect(m_pluginHost.get(), &plugin::Host::hotkeysChanged, this, [this](const QString& id, const QStringList& keys) {
+    connect(m_pluginHost.get(), &plugin::Host::hotkeysChanged, this, [this](const QString& id, const QStringList& keys,
+                const QHash<QString, QString>& commands) {
+        // Before the plugin's register_hotkeys, next in its messages: a card's
+        // copy of its own keys is let go of first.
+        setPluginCommandKeys(id, commands);
         const auto had = m_pluginHotkeys.find(id);
         if (had == m_pluginHotkeys.end() ? keys.isEmpty() : had->second == keys)
             return;

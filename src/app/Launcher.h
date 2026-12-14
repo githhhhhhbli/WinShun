@@ -1082,6 +1082,8 @@ public:
     // The mouse went on to another row: the file followed last, if its
     // handler has not started yet, did not stay (FilePreview::postponeHandler).
     Q_INVOKABLE void previewPointerMoved();
+    // The preview window on the screen (menu aim); empty with none up.
+    Q_INVOKABLE QRectF previewWindowArea() const;
     // Ctrl+C with text picked in the preview: true when it was copied.
     Q_INVOKABLE bool copyPreviewSelection();
     Q_INVOKABLE bool closePreview();
@@ -1182,7 +1184,7 @@ public:
     int panelSortChoice() const;
     // One of the footer's sorts for the panel (most opened: as ranked).
     Q_INVOKABLE void choosePanelSort(int sort);
-    int totalMatches() const { return static_cast<int>(std::min<qint64>(m_totalMatches, 1'000'000'000)); }
+    int totalMatches() const { return static_cast<int>(std::min<qint64>(m_totalMatches + m_extraNames, 1'000'000'000)); }
 
 signals:
     void queryChanged();
@@ -1534,7 +1536,7 @@ private:
     static QString pickKey(const SearchEngine::Request::ContentPick& pick); // for m_shownPick; empty: none
     void onLeftOutDrives(quint64 id, const LeftOutDrives& drives);
     void onDriveResults(quint64 id, const SearchResults& results);
-    void onDriveProgress(quint64 id, int seen, bool finished);
+    void onDriveProgress(quint64 id, int seen, bool finished, int unlisted, bool incomplete);
     // Whether the search behind the rows is done (a quiet refresh keeps them
     // as they are, so it counts as done): only then is what it passed over
     // known, and the hints shown.
@@ -1724,6 +1726,10 @@ private:
     QSet<QString> m_hintsTaken;
     QSet<QString> m_leftOutFound;
     int m_hintHits = 0; // rows the one running has brought
+    int m_extraNames = 0; // one-off name matches in addition to the index, retained across pages
+    bool m_countByType = false;
+    bool m_dataIncomplete = false;
+    int m_dataUnlisted = 0;
     bool m_webFallbackOnly = false; // the list holds only the fallback web search row
     // Only the chosen folders are indexed (setChosenFolders).
     bool m_foldersOnly = false;

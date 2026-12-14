@@ -1,3 +1,4 @@
+#include "../src/app/CopySound.h"
 #include "ClipMisread.h"
 #include "ClipStore.h"
 #include "LinkPage.h"
@@ -72,6 +73,20 @@ class ClipboardTest : public QObject {
     Q_OBJECT
 
 private slots:
+    // 复制提示音: heard for a copy the user just made, once for one written
+    // twice, never for a program writing the clipboard with nobody there.
+    void copySoundIsForTheUsersOwnCopies()
+    {
+        using namespace std::chrono_literals;
+        ws::CopySound sound;
+        const ws::CopySound::Clock::time_point start = ws::CopySound::Clock::now();
+        QVERIFY(sound.due(20ms, start));
+        QVERIFY(!sound.due(20ms, start + 100ms)); // the same copy written again
+        QVERIFY(sound.due(20ms, start + 400ms));
+        QVERIFY(!sound.due(6s, start + 10s)); // nobody at the keyboard or mouse
+        QVERIFY(sound.due(4s, start + 10s)); // and it did not count as heard
+    }
+
     void closedHistoryReleasesMemoryAndKeepsPendingWrites()
     {
         QTemporaryDir dir;
@@ -686,6 +701,14 @@ private slots:
         const ClipMatcher matcher(u"hy 十点"_s);
         const QString line = u"下周三的会议改到十点"_s;
         QCOMPARE(matcher.spans(line), (QList<std::pair<qsizetype, qsizetype>> {{4, 2}, {8, 2}}));
+
+        // GitHub #716: a short word is marked where no other word is, at a
+        // word's start for preference, in whichever order they are typed.
+        using Spans = QList<std::pair<qsizetype, qsizetype>>;
+        QCOMPARE(ClipMatcher(u"cheat e"_s).spans(u"Cheat Engine"), (Spans {{0, 5}, {6, 1}}));
+        QCOMPARE(ClipMatcher(u"e cheat"_s).spans(u"Cheat Engine"), (Spans {{0, 5}, {6, 1}}));
+        QCOMPARE(ClipMatcher(u"tr e"_s).spans(u"Tree Editor"), (Spans {{0, 2}, {5, 1}}));
+        QCOMPARE(ClipMatcher(u"net e"_s).spans(u"cabinet"), (Spans {{4, 3}, {5, 1}})); // nowhere else: inside it
     }
 
     // "固定" listed first in its own order (pinnedFirst), a group in its own

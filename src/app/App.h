@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "TriggerJournal.h"
 #include "Win32Util.h"
+#include "CopySound.h"
 #include "platform/ClipboardWatcher.h"
 #include "platform/HoldWatch.h"
 #include "platform/HotPages.h"
@@ -521,6 +522,7 @@ private:
     // Keys recorded for an entry in the settings; empty takes them away.
     void setEntryHotkey(qint64 id, const QString& hotkey);
     void clipCaptured(const ClipCapture& capture);
+    void soundCopy(); // 复制提示音, a copy just taken (CopySound)
     void applyTaskbar(bool initial = false); // the [Taskbar] settings: Win+S, typing in the Start menu
     void applyTaskbarHotkeys(); // Win+S and Win+Shift+S; where Win+S stands, for the settings
     // The taskbar button was clicked (`clicked`), or Win+S pressed: the
@@ -874,6 +876,7 @@ private:
     std::unique_ptr<Launcher> m_launcher;
     std::unique_ptr<ClipStore> m_clipStore; // the clipboard history
     std::unique_ptr<Clipboard> m_clipboard; // its window's view-model
+    CopySound m_copySound;
     std::unique_ptr<ClipImportJob> m_clipImport; // an import of Ditto's, a text or a CSV file, while one runs
     std::unique_ptr<MissingFiles> m_missingFiles; // its entries of files that are gone (GitHub #54)
     std::unique_ptr<FilePreview> m_preview; // Alt+P on a result
@@ -1093,7 +1096,7 @@ private:
     void learnLauncherUse();
     // How much of them stays when the memory is given back (HotPages::kept);
     // another amount only for a probe (--idle-open-kept). Any thread.
-    std::atomic<std::size_t> m_keptMost {HotPages::kKeptBytes};
+    std::atomic<std::size_t> m_keptMost {HotPages::keptBytes()};
     std::shared_ptr<HotPages> m_recordPages; // of the opening under way, told what it used once it is seen
     std::array<qint64, 2> m_openingSeenMs {}; // by TriggerWindow, when each was last seen; ms since 1970, as IdleTrim::LastTrim
     std::array<std::uint64_t, 2> m_lastActivityMs {}; // by TriggerWindow, GetTickCount64() when last shown or hidden
@@ -1203,6 +1206,10 @@ private:
     pictureedit::Sessions m_pictureEdits;
     std::map<QString, QStringList> m_pluginHotkeys; // the shortcuts plugins register themselves (winshun/hotkeys)
     std::map<QString, QStringList> m_pluginTapActions; // register_hotkeys: plugins that accept host notifications
+    // plugin -> command -> the shortcut the plugin keeps for it in its own
+    // settings (winshun/hotkeys `commands`; "": none set).
+    QHash<QString, QHash<QString, QString>> m_pluginCommandKeys;
+    void setPluginCommandKeys(const QString& id, const QHash<QString, QString>& commands);
     struct ScreenshotAsk { // take_screenshot waiting for the user's answer: one at a time
         std::function<void(mcp::ScreenshotTaken)> done;
         HMONITOR monitor = nullptr;
@@ -1253,6 +1260,10 @@ private:
     // (register_hotkeys) does not work; shown under its setting (GitHub #518).
     QHash<QString, QString> m_settingHotkeyErrors;
     void setPluginHotkeyErrors(const QString& owner, const QJsonObject& errors);
+    // What of Win顺's these keys are registered as; empty: nothing of its own.
+    QString hotkeyHolder(const QString& keys) const;
+    // Why Windows refused them: who has them, when that is Win顺 itself.
+    QString hotkeyTakenMessage(const QString& keys) const;
     QHash<qint64, QString> m_entryHotkeyErrors; // an entry -> why its keys do not work
     // Keys refused as they were recorded (another entry's, Win顺's own): the
     // entry and why, shown beside it until the next keys.

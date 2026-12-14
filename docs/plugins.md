@@ -157,7 +157,7 @@ effects 的辅助：Python `winshun.hide() / keep() / notify(text) / copy(text) 
 | `encoding` | stdout 的编码：`utf-8`（默认）或 `oem`（Windows PowerShell 5.1 不设编码时的输出；模板已经把输出设成 UTF-8，不需要） |
 | `timeoutMs` | 一次查询的上限：常驻默认 1500，一次性默认 3000，最大 10000 |
 | `debounceMs` | 防抖：打字停下这么久才查询。一次性插件默认 120（每键都起进程太浪费）；常驻插件默认 0（每键都问），每次查询都联网的设上它（翻译用 300），停顿时进程照样先起来 |
-| `idleExitSec` | 常驻插件空闲多久退出，默认 600；`0` 不退 |
+| `idleExitSec` | 常驻插件空闲多久退出，默认 600；`0` 不退。有窗口开着时不退（主程序为它渲染的，或它自己画的：JSON 窗口那样），免得关掉正在编辑的东西 |
 | `start` | 常驻：`lazy`（默认，第一次用到时起）或 `eager`（启用且配置、权限应用完成后异步启动；用于快捷键、后台接收和推送，不再固定等待 10 秒） |
 | `memoryMB` | 作业对象的内存上限（每个进程，含它启动的子进程），默认 512，最大 16384（0.49.0 起；更早的 Win顺 最大 2048，多写的按 2048 算）。显卡上的模型占的显存在 Windows 上也算进进程的提交内存 |
 | `sandbox` | `normal`（默认：中完整性，和你一样）或 `strict`（低完整性：写不了用户目录，只能写自己的数据文件夹；给不需要写文件的 exe 插件） |
@@ -286,7 +286,7 @@ C++ SDK 的 `initialized()` 在回答完 `initialize` 后调一次：`eager` 插
 
 `winshun/tool` 和 Win顺 给 AI 的 MCP 工具同名同参数：`search_files`、`search_content`、`recent_files`、`list_folder`、`get_file_info`、`open_item`、`show_in_folder`、`clipboard_history`、`clipboard_get`、`read_file_text`、`index_status`，另有只给插件的 `list_documents`（内容索引里有文字的文件，分页，带一个文件变了就变的 `stamp`）和 `list_files`（0.47.0 起：名称索引里某几种扩展名的全部文件，`{"extensions": ["zip", "7z"], "folders": […], "include_system": false, "cursor": 0, "limit": 1000}`，每项是 `path` 和索引里记着的 `size`、`modified`（1970 年起的秒数），没列完时带 `next_cursor`，下一页把它当 `cursor` 传回来；只列本机磁盘上的，系统和程序文件夹默认不列；`search_files` 按名字找、最多 200 条，要“全部列出来自己建索引”时用它）；按 manifest 的权限放行（`winshun:search`、`winshun:open`、`clipboard:read`；`list_files` 要 `winshun:search`，`read_file_text` 和 `list_documents` 要 `winshun:content`；`index_status` 总可以）。结果和 MCP 的 `structuredContent` 一样。
 
-超时：每次查询一个计时器（`timeoutMs`），到点这次的结果作废；常驻插件连续 3 次超时当挂死，结束后退避重启（1 → 5 → 30 秒）；5 分钟内崩 3 次就停用，卡片上红字说明。空闲 `idleExitSec` 后收到 `shutdown`。每条响应最多 200 条结果，一行最多 16 MB。
+超时：每次查询一个计时器（`timeoutMs`），到点这次的结果作废；常驻插件连续 3 次超时当挂死，结束后退避重启（1 → 5 → 30 秒）；5 分钟内崩 3 次就停用，卡片上红字说明。空闲 `idleExitSec` 后收到 `shutdown`（有窗口开着时不发）。每条响应最多 200 条结果，一行最多 16 MB。
 
 ### 使用主程序原生界面（零 UI SDK，`hostUi`）
 
@@ -374,10 +374,11 @@ def on_ui_event(ev, plugin):
 - **设置窗口**（`settingsWindow`）：卡片上的“设置”按钮发 `showSettings`；插件没在运行时，Win顺 会启动它并在初始化完成后发送请求；已退出的插件也会重新启动。C++ SDK 插件覆写 protected 的 `showSettings()`，在其中打开自己的窗口；Python SDK 插件给 `serve()` 传 `on_show_settings(plugin)`，在它自己起的线程里开窗口。SDK 会立即回答空结果，不等待窗口创建。
 - **前台**：`action`（用户在结果上按了 Enter 或点了动作，一次性插件为此起的进程也算）、`menu`、`picture`、`showSettings` 是用户刚点的，Win顺 发之前允许插件把自己的窗口放到前台（`AllowSetForegroundWindow`）；AI 和命令行发来的 `_run` 不算，插件别为它们抢前台。常驻插件的进程是在用户第一次打出关键字时起的，那时搜索框在前台：**起进程时别让任何窗口拿到前台，隐藏的也不行**，否则搜索框会当成用户点了别处而收起。Tk 会激活它建的第一个窗口（`withdraw()` 过的也一样），Python + Tk 的插件要把建窗口那段包在 `LockSetForegroundWindow(1)` … `LockSetForegroundWindow(2)` 里（`try/finally`），等 `action` 来了再显示。Win顺 发出的请求按插件的 `timeoutMs` 等回答，等不到就当失败。
 - **快捷键**（`winshun/hotkeys`）：插件自己用 `RegisterHotKey` 注册的快捷键，变了就发一次全部（`[]` 是都放了）。Win顺 就把它们让出来：接管 Win+S 时的 Win+Shift+S、剪贴板的 Ctrl/Alt+数字。进程结束等于发了 `[]`。插件启动时 Win顺 可能还占着其中一个，所以注册失败也照样报上，过一会儿（300 毫秒）再注册一次。
+  - 某个命令的快捷键由插件在自己的设置里保管时（截图插件的“开始截图”），同时带上 `commands`：`{"命令 id": "现在的快捷键"}`，没设是空字符串。插件卡片就显示这一个，点它打开插件的设置窗口（`showSettings`），不再另录一份；卡片上以前录过的同一组键会删掉，不同的键照旧生效。改了就再发一次。旧版 Win顺 忽略 `commands`。
 
 另有只给插件、不给 AI 的工具（照样用 `winshun/tool` 调，按权限放行）：
 
-支持宿主代注册热键时，`initialize.capabilities.hostHotkeys` 为 true。有 `ui` 权限的常驻插件可先用 `winshun/hotkeys` 报告希望保留的键，再调用 `register_hotkeys`，以全部 `keys` 替换本插件的注册（最多 32 项，`[]` 释放）。返回 `{errors: {快捷键: Windows错误码}}`；成功项不在 errors 中，不支持的键记为 87（`ERROR_INVALID_PARAMETER`），不影响其余键注册。按下后收到 `hotkey` 通知 `{key}`，宿主同时允许插件激活自己的窗口。没注册上的键，宿主把原因（被占用或无法识别）用红字写在插件设置页里值为该键的 `hotkey` 类设置下面，插件不必自己再提示一遍。录制快捷键期间释放，结束后重新注册；停用、退出和崩溃由宿主清理。未声明该能力的旧宿主继续走插件自行注册的路径。这样截图插件保持普通权限，F1 等单键的注册可沿用主程序已有的权限级别；不会把插件提权，也不能让普通权限宿主越过更高权限的前台窗口。 C++ SDK 用 `Plugin::registerHotkeys(keys)` 做这两步（先报告、再注册，返回没注册上的键和错误码），按下时调 `hotkey(key)`；`capabilities()` 是 `initialize` 给的能力表。Python SDK 是 `plugin.register_hotkeys(keys)`（同样两步、同样的返回，哪个线程都能调）、`on_hotkey(key, plugin)` 和 `plugin.capabilities`。
+支持宿主代注册热键时，`initialize.capabilities.hostHotkeys` 为 true。有 `ui` 权限的常驻插件可先用 `winshun/hotkeys` 报告希望保留的键，再调用 `register_hotkeys`，以全部 `keys` 替换本插件的注册（最多 32 项，`[]` 释放）。返回 `{errors: {快捷键: Windows错误码}}`；成功项不在 errors 中，不支持的键记为 87（`ERROR_INVALID_PARAMETER`），不影响其余键注册。占着某个键的是 Win顺 自己时，返回里另有 `reasons: {快捷键: 一句说明}`（写明被哪一项占着，Win顺 的界面语言），插件自己显示错误时可直接用；旧版 Win顺 没有这一项。按下后收到 `hotkey` 通知 `{key}`，宿主同时允许插件激活自己的窗口。没注册上的键，宿主把原因（被占用或无法识别）用红字写在插件设置页里值为该键的 `hotkey` 类设置下面，插件不必自己再提示一遍。录制快捷键期间释放，结束后重新注册；停用、退出和崩溃由宿主清理。未声明该能力的旧宿主继续走插件自行注册的路径。这样截图插件保持普通权限，F1 等单键的注册可沿用主程序已有的权限级别；不会把插件提权，也不能让普通权限宿主越过更高权限的前台窗口。 C++ SDK 用 `Plugin::registerHotkeys(keys)` 做这两步（先报告、再注册，返回没注册上的键和错误码），按下时调 `hotkey(key)`；`capabilities()` 是 `initialize` 给的能力表。Python SDK 是 `plugin.register_hotkeys(keys)`（同样两步、同样的返回，哪个线程都能调）、`on_hotkey(key, plugin)` 和 `plugin.capabilities`。
 
 | 工具 | 权限 | 参数 | 做什么 |
 |---|---|---|---|

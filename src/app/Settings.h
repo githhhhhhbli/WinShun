@@ -725,6 +725,7 @@ struct Settings {
     // left as they are, hidden from the list, or cleaned out (MissingFiles, GitHub #54)
     QString clipboardMissingFiles = QStringLiteral("keep");
     bool clipboardImages = true;
+    bool clipboardCopySound = false; // a soft pop as something is copied (CopySound), while the history is on
     // Win顺 screenshots handed over via clipboard_add_image (winshun.capture):
     // "all" (copy, pin and save), "copied" (only screenshots explicitly copied),
     // or "off" (never recorded into clipboard history; copying still writes the system clipboard).
@@ -787,6 +788,8 @@ struct Settings {
     // 简洁样式: as Windows' own history, each row only what was copied; the window's buttons,
     // the rows' signs, sources and times, and the footer out of the way (feedback 2026-11-30).
     bool clipboardSimple = false;
+    bool clipboardHoverPreview = true;
+    bool clipboardRowButtons = true;
     // The clipboard's hotkey held after it opened the window, as Ditto's
     // "Move selection on open hot key" (GitHub #107, hotkeysteps): its key
     // again moves to the next older entry, letting go pastes it. Off: Win+V

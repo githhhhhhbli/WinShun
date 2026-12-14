@@ -458,6 +458,8 @@ Item {
     // The list and keyboard selection never move under the pointer (#174).
     property int hoverIndex: -1 // -1: the current row
     property int hoverCandidate: -1
+    readonly property bool hoverEnabled: previewOpen || (clipboard.hoverPreview ?? true)
+    onHoverEnabledChanged: if (!hoverEnabled) clearHover()
     property bool hoverShown: false
     property rect hoverRect: Qt.rect(0, 0, 0, 0)
     property point hoverPos: Qt.point(-1, -1) // the last real mouse move, global
@@ -469,30 +471,51 @@ Item {
         hoverShown = false
         hoverIndex = -1
         hoverCandidate = -1
+        previewAim.forget()
     }
+    // The preview beside the rows, on the screen; empty with none.
+    function previewArea(): rect {
+        const floating = hoverLoader.item
+        if (floating && floating.visible)
+            return Qt.rect(floating.x, floating.y, floating.width, floating.height)
+        if (!previewOpen || !preview || !preview.visible)
+            return Qt.rect(0, 0, 0, 0)
+        const at = preview.mapToGlobal(0, 0)
+        return Qt.rect(at.x, at.y, preview.width, preview.height)
+    }
+    PointerAim { id: previewAim }
     function hoverRow(index: int, globalPos: point) {
         // A wheel moving rows under a still mouse sends the same position.
-        if (globalPos.x === hoverPos.x && globalPos.y === hoverPos.y)
+        if (!hoverEnabled || (globalPos.x === hoverPos.x && globalPos.y === hoverPos.y))
             return
         hoverPos = globalPos
         hoverLeaveTimer.stop()
+        // On its way to the preview the pointer passes rows it is not going
+        // for: the preview stays unless it stops on one (GitHub #713).
+        const passing = previewAim.heading(globalPos, previewArea())
         if (findingGroup || menuOpen || previewSizing || list.rowDragging || (Qt.application.keyboardModifiers & (Qt.ControlModifier | Qt.ShiftModifier)))
             return
         // Counted from entering the row, not from the last move: a hand
         // never holds quite still, so restarting on each move kept the
-        // preview waiting.
-        if (index === hoverCandidate && hoverTimer.running)
+        // preview waiting. On the way past, from the last move: stopped.
+        if (!passing && !hoverTimer.aiming && index === hoverCandidate && hoverTimer.running)
             return
         hoverCandidate = index
-        if (index === previewIndex && (previewOpen || hoverShown))
+        if (index === previewIndex && (previewOpen || hoverShown)) {
             hoverTimer.stop()
-        else
+        } else {
+            hoverTimer.aiming = passing
             hoverTimer.restart()
+        }
     }
     Timer {
         id: hoverTimer
-        interval: page.previewOpen ? 120 : 400 // resting on a row, not passing over it (GitHub #324)
+        property bool aiming // the pointer heads for the preview
+        // Resting on a row, not passing over it (GitHub #324).
+        interval: aiming ? 250 : page.previewOpen ? 120 : 400
         onTriggered: {
+            if (aiming && previewAim.over(page.previewArea()))
+                return // gone on into the preview
             if (!page.findingGroup && !page.menuOpen && !page.previewSizing && !list.rowDragging
                     && !(Qt.application.keyboardModifiers & (Qt.ControlModifier | Qt.ShiftModifier))
                     && page.hoverCandidate >= 0 && page.hoverCandidate < list.count) {
@@ -1039,7 +1062,9 @@ Item {
             id: header
             y: page.placed(page.headerFrom, height)
             width: parent.width
-            height: page.metrics.headerHeight
+            // With nothing to show, leave a drag strip inside the resize edge (#704).
+            readonly property bool dragOnly: page.simple && !page.fieldShown && !icon.visible && !pausedTag.visible
+            height: dragOnly ? Math.ceil(tabs.edge) + 10 : page.metrics.headerHeight
 
             // The pointer over the header: Windows takes its drag area as a
             // title bar, so QML hears of the pointer there only from the frame.
@@ -1060,6 +1085,7 @@ Item {
             // less above and below in a low row (密集, GitHub #480).
             Hook {
                 id: fieldPart
+                visible: !header.dragOnly
                 anchors.fill: parent
                 anchors.margins: Theme.fieldInset
                 anchors.topMargin: Theme.fieldInsetYIn(header.height)
@@ -1098,6 +1124,8 @@ Item {
                 anchors.rightMargin: pausedTag.visible ? 16 : page.simple ? Math.max(14, Theme.fieldInset + 6) : 8
                 anchors.verticalCenter: parent.verticalCenter
                 focus: true
+                // Keep receiving keys, but give the entire strip to native dragging.
+                height: header.dragOnly ? 0 : implicitHeight
                 // The letters showing: the keys are letters, not an input method's words.
                 readOnly: numberHints.jumping || !page.fieldShown
                 opacity: page.fieldShown ? 1 : 0
@@ -1461,6 +1489,7 @@ Item {
                         clickAction: page.clipboard.clickAction
                         pictureSize: page.clipboard.pictureSize
                         simple: page.simple
+                        rowButtons: page.clipboard.rowButtons ?? true
                         searching: page.clipboard.query.length > 0
                         metrics: page.metrics
                         dpr: page.dpr

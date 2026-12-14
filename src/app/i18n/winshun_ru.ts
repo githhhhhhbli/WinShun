@@ -435,6 +435,14 @@
 <context>
     <name>AiSettings</name>
     <message>
+        <source>悬停预览</source>
+        <translation>Просмотр при наведении</translation>
+    </message>
+    <message>
+        <source>显示行内按钮</source>
+        <translation>Кнопки в строке</translation>
+    </message>
+    <message>
         <source>对选中的文件弹出收藏圆盘</source>
         <translation>Круг избранного для выделенных файлов</translation>
     </message>
@@ -1341,6 +1349,10 @@
     <message>
         <source>记录图片</source>
         <translation>Сохранять изображения</translation>
+    </message>
+    <message>
+        <source>复制提示音</source>
+        <translation>Звук копирования</translation>
     </message>
     <message>
         <source>记录截图</source>
@@ -2411,7 +2423,7 @@
     </message>
     <message>
         <source>输入分组名，回车进入</source>
-        <translation>Введите имя группы, Enter для перехода</translation>
+        <translation>Имя группы → Enter</translation>
     </message>
     <message>
         <source>在“%1”中搜索</source>
@@ -5009,11 +5021,11 @@
     </message>
     <message>
         <source>不限</source>
-        <translation>Любой</translation>
+        <translation>Все</translation>
     </message>
     <message>
         <source>快捷筛选</source>
-        <translation>Быстрые фильтры</translation>
+        <translation>Мои фильтры</translation>
     </message>
     <message>
         <source>新建快捷筛选</source>
@@ -5093,7 +5105,7 @@
     </message>
     <message>
         <source>位置</source>
-        <translation>Расположение</translation>
+        <translation>Папка</translation>
     </message>
     <message>
         <source>名称</source>
@@ -5248,6 +5260,18 @@
 </context>
 <context>
     <name>PluginCard</name>
+    <message>
+        <source>关键字（多个用空格分开）；快捷键在任何地方按下就直接开始，点它到插件的设置里改</source>
+        <translation>Ключевые слова (через пробел). Горячая клавиша запускает плагин мгновенно из любого места; щёлкните по ней, чтобы изменить в настройках плагина</translation>
+    </message>
+    <message>
+        <source>以前在这里录的 %1 也还能用</source>
+        <translation>%1, записанное здесь раньше, тоже работает</translation>
+    </message>
+    <message>
+        <source>清除</source>
+        <translation>Очистить</translation>
+    </message>
     <message>
         <source>作者：%1</source>
         <translation>Автор: %1</translation>
@@ -6458,7 +6482,7 @@
     </message>
     <message>
         <source>关掉空格预览</source>
-        <translation>Отключить предварительный просмотр</translation>
+        <translation>Отключить просмотр</translation>
     </message>
     <message>
         <source>知道了</source>
@@ -7404,6 +7428,22 @@
 </context>
 <context>
     <name>SettingsWindow</name>
+    <message>
+        <source>悬停预览</source>
+        <translation>Просмотр при наведении</translation>
+    </message>
+    <message>
+        <source>显示行内按钮</source>
+        <translation>Кнопки в строке</translation>
+    </message>
+    <message>
+        <source>鼠标停在一条记录上时弹出预览。关掉后仍可用中键或快捷键打开侧边预览</source>
+        <translation>При наведении открывается окно просмотра. Боковую панель всегда можно открыть средней кнопкой мыши или сочетанием клавиш.</translation>
+    </message>
+    <message>
+        <source>在选中或指向的记录上显示操作按钮。关掉后仍可用右键菜单和快捷键</source>
+        <translation>Показывать кнопки для выбранной записи и при наведении. Контекстное меню и сочетания клавиш остаются доступными.</translation>
+    </message>
     <message>
         <source>空格</source>
         <translation>Пробел</translation>
@@ -9007,6 +9047,22 @@
     <message>
         <source>记录图片</source>
         <translation>Сохранять картинки</translation>
+    </message>
+    <message>
+        <source>复制提示音</source>
+        <translation>Звук копирования</translation>
+    </message>
+    <message>
+        <source>声音;音效;提示音;复制音;响一声;sound;beep</source>
+        <translation>звук;сигнал;щелчок;копирование;sound;beep</translation>
+    </message>
+    <message>
+        <source>记下一次复制时轻响一声，按了 Ctrl+C 不用再猜有没有复制上</source>
+        <translation>Тихий щелчок при каждом копировании: после Ctrl+C не нужно гадать, скопировалось ли</translation>
+    </message>
+    <message>
+        <source>打开时先响一声。密码管理器等不记录的复制不响；音量跟着 Windows 的“系统声音”</source>
+        <translation>При включении звук проигрывается один раз. Незаписываемые копирования (менеджеры паролей и т. п.) беззвучны; громкость — как у «Системных звуков» Windows</translation>
     </message>
     <message>
         <source>记录截图</source>
@@ -12789,24 +12845,24 @@
         <translation>Добавить программу…</translation>
     </message>
     <message>
-        <source>在 Arke 里按空格用 Win顺 预览</source>
-        <translation>Просмотр WinShun по пробелу в Arke</translation>
+        <source>Arke 空格预览</source>
+        <translation>Просмотр по пробелу в Arke</translation>
     </message>
     <message>
-        <source>Arke;空格;预览;快速预览;preview;space;Quick Look</source>
-        <translation>Arke;пробел;предпросмотр;быстрый просмотр;preview;space;Quick Look</translation>
+        <source>Arke;空格预览;空格;预览;快速预览;预览窗格;固定;preview;space;Quick Look</source>
+        <translation>Arke;пробел;предпросмотр;быстрый просмотр;панель просмотра;закрепить;preview;space;Quick Look</translation>
     </message>
     <message>
-        <source>已接上：在 Arke 里按空格预览，再按或按 Esc 关闭</source>
-        <translation>Подключено: пробел в Arke открывает просмотр, повторный пробел или Esc закрывает</translation>
+        <source>已连接。在 Arke 按空格预览，点图钉可固定在窗口旁</source>
+        <translation>Подключено. Нажмите пробел в Arke для просмотра. Кнопка с булавкой закрепит окно рядом.</translation>
     </message>
     <message>
-        <source>命令会复制好，粘贴到 Arke 设置 ›“集成”里的“空格键用的预览程序”</source>
-        <translation>Копирует команду: вставьте её в Arke в «Настройки» › «Интеграция», в поле программы предпросмотра по пробелу</translation>
+        <source>在 Arke 设置的“集成”里，粘贴到“空格键用的预览程序”并按回车。此项独立生效</source>
+        <translation>В настройках Arke откройте «Интеграция». Вставьте команду в поле программы просмотра по пробелу и нажмите Enter. Клавиша пробела в Arke настраивается отдельно.</translation>
     </message>
     <message>
-        <source>在 Arke 里换选中的文件，预览跟着换。想换回 Arke 自己的预览，把那一栏清空</source>
-        <translation>Просмотр следует за выделением в Arke. Чтобы вернуть просмотр самого Arke, очистите это поле</translation>
+        <source>预览跟随当前 Arke 窗口的选中项。固定后切到其他软件也能看，回到 Arke 按空格或 Esc 关闭。清空预览程序一栏可恢复 Arke 自带预览</source>
+        <translation>Просмотр следует за выделением в этом окне Arke. Закрепите его, чтобы видеть и в других приложениях. Пробел или Esc в Arke закроет просмотр. Очистите поле программы просмотра, чтобы вернуть встроенный просмотр Arke.</translation>
     </message>
     <message>
         <source>重新复制</source>
@@ -13902,12 +13958,64 @@
 <context>
     <name>ws::App</name>
     <message>
+        <source>“呼出搜索框”</source>
+        <translation>«Открыть окно поиска»</translation>
+    </message>
+    <message>
+        <source>“搜索面板”</source>
+        <translation>«Панель поиска»</translation>
+    </message>
+    <message>
+        <source>“打开设置”</source>
+        <translation>«Открыть настройки»</translation>
+    </message>
+    <message>
+        <source>“收藏圆盘”</source>
+        <translation>«Круг избранного»</translation>
+    </message>
+    <message>
+        <source>“剪贴板”</source>
+        <translation>«Буфер обмена»</translation>
+    </message>
+    <message>
+        <source>“文件夹菜单”</source>
+        <translation>«Меню папок»</translation>
+    </message>
+    <message>
+        <source>“粘贴为纯文本”</source>
+        <translation>«Вставить как обычный текст»</translation>
+    </message>
+    <message>
+        <source>剪贴板的数字粘贴</source>
+        <translation>цифровые клавиши буфера обмена</translation>
+    </message>
+    <message>
+        <source>剪贴板里的一条内容</source>
+        <translation>запись буфера обмена</translation>
+    </message>
+    <message>
+        <source>Win顺 的另一项功能</source>
+        <translation>другая функция WinShun</translation>
+    </message>
+    <message>
+        <source>收藏“%1”</source>
+        <translation>избранное «%1»</translation>
+    </message>
+    <message>
+        <source>插件“%1”</source>
+        <translation>плагин «%1»</translation>
+    </message>
+    <message>
+        <source>“%1” 已用于%2，请换一个。</source>
+        <translation>«%1» уже занято: %2. Выберите другое сочетание.</translation>
+    </message>
+    <message>
         <source>先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。</source>
         <translation>Сначала выделите файлы в Проводнике, на рабочем столе или в Directory Opus, затем нажмите сочетание клавиш.</translation>
     </message>
     <message>
-        <source>Win顺 以管理员身份运行时，圆盘只能用拖放呼出。</source>
-        <translation>Когда Win顺 запущен от имени администратора, круг вызывается только при перетаскивании.</translation>
+        <source>收藏圆盘还没准备好，请稍后再按一次。</source>
+        <translation>Круг избранного ещё не готов: нажмите сочетание клавиш ещё раз чуть позже.</translation>
     </message>
     <message>
         <source>收藏圆盘</source>
@@ -15008,6 +15116,10 @@
     <message>
         <source>现在：索引整个磁盘。装了索引服务、没有停用它时总是索引整个磁盘，它暂时没在运行也一样</source>
         <translation>Теперь: индексируются целые диски. Пока индексная служба установлена и не отключена, всегда индексируются все диски, даже если в данный момент она не работает</translation>
+    </message>
+    <message>
+        <source>要只索引选中的文件夹：把“磁盘”页的“索引方式”改为“遍历”</source>
+        <translation>Чтобы индексировать только выбранные папки: на вкладке «Диски» в «Доступ по индексу» выберите «Обход папок»</translation>
     </message>
     <message>
         <source>双击 Ctrl 打开搜索。还没有要索引的文件夹，点这里在设置里添加；放在服务器上的文件夹，请加到“网络共享”里。</source>
@@ -17174,6 +17286,16 @@
         <translation>Файл не найден; возможно, он перемещен или удален</translation>
     </message>
     <message>
+        <source>看不到 %1 盘：Win顺 正以管理员身份运行
+改用普通权限运行就能预览</source>
+        <translation>WinShun запущен от имени администратора и поэтому не видит диск %1.
+Запустите его с обычными правами, чтобы посмотреть файл</translation>
+    </message>
+    <message>
+        <source>读不到这个文件（错误 %1）</source>
+        <translation>Не удается прочитать файл (ошибка %1)</translation>
+    </message>
+    <message>
         <source>空文件夹</source>
         <translation>Пустая папка</translation>
     </message>
@@ -17619,6 +17741,30 @@
 </context>
 <context>
     <name>ws::Launcher</name>
+    <message>
+        <source>正在统计 Win顺 数据目录…</source>
+        <translation>Подсчёт данных WinShun…</translation>
+    </message>
+    <message>
+        <source>未统计 Win顺 数据目录</source>
+        <translation>Без папки данных WinShun</translation>
+    </message>
+    <message>
+        <source>这次也统计</source>
+        <translation>Учесть сейчас</translation>
+    </message>
+    <message>
+        <source> · 数据目录未查完</source>
+        <translation> · Данные проверены не полностью</translation>
+    </message>
+    <message>
+        <source> · 数据目录另有 %1 项计入但未列出</source>
+        <translation> · С данными WinShun (скрыто %1)</translation>
+    </message>
+    <message>
+        <source> · 含 Win顺 数据目录</source>
+        <translation> · С данными WinShun</translation>
+    </message>
     <message>
         <source>清空</source>
         <translation>Очистить</translation>
@@ -20684,6 +20830,14 @@
 </context>
 <context>
     <name>ws::SettingsEditor</name>
+    <message>
+        <source>没能复制命令，请重试</source>
+        <translation>Не удалось скопировать команду. Повторите попытку.</translation>
+    </message>
+    <message>
+        <source>命令已复制，请手动打开 Arke 设置，在“集成”里粘贴到“空格键用的预览程序”</source>
+        <translation>Команда скопирована. Откройте настройки Arke вручную и вставьте команду в поле программы просмотра по пробелу в разделе «Интеграция».</translation>
+    </message>
     <message>
         <source>对选中的文件弹出收藏圆盘</source>
         <translation>Круг избранного для выделенных файлов</translation>

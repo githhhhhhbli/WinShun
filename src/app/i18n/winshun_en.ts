@@ -435,6 +435,14 @@
 <context>
     <name>AiSettings</name>
     <message>
+        <source>悬停预览</source>
+        <translation>Preview on hover</translation>
+    </message>
+    <message>
+        <source>显示行内按钮</source>
+        <translation>Show row buttons</translation>
+    </message>
+    <message>
         <source>对选中的文件弹出收藏圆盘</source>
         <translation>Favorites pie for the selected files</translation>
     </message>
@@ -1341,6 +1349,10 @@
     <message>
         <source>记录图片</source>
         <translation>Keep pictures</translation>
+    </message>
+    <message>
+        <source>复制提示音</source>
+        <translation>Copy sound</translation>
     </message>
     <message>
         <source>记录截图</source>
@@ -2404,7 +2416,7 @@
     </message>
     <message>
         <source>输入分组名，回车进入</source>
-        <translation>Find a group, Enter to open</translation>
+        <translation>Group name, then Enter</translation>
     </message>
     <message>
         <source>在“%1”中搜索</source>
@@ -5238,6 +5250,18 @@
 <context>
     <name>PluginCard</name>
     <message>
+        <source>关键字（多个用空格分开）；快捷键在任何地方按下就直接开始，点它到插件的设置里改</source>
+        <translation>Keywords (several: put spaces between). A shortcut, pressed anywhere, starts it at once; click it to change it in the plugin’s settings</translation>
+    </message>
+    <message>
+        <source>以前在这里录的 %1 也还能用</source>
+        <translation>%1, recorded here before, works too</translation>
+    </message>
+    <message>
+        <source>清除</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
         <source>作者：%1</source>
         <translation>Author: %1</translation>
     </message>
@@ -7388,6 +7412,22 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>SettingsWindow</name>
     <message>
+        <source>悬停预览</source>
+        <translation>Preview on hover</translation>
+    </message>
+    <message>
+        <source>显示行内按钮</source>
+        <translation>Show row buttons</translation>
+    </message>
+    <message>
+        <source>鼠标停在一条记录上时弹出预览。关掉后仍可用中键或快捷键打开侧边预览</source>
+        <translation>Hover over an entry for a preview. You can still open the side preview with a middle click or a shortcut.</translation>
+    </message>
+    <message>
+        <source>在选中或指向的记录上显示操作按钮。关掉后仍可用右键菜单和快捷键</source>
+        <translation>Show buttons on the selected entry and the one under the pointer. The context menu and shortcuts still work.</translation>
+    </message>
+    <message>
         <source>空格</source>
         <translation>Space</translation>
     </message>
@@ -8982,6 +9022,22 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>记录图片</source>
         <translation>Keep pictures</translation>
+    </message>
+    <message>
+        <source>复制提示音</source>
+        <translation>Copy sound</translation>
+    </message>
+    <message>
+        <source>声音;音效;提示音;复制音;响一声;sound;beep</source>
+        <translation>sound;audio;beep;copy sound;tick</translation>
+    </message>
+    <message>
+        <source>记下一次复制时轻响一声，按了 Ctrl+C 不用再猜有没有复制上</source>
+        <translation>A soft pop as a copy is taken, so after Ctrl+C there is no guessing whether it worked</translation>
+    </message>
+    <message>
+        <source>打开时先响一声。密码管理器等不记录的复制不响；音量跟着 Windows 的“系统声音”</source>
+        <translation>You hear it once as you turn it on. Copies that are not recorded (password managers and the like) stay silent; it follows the volume of Windows’ System sounds</translation>
     </message>
     <message>
         <source>记录截图</source>
@@ -12761,24 +12817,24 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Add program…</translation>
     </message>
     <message>
-        <source>在 Arke 里按空格用 Win顺 预览</source>
-        <translation>Preview with WinShun when pressing Space in Arke</translation>
+        <source>Arke 空格预览</source>
+        <translation>Space preview in Arke</translation>
     </message>
     <message>
-        <source>Arke;空格;预览;快速预览;preview;space;Quick Look</source>
-        <translation>Arke;space;preview;quick preview;Quick Look</translation>
+        <source>Arke;空格预览;空格;预览;快速预览;预览窗格;固定;preview;space;Quick Look</source>
+        <translation>Arke;space preview;space;preview;quick preview;preview pane;pin;Quick Look</translation>
     </message>
     <message>
-        <source>已接上：在 Arke 里按空格预览，再按或按 Esc 关闭</source>
-        <translation>Connected: press Space in Arke to preview; Space again or Esc closes it</translation>
+        <source>已连接。在 Arke 按空格预览，点图钉可固定在窗口旁</source>
+        <translation>Connected. Press Space in Arke to preview. Pin the preview to keep it beside Arke.</translation>
     </message>
     <message>
-        <source>命令会复制好，粘贴到 Arke 设置 ›“集成”里的“空格键用的预览程序”</source>
-        <translation>Copies a command to paste into Arke under Settings › Integration, “Preview program for Space”</translation>
+        <source>在 Arke 设置的“集成”里，粘贴到“空格键用的预览程序”并按回车。此项独立生效</source>
+        <translation>In Arke settings, open Integration. Paste the command into “Preview program for Space” and press Enter. This works independently of the WinShun Space shortcut.</translation>
     </message>
     <message>
-        <source>在 Arke 里换选中的文件，预览跟着换。想换回 Arke 自己的预览，把那一栏清空</source>
-        <translation>The preview follows the selection in Arke. To get Arke’s own preview back, empty that field</translation>
+        <source>预览跟随当前 Arke 窗口的选中项。固定后切到其他软件也能看，回到 Arke 按空格或 Esc 关闭。清空预览程序一栏可恢复 Arke 自带预览</source>
+        <translation>The preview follows the selection in this Arke window. Pin it to keep it visible in other apps. Press Space or Esc in Arke to close it. Clear the preview program field to restore Arke’s own preview.</translation>
     </message>
     <message>
         <source>重新复制</source>
@@ -13874,12 +13930,64 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>ws::App</name>
     <message>
+        <source>“呼出搜索框”</source>
+        <translation>“Open the search box”</translation>
+    </message>
+    <message>
+        <source>“搜索面板”</source>
+        <translation>“Search panel”</translation>
+    </message>
+    <message>
+        <source>“打开设置”</source>
+        <translation>“Open settings”</translation>
+    </message>
+    <message>
+        <source>“收藏圆盘”</source>
+        <translation>“Favorites pie”</translation>
+    </message>
+    <message>
+        <source>“剪贴板”</source>
+        <translation>“Clipboard”</translation>
+    </message>
+    <message>
+        <source>“文件夹菜单”</source>
+        <translation>“Folder menu”</translation>
+    </message>
+    <message>
+        <source>“粘贴为纯文本”</source>
+        <translation>“Paste as plain text”</translation>
+    </message>
+    <message>
+        <source>剪贴板的数字粘贴</source>
+        <translation>the clipboard’s number keys</translation>
+    </message>
+    <message>
+        <source>剪贴板里的一条内容</source>
+        <translation>a clipboard entry</translation>
+    </message>
+    <message>
+        <source>Win顺 的另一项功能</source>
+        <translation>another WinShun feature</translation>
+    </message>
+    <message>
+        <source>收藏“%1”</source>
+        <translation>the favorite “%1”</translation>
+    </message>
+    <message>
+        <source>插件“%1”</source>
+        <translation>the plugin “%1”</translation>
+    </message>
+    <message>
+        <source>“%1” 已用于%2，请换一个。</source>
+        <translation>“%1” is already used by %2. Please choose another.</translation>
+    </message>
+    <message>
         <source>先在资源管理器、桌面或 Directory Opus 里选中要放的文件，再按这个快捷键。</source>
         <translation>Select the files in Explorer, on the desktop or in Directory Opus first, then press the shortcut.</translation>
     </message>
     <message>
-        <source>Win顺 以管理员身份运行时，圆盘只能用拖放呼出。</source>
-        <translation>While WinShun runs as administrator, the pie only comes up during a drag.</translation>
+        <source>收藏圆盘还没准备好，请稍后再按一次。</source>
+        <translation>The favorites pie is not ready yet; press the shortcut again in a moment.</translation>
     </message>
     <message>
         <source>收藏圆盘</source>
@@ -14968,6 +15076,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>现在：索引整个磁盘。装了索引服务、没有停用它时总是索引整个磁盘，它暂时没在运行也一样</source>
         <translation>Now: the whole disks are indexed. While the index service is installed and not disabled they always are, even when it is not running for the moment</translation>
+    </message>
+    <message>
+        <source>要只索引选中的文件夹：把“磁盘”页的“索引方式”改为“遍历”</source>
+        <translation>To index only the chosen folders: on the Drives tab, set Index access to Walk folders</translation>
     </message>
     <message>
         <source>双击 Ctrl 打开搜索。还没有要索引的文件夹，点这里在设置里添加；放在服务器上的文件夹，请加到“网络共享”里。</source>
@@ -17092,6 +17204,16 @@ Content index: %5</translation>
         <translation>The file is not there; it may have been moved or deleted</translation>
     </message>
     <message>
+        <source>看不到 %1 盘：Win顺 正以管理员身份运行
+改用普通权限运行就能预览</source>
+        <translation>WinShun is running as administrator, so it cannot see drive %1.
+Run it with normal rights to preview this file</translation>
+    </message>
+    <message>
+        <source>读不到这个文件（错误 %1）</source>
+        <translation>This file cannot be read (error %1)</translation>
+    </message>
+    <message>
         <source>空文件夹</source>
         <translation>Empty folder</translation>
     </message>
@@ -17534,6 +17656,30 @@ Content index: %5</translation>
 </context>
 <context>
     <name>ws::Launcher</name>
+    <message>
+        <source>正在统计 Win顺 数据目录…</source>
+        <translation>Counting WinShun data…</translation>
+    </message>
+    <message>
+        <source>未统计 Win顺 数据目录</source>
+        <translation>WinShun data excluded</translation>
+    </message>
+    <message>
+        <source>这次也统计</source>
+        <translation>Include this time</translation>
+    </message>
+    <message>
+        <source> · 数据目录未查完</source>
+        <translation> · Data scan incomplete</translation>
+    </message>
+    <message>
+        <source> · 数据目录另有 %1 项计入但未列出</source>
+        <translation> · WinShun data included (%1 not shown)</translation>
+    </message>
+    <message>
+        <source> · 含 Win顺 数据目录</source>
+        <translation> · Includes WinShun data</translation>
+    </message>
     <message>
         <source>清空</source>
         <translation>Empty</translation>
@@ -20544,6 +20690,14 @@ Content index: %5</translation>
 </context>
 <context>
     <name>ws::SettingsEditor</name>
+    <message>
+        <source>没能复制命令，请重试</source>
+        <translation>Couldn’t copy the command. Try again.</translation>
+    </message>
+    <message>
+        <source>命令已复制，请手动打开 Arke 设置，在“集成”里粘贴到“空格键用的预览程序”</source>
+        <translation>Command copied. Open Arke settings manually and paste it under Integration › Preview program for Space.</translation>
+    </message>
     <message>
         <source>对选中的文件弹出收藏圆盘</source>
         <translation>Favorites pie for the selected files</translation>

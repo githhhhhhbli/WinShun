@@ -2242,6 +2242,7 @@ Window {
             }
 
             PageTabs { // while searching, the rows that fit are shown from all of them
+                width: Math.min(implicitWidth, parent.width) // narrower than them: more lines
                 visible: !window.searching && labels.length > 0
                 labels: window.pageTabs[window.currentPage] ?? []
                 current: window.currentTab
@@ -7623,19 +7624,25 @@ Window {
 
                 SettingRow { // GitHub #669
                     id: arkePreviewRow
+                    objectName: "arkePreviewRow"
+                    property bool connected: window.editor.arkePreviewConnected
+                    property string problem
+                    onConnectedChanged: problem = ""
                     shown: window.editor.fileManagers.indexOf("arke") >= 0
-                    title: qsTr("在 Arke 里按空格用 Win顺 预览")
-                    keywords: qsTr("Arke;空格;预览;快速预览;preview;space;Quick Look").split(";")
-                    description: window.editor.arkePreviewConnected
-                        ? qsTr("已接上：在 Arke 里按空格预览，再按或按 Esc 关闭")
-                        : qsTr("命令会复制好，粘贴到 Arke 设置 ›“集成”里的“空格键用的预览程序”")
-                    tip: qsTr("在 Arke 里换选中的文件，预览跟着换。想换回 Arke 自己的预览，把那一栏清空")
+                    title: qsTr("Arke 空格预览")
+                    stackControl: width - 52 - arkePreviewButton.implicitWidth < 260
+                    keywords: qsTr("Arke;空格预览;空格;预览;快速预览;预览窗格;固定;preview;space;Quick Look").split(";")
+                    description: problem || (connected
+                        ? qsTr("已连接。在 Arke 按空格预览，点图钉可固定在窗口旁")
+                        : qsTr("在 Arke 设置的“集成”里，粘贴到“空格键用的预览程序”并按回车。此项独立生效"))
+                    tip: qsTr("预览跟随当前 Arke 窗口的选中项。固定后切到其他软件也能看，回到 Arke 按空格或 Esc 关闭。清空预览程序一栏可恢复 Arke 自带预览")
 
                     FlatButton {
+                        id: arkePreviewButton
                         objectName: "arkePreviewButton"
                         dpr: window.dpr
-                        text: window.editor.arkePreviewConnected ? qsTr("重新复制") : qsTr("复制并打开 Arke 设置")
-                        onClicked: window.editor.connectArkePreview()
+                        text: arkePreviewRow.connected ? qsTr("重新复制") : qsTr("复制并打开 Arke 设置")
+                        onClicked: arkePreviewRow.problem = window.editor.connectArkePreview()
                     }
                 }
 
@@ -8541,6 +8548,22 @@ Window {
                 }
 
                 SettingRow {
+                    objectName: "clipboardCopySoundRow"
+                    sub: true
+                    shown: window.editor.clipboard
+                    title: qsTr("复制提示音")
+                    keywords: qsTr("声音;音效;提示音;复制音;响一声;sound;beep").split(";")
+                    description: qsTr("记下一次复制时轻响一声，按了 Ctrl+C 不用再猜有没有复制上")
+                    tip: qsTr("打开时先响一声。密码管理器等不记录的复制不响；音量跟着 Windows 的“系统声音”")
+
+                    ToggleSwitch {
+                        dpr: window.dpr
+                        checked: window.editor.clipboardCopySound
+                        onToggled: (on) => window.editor.clipboardCopySound = on
+                    }
+                }
+
+                SettingRow {
                     sub: true
                     shown: window.editor.clipboard
                     title: qsTr("记录图片")
@@ -8872,12 +8895,38 @@ Window {
                 }
 
                 SettingRow {
+                    title: qsTr("悬停预览")
+                    description: qsTr("鼠标停在一条记录上时弹出预览。关掉后仍可用中键或快捷键打开侧边预览")
+
+                    ToggleSwitch {
+                        objectName: "clipboardHoverPreviewSwitch"
+                        dpr: window.dpr
+                        checked: window.editor.clipboardHoverPreview
+                        onToggled: (on) => window.editor.clipboardHoverPreview = on
+                    }
+                }
+
+                SettingRow {
+                    title: qsTr("显示行内按钮")
+                    description: qsTr("在选中或指向的记录上显示操作按钮。关掉后仍可用右键菜单和快捷键")
+
+                    ToggleSwitch {
+                        objectName: "clipboardRowButtonsSwitch"
+                        dpr: window.dpr
+                        checked: window.editor.clipboardRowButtons
+                        onToggled: (on) => window.editor.clipboardRowButtons = on
+                    }
+                }
+
+                SettingRow {
                     id: clipboardUiSizeRow
                     title: qsTr("剪贴板大小")
                     keywords: qsTr("字体;字号;文字大小;行高;密集;紧凑;宽松;ditto;Ctrl++;Ctrl+-;Ctrl+0;zoom;font size;dense").split(";")
                     description: qsTr("剪贴板文字和行高，可以和搜索框不同；在剪贴板里按 Ctrl++ / Ctrl+- 可快速调整，Ctrl+0 恢复跟随。密集是每条一行的小字")
 
-                    ScopeTabs {
+                    body: PageTabs {
+                        objectName: "clipboardSizeChoices"
+                        width: parent.width
                         readonly property var sizes: ["follow", "dense", "compact", "standard", "roomy"]
                         labels: [qsTr("跟随界面大小"), qsTr("密集"), qsTr("紧凑"), qsTr("标准"), qsTr("宽松")]
                         current: Math.max(0, sizes.indexOf(window.editor.clipboardUiSize))

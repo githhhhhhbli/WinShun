@@ -9,11 +9,13 @@
 #include "FolderMenu.h"
 #include "History.h"
 #include "IndexService.h"
+#include "ContentPane.h"
 #include "Launcher.h"
 #include "Placement.h"
 #include "PointerAfterKeys.h"
 #include "PluginReadme.h"
 #include "PluginSettings.h"
+#include "ResultModel.h"
 #include "Host.h"
 #include "Preview.h"
 #include "SearchEngine.h"
@@ -57,6 +59,7 @@
 #include <QQuickItem>
 #include <QQuickTextDocument>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
 #include <QScopeGuard>
@@ -1311,6 +1314,19 @@ bool checkPointerRowKeys(QQmlEngine* engine, const QDir& output)
 {
     Checks check;
     StandInPointer pointer;
+    // GitHub #716: a short word marked where no other word is.
+    {
+        ResultModel model;
+        model.setThumbnails(false);
+        model.setHighlightColor(Qt::red);
+        SearchResult row;
+        row.name = u"Cheat Engine"_s;
+        row.path = u"D:\\Cheat Engine\\Cheat Engine.exe"_s;
+        model.assign({row}, {u"cheat"_s, u"e"_s});
+        const QString marked = model.data(model.index(0), ResultModel::NameHtmlRole).toString();
+        static const QRegularExpression engine(u"</font> <font[^>]*>(<b>)?E(</b>)?</font>ngine"_s);
+        check(marked.contains(engine), u"highlight: \"cheat e\" marks the E of Engine: "_s + marked);
+    }
     // Files that are there (Ctrl+Enter shows only those), the newest first:
     // the made-up reports would be forgotten as gone.
     QTemporaryDir folder;
@@ -1501,6 +1517,48 @@ bool checkPointerRowKeys(QQmlEngine* engine, const QDir& output)
         window->hide();
     }
 
+    // Menu aim (GitHub #713): on its way to the preview beside the rows the
+    // pointer passes them; the preview stays with the row it came from.
+    {
+        DemoSearch demo(engine, true);
+        check(demo.window != nullptr, u"panel preview: loads: "_s + demo.error);
+        if (!demo.window) return false;
+        FilePreview preview;
+        preview.setBuiltInOnly(true);
+        demo.launcher.setPreview(&preview);
+        demo.launcher.togglePreview(0);
+        settle(demo.window);
+        QRectF area;
+        QMetaObject::invokeMethod(demo.window, "previewArea", Q_RETURN_ARG(QRectF, area));
+        check(demo.launcher.panelPreviewOpen() && !area.isEmpty(), u"panel preview: beside the rows"_s);
+        const auto hover = [&](int row, QPointF at) {
+            QMetaObject::invokeMethod(demo.window, "rowHoverMoved", Q_ARG(QVariant, row), Q_ARG(QVariant, at));
+        };
+        const auto shows = [&](int row) {
+            return demo.launcher.contentPane()->isPreviewingResult(demo.launcher.results()->pathAt(row));
+        };
+        const auto pump = [](int milliseconds) {
+            QElapsedTimer timer;
+            timer.start();
+            while (timer.elapsed() < milliseconds)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        };
+        QPointF at(area.left() - 300, area.top() + 40);
+        hover(0, at);
+        hover(1, at += {30, 6});
+        for (int step = 0; step < 4; ++step) { // 240 ms over two rows, past the 200 ms dwell
+            pump(60);
+            hover(1 + step / 2, at += {40, 8});
+        }
+        check(shows(0), u"panel preview: rows passed on the way to it do not take it"_s);
+        pump(500);
+        check(shows(2), u"panel preview: stopped on one of them, it is taken"_s);
+        hover(1, at += {0, 40});
+        pump(350);
+        check(shows(1), u"panel preview: moving down the list follows as before"_s);
+        demo.window->hide();
+    }
+
     // The dialog bar: Ctrl+O on the row under the pointer.
     {
         DemoSearch demo(engine, false);
@@ -1540,6 +1598,54 @@ bool checkPointerRowKeys(QQmlEngine* engine, const QDir& output)
                 .arg(list->property("currentIndex").toInt()));
         key(field, Qt::Key_Escape);
         window->hide();
+
+        // The tab chosen over 最近 is there the next time (GitHub #708).
+        const QString state = profile.filePath(u"bar-state.ini"_s);
+        bar.setStateFile(state);
+        bar.setRecentGroup(u"files"_s);
+        DialogBar again(&demo.search, &demo.history, &favorites, {});
+        again.setStateFile(state);
+        check(again.recentGroup() == u"files", u"dialog bar: 最近's tab chosen is kept"_s);
+    }
+    // A pill rested on is picked where hover picks (the dialog bar with
+    // 悬停打开列表, GitHub #708); elsewhere only a click does.
+    {
+        QQmlComponent component(engine);
+        component.setData(R"(import QtQuick
+import WinShun
+FavoriteGroupStrip {
+    width: 300; height: 28; current: ""; hoverSelects: true
+    groups: [{ id: "", name: "文件夹", count: 3 }, { id: "files", name: "文件", count: 2 }]
+    property var picked: []
+    onSelected: (groupId) => picked = picked.concat([groupId])
+})", QUrl(u"qrc:/qt/qml/WinShun/probe.qml"_s));
+        std::unique_ptr<QObject> root(component.create());
+        auto* strip = qobject_cast<QQuickItem*>(root.get());
+        check(strip != nullptr, u"pills: load: "_s + component.errorString());
+        if (!strip) return false;
+        QQuickWindow window;
+        window.resize(300, 28);
+        strip->setParentItem(window.contentItem());
+        showOffscreen(&window);
+        settle(&window);
+        QQuickItem* pill = item(window.contentItem(), u"favoriteGroupChip-files"_s);
+        check(pill != nullptr, u"pills: the second one is drawn"_s);
+        if (!pill) return false;
+        const auto restOn = [&](qreal across) {
+            const QPointF at = pill->mapToScene({pill->width() * across, pill->height() / 2});
+            QMouseEvent move(QEvent::MouseMove, at, window.mapToGlobal(at), Qt::NoButton, {}, {});
+            QCoreApplication::sendEvent(&window, &move);
+            QElapsedTimer timer;
+            timer.start();
+            while (timer.elapsed() < 300)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            return strip->property("picked").toStringList();
+        };
+        check(restOn(0.5) == QStringList {u"files"_s}, u"pills: rested on with hover picking, picked once"_s);
+        strip->setProperty("hoverSelects", false);
+        check(restOn(0.6).size() == 1, u"pills: without it, resting picks nothing"_s);
+        window.hide();
+        strip->setParentItem(nullptr); // the window goes first
     }
     return writeChecks(check, output, u"pointer-row-keys.json"_s);
 }

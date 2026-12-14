@@ -2103,6 +2103,19 @@ private slots:
         QVERIFY(!pathtext::arkeAccepted({}));
     }
 
+    void arkePreviewCommand()
+    {
+        const QString exe = u"C:\\Program Files\\Win顺\\WinShunSearch.exe"_s;
+        const QString quoted = u'"' + exe + u'"';
+        QVERIFY(pathtext::arkePreviewMatches(quoted + u" --preview {file}"_s, exe));
+        QVERIFY(pathtext::arkePreviewMatches(exe.toLower() + u" --preview"_s, exe)); // Arke adds {file}
+        QVERIFY(pathtext::arkePreviewMatches(u"  "_s + quoted + u"  --preview   "_s, exe));
+        QVERIFY(!pathtext::arkePreviewMatches(quoted + u" --preview-other {file}"_s, exe));
+        QVERIFY(!pathtext::arkePreviewMatches(u"other.exe "_s + quoted + u" --preview {file}"_s, exe));
+        QVERIFY(!pathtext::arkePreviewMatches(quoted + u" --preview old.txt {file}"_s, exe));
+        QVERIFY(!pathtext::arkePreviewMatches(quoted + u" --preview {file}"_s, u"D:\\WinShunSearch.exe"_s));
+    }
+
     // What Space in Arke previews next (GitHub #669): the selection of the
     // active pane of the window asked about, as its "state" answer has it.
     void arkeSelected()
@@ -2923,6 +2936,17 @@ private slots:
         QCOMPARE(path.highlights, (QStringList {u"emoji"_s}));
         QVERIFY(NameMatcher(path).matchPath(uR"(C:\Users\me\Tencent Files\nt_qq\emoji)"_s, true) >= 0);
         QCOMPARE(ws::parseQuery(uR"(D:\Projects\ ext:pdf)"_s).extensions, std::vector<std::string> {"pdf"}); // no path: as before
+
+        // Words after "\ " are words (no name starts with a space), as 内容 reads them.
+        const ParsedQuery inFolder = ws::parseQuery(u"D:\\My Files\\ 张三 总结"_s);
+        QCOMPARE(inFolder.terms.size(), std::size_t {3});
+        QVERIFY(NameMatcher(inFolder).matchPath(u"D:\\My Files\\a\\2025年张三总结.pdf"_s, false) >= 0);
+        QVERIFY(NameMatcher(inFolder).matchPath(u"D:\\Other\\2025年张三总结.pdf"_s, false) < 0);
+        QVERIFY(NameMatcher(ws::parseQuery(u"D:\\ 张三 总结"_s)).matchPath(u"D:\\a\\2025年张三总结.pdf"_s, false) >= 0);
+        QVERIFY(NameMatcher(ws::parseQuery(u"D:\\ 张三 总结"_s)).matchPath(u"C:\\a\\2025年张三总结.pdf"_s, false) < 0);
+        QVERIFY(NameMatcher(ws::parseQuery(u"D:\\ 张三 !草稿"_s)).matchPath(u"D:\\张三草稿.txt"_s, false) < 0);
+        QVERIFY(NameMatcher(ws::parseQuery(u"D:\\ 张三 !草稿"_s)).matchPath(u"D:\\张三总结.txt"_s, false) >= 0);
+        QCOMPARE(ws::parseQuery(u"D:\\ 张三"_s).terms.size(), std::size_t {1}); // one word: as before
     }
 
     // size: and dm: narrow by size and time (EntryFilter); what cannot be
