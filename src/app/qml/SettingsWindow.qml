@@ -1611,7 +1611,11 @@ Window {
     // FileDropTarget): on 收藏夹 added, on 插件 installed, on 搜索范围 › 文件夹
     // indexed (GitHub #52; the first problem stays shown).
     FileDropTarget {
+        id: fileDrop
         window: window
+        // A browser's link: taken on 收藏夹 (FavoritesSettings.addLink).
+        acceptsLinks: window.currentPage === window.favoritesPage && !window.searching
+        onLinkDropped: (url, title) => window.part(window.favoritesPage, "favoritesSection").favorites.addLink(url, title)
         onDropped: (urls) => {
             if (window.searching)
                 return
@@ -2062,6 +2066,14 @@ Window {
             pixelAligned: true
             clip: interactive
 
+            // The wheel sets contentY itself: a Flickable scrolled by its own
+            // takes a press while it moves, and a category clicked right after
+            // the wheel was not chosen.
+            ListWheelScroll {
+                view: navFlick
+                animate: SystemTheme.animations
+            }
+
             Item {
                 id: navContent
                 width: navFlick.width
@@ -2070,12 +2082,12 @@ Window {
                 Column {
                     id: navList
 
-                    readonly property int itemHeight: [36, 40, 44][Theme.step]
+                    readonly property int itemHeight: [36, 38, 44][Theme.step]
 
                     x: 12
                     y: 8
                     width: parent.width - 24
-                    spacing: 4
+                    spacing: 2
 
                     Repeater {
                         id: navItems
@@ -2089,7 +2101,8 @@ Window {
                             readonly property alias item: slotItem
 
                             width: navList.width
-                            // All twelve fit the window's first height (720) unscrolled, gaps included.
+                            // All of them fit the window's first height (720) unscrolled, gaps included
+                            // (the standard size; --lazy-pages checks it).
                             height: slotItem.height + (modelData.group === true ? 6 : 0)
 
                             NavItem {
@@ -2520,11 +2533,30 @@ Window {
                     tip: qsTr("检查 Win顺 更新访问 lcstp.com，只发送 Windows 版本和安装方式；检查插件更新从 GitHub 或镜像下载插件库列表。")
                     keywords: qsTr("自动更新;升级;新版本;提醒;update").split(";")
                     description: qsTr("启动后和每隔 10 分钟检查 Win顺 新版本，在托盘和搜索框底部提示")
+                    unlocks: [updateNotifyRow]
 
                     ToggleSwitch {
                         dpr: window.dpr
                         checked: window.editor.autoUpdate
                         onToggled: (on) => window.editor.autoUpdate = on
+                    }
+                }
+
+                SettingRow { // GitHub #722
+                    id: updateNotifyRow
+                    sub: true
+                    shown: window.editor.autoUpdate
+                    title: qsTr("有新版本时弹出通知")
+                    keywords: qsTr("通知;弹窗;提醒;频繁;打扰;更新;新版本;notification;update").split(";")
+                    description: qsTr("打开后最多 3 天弹一次；关着时只在托盘图标和搜索框底部提示")
+                    tip: qsTr("重要更新不受这个开关限制，照样弹出通知")
+
+                    ToggleSwitch {
+                        dpr: window.dpr
+                        objectName: "updateNotifyToggle"
+                        checked: window.editor.updateNotify
+                        Accessible.name: qsTr("有新版本时弹出通知")
+                        onToggled: (on) => window.editor.updateNotify = on
                     }
                 }
 
@@ -2616,7 +2648,8 @@ Window {
                     title: qsTr("自动备份设置")
                     tip: qsTr("选同步盘里的文件夹（OneDrive、坚果云，或用 alist、RaiDrive 挂载的 WebDAV 盘），备份就跟着同步到云上。")
                     keywords: qsTr("备份;同步;云;WebDAV;坚果云;OneDrive;网盘;导出;backup;sync").split(";")
-                    description: !on ? qsTr("设置有变化时自动备份到你选的文件夹，保留最近 10 份")
+                    unlocks: [backupKeepRow]
+                    description: !on ? qsTr("设置有变化时自动备份到你选的文件夹")
                                : (window.backup.busy ? qsTr("正在备份…")
                                   : window.backup.problem.length > 0 ? qsTr("没有备份成功：%1").arg(window.backup.problem)
                                   : !isNaN(window.backup.last.getTime()) ? qsTr("上次备份：%1").arg(window.sinceText(window.backup.last))
@@ -2645,6 +2678,23 @@ Window {
                             else
                                 window.editor.stopBackups()
                         }
+                    }
+                }
+
+                SettingRow {
+                    id: backupKeepRow
+                    objectName: "backupKeepRow"
+                    sub: true
+                    shown: backupRow.on
+                    title: qsTr("保留几份")
+                    description: qsTr("每台电脑各留最新的几份，多出来的在下次备份时删掉。一小时内改了好几次，只留这一小时的第一份和最后一份")
+                    keywords: qsTr("备份;份数;数量;保留;backup;keep;copies").split(";")
+
+                    ScopeTabs {
+                        readonly property var counts: [3, 5, 10]
+                        labels: counts.map(count => qsTr("%1 份").arg(count))
+                        current: counts.indexOf(window.editor.backupKeep)
+                        onActivated: (index) => window.editor.backupKeep = counts[index]
                     }
                 }
 
@@ -3325,9 +3375,9 @@ Window {
                     sub: true
                     shown: window.editor.doubleCtrl
                     title: qsTr("用哪个 %1").arg(window.tapKey)
-                    keywords: qsTr("左 Ctrl;右 Ctrl;左 Alt;右 Alt;左 Shift;右 Shift;左边;右边;冲突;PowerToys;查找鼠标;left ctrl;right ctrl;left alt;right alt;left shift;right shift").split(";")
+                    keywords: qsTr("左 Ctrl;右 Ctrl;左 Alt;右 Alt;左 Shift;右 Shift;左边;右边;冲突;PowerToys;查找鼠标;left ctrl;right ctrl;left alt;right alt;left shift;right shift").split(";").concat("Pulse")
                     description: qsTr("同一个 %1 连按两下才算。和别的软件撞了时，可以只用一边").arg(window.tapKey)
-                    bodyShown: window.editor.doubleCtrlClash.length > 0
+                    bodyShown: window.editor.doubleCtrlClash.length > 0 || window.editor.pulseCtrlClash
 
                     ScopeTabs {
                         labels: [qsTr("左右都行"), qsTr("左 %1").arg(window.tapKey), qsTr("右 %1").arg(window.tapKey)]
@@ -3335,31 +3385,46 @@ Window {
                         onActivated: (index) => window.editor.doubleCtrlKey = ["both", "left", "right"][index]
                     }
 
-                    // PowerToys' Find My Mouse comes on the same double tap: say so, one click away from the other side.
-                    body: Row {
-                        readonly property string other: window.editor.doubleCtrlClash === "left" ? "right" : "left"
-                        visible: window.editor.doubleCtrlClash.length > 0
-                        width: parent.width
-                        spacing: 8
+                    body: [
+                        // PowerToys' Find My Mouse comes on the same double tap: say so, one click away from the other side.
+                        Grid {
+                            readonly property string other: window.editor.doubleCtrlClash === "left" ? "right" : "left"
+                            // Beside a long button (Russian, the window narrow) the words had a sliver: under them then.
+                            readonly property real beside: width - clashButton.width - columnSpacing
+                            visible: window.editor.doubleCtrlClash.length > 0
+                            width: parent.width
+                            columns: beside >= 220 ? 2 : 1
+                            columnSpacing: 8
+                            rowSpacing: 6
+                            verticalItemAlignment: Grid.AlignVCenter
 
+                            Text {
+                                width: Math.min(implicitWidth, parent.columns === 2 ? parent.beside : parent.width)
+                                text: window.editor.doubleCtrlClash === "left"
+                                      ? qsTr("PowerToys 的“查找鼠标”也是双击左 Ctrl，两边会一起出来。")
+                                      : qsTr("PowerToys 的“查找鼠标”也是双击右 Ctrl，两边会一起出来。")
+                                color: Theme.subtext
+                                font.pixelSize: Theme.fontCaption
+                                wrapMode: Text.Wrap
+                            }
+                            FlatButton {
+                                dpr: window.dpr
+                                id: clashButton
+                                text: parent.other === "right" ? qsTr("Win顺 改用右 Ctrl") : qsTr("Win顺 改用左 Ctrl")
+                                onClicked: window.editor.doubleCtrlKey = parent.other
+                            }
+                        },
+                        // Pulse's quick search comes on either Ctrl: no side of ours keeps clear of it.
                         Text {
-                            width: Math.min(implicitWidth, parent.width - clashButton.width - parent.spacing)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: window.editor.doubleCtrlClash === "left"
-                                  ? qsTr("PowerToys 的“查找鼠标”也是双击左 Ctrl，两边会一起出来。")
-                                  : qsTr("PowerToys 的“查找鼠标”也是双击右 Ctrl，两边会一起出来。")
+                            objectName: "pulseCtrlClash"
+                            visible: window.editor.pulseCtrlClash
+                            width: parent.width
+                            text: qsTr("Pulse 的全局搜索也是双击 Ctrl，两边会一起出来。可在 Pulse 设置里关掉“连按两次 Ctrl 呼出”，或给 Win顺 换个键。")
                             color: Theme.subtext
                             font.pixelSize: Theme.fontCaption
                             wrapMode: Text.Wrap
                         }
-                        FlatButton {
-                            dpr: window.dpr
-                            id: clashButton
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: parent.other === "right" ? qsTr("Win顺 改用右 Ctrl") : qsTr("Win顺 改用左 Ctrl")
-                            onClicked: window.editor.doubleCtrlKey = parent.other
-                        }
-                    }
+                    ]
                 }
 
                 SettingRow {
@@ -8153,7 +8218,7 @@ Window {
                                 { title: qsTr("文件"), setting: "folderMenuFavoriteFiles" },
                                 { title: qsTr("应用"), setting: "folderMenuFavoriteApps" },
                                 { title: qsTr("系统位置"), setting: "folderMenuFavoritePlaces" },
-                                { title: qsTr("命令和插件功能"), setting: "folderMenuFavoriteCommands" }
+                                { title: qsTr("命令、网址和插件功能"), setting: "folderMenuFavoriteCommands" }
                             ]
                             delegate: ScopeTabs {
                                 required property var modelData
@@ -8568,6 +8633,7 @@ Window {
                 width: parent.width
                 favorites: window.editor.favorites
                 editor: window.editor
+                linksDroppable: fileDrop.linksSupported
                 onRevealChoices: (choices) => {
                     window.layoutNow()
                     window.revealRow(choices)

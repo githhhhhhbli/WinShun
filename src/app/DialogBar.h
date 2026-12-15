@@ -147,6 +147,15 @@ class DialogBar : public QObject {
     Q_PROPERTY(QVariantList recentGroups READ recentGroups NOTIFY recentGroupsChanged FINAL)
     Q_PROPERTY(QString recentGroup READ recentGroup WRITE setRecentGroup NOTIFY recentGroupChanged FINAL)
     Q_PROPERTY(int groupStripHeight READ groupStripHeight NOTIFY layoutChanged FINAL)
+    // The rows are guesses (SearchResult::approximate: nothing is named as
+    // typed, the names sound like it or the letters are there, apart): what the
+    // line over the list says, in two parts as the launcher's note is (the
+    // answer, 没找到, gets a colour under it; the rest is plain); empty
+    // otherwise. noteHeight: that line's room (kNoteHeight while the list
+    // shows, else 0), as the group strip's.
+    Q_PROPERTY(QString approximateLead READ approximateLead NOTIFY resultsReplaced FINAL)
+    Q_PROPERTY(QString approximateNote READ approximateNote NOTIFY resultsReplaced FINAL)
+    Q_PROPERTY(int noteHeight READ noteHeight NOTIFY layoutChanged FINAL)
     // Settings::dialogBarHover: the pointer resting on the bar opens its list.
     Q_PROPERTY(bool hover READ hover NOTIFY resultOptionsChanged FINAL)
     // The list is up for the pointer alone, the keyboard still the dialog's (peek()).
@@ -155,6 +164,7 @@ class DialogBar : public QObject {
 public:
     static constexpr int kListChrome = 9; // the divider and the list's margins (logical pixels)
     static constexpr int kGroupStripHeight = 30; // the pills strip: favorite groups, or 最近's folders and files
+    static constexpr int kNoteHeight = 30; // the line that says the rows are guesses (approximateNote); never with the strip: that is for nothing typed
     static constexpr int kMaxRows = 5;
     // The heights of the box, a row and the line under the box that asks
     // (asking), in logical pixels: as 界面大小 says. One bar, one size.
@@ -292,6 +302,9 @@ public:
     QString recentGroup() const { return m_recentGroup; }
     void setRecentGroup(const QString& groupId);
     int groupStripHeight() const { return m_groupStripHeight; }
+    int noteHeight() const { return m_noteHeight; }
+    QString approximateLead() const;
+    QString approximateNote() const;
     // Ctrl+Tab / Ctrl+Shift+Tab: the next (or previous) pill of the strip.
     Q_INVOKABLE void stepGroup(int delta);
     Q_INVOKABLE void toggleQuickView(QuickView view);
@@ -347,7 +360,7 @@ public:
     bool listAbove() const { return m_listAbove; }
     int barHeight() const { return s_metrics.barHeight; }
     int askHeight() const { return s_metrics.askHeight; }
-    bool asking() const { return m_asking; }
+    bool asking() const { return m_asking && m_askFits; } // shown: where the bar has room for it (place())
     int rowHeight() const { return s_metrics.barRow; }
     QString statusFlash() const { return m_statusFlash; }
     void flash(const QString& message);
@@ -414,8 +427,10 @@ private:
     void showWindow();
     void hideWindow();
     void follow(); // shown under the dialog, or hidden while it is not to be seen
+    void lookForStrip(); // placed again once another program's strip is by the dialog (m_taken)
     void makeRoom(); // by the dialog, as it first shows: for the bar and the list
     void place();
+    int askRoom() const; // under the bar, for the question it may ask (logical pixels)
     void updateAsking();
     void relist(); // for the query: suggestions, a folder's contents or the search's results
     void search();
@@ -434,7 +449,7 @@ private:
     bool showGroupStrip() const noexcept;
     // The rows to show and the tag of each; `refresh`: keep the selection if nothing changed.
     void setRows(SearchResults rows, QStringList tags, const QStringList& highlights, bool refresh = false,
-        const QStringList& fuzzyHighlights = {});
+        const QStringList& fuzzyHighlights = {}, Approximation approximation = Approximation::None);
     void lookAround(); // the file managers' folders, the recent ones and the rest, in the background
     void onResults(quint64 id, const SearchResults& results);
     bool ofFileType(const SearchResult& r) const; // one the Open dialog shows
@@ -487,6 +502,7 @@ private:
     QString m_scopeFolder; // ... while m_folderOnly
     void refreshScope();
     Place m_side = Place::Below; // where the bar is: not Auto
+    dialogbar::Taken m_taken; // another program's strip by m_dialog (Pulse's)
     HWND m_originDialog = nullptr;
     QString m_origin; // see originName
 
@@ -506,6 +522,7 @@ private:
     QString m_letterJumpKeys = QStringLiteral("ASDFGHJKLQWERTYUIOPZXCVBNM");
     bool m_askAutoJump = false;
     bool m_asking = false;
+    bool m_askFits = true; // the line that asks has room by the dialog as it is now
     QString m_browsed; // see browsedFolder
     std::atomic<int> m_listings {0}; // the newest browse() wins
     bool m_nothingFound = false;
@@ -541,6 +558,8 @@ private:
     dialogbar::QuickView m_quickView = dialogbar::QuickView::All;
     int m_rows = 0;
     int m_groupStripHeight = 0;
+    Approximation m_approximation = Approximation::None; // of the rows shown (setRows)
+    int m_noteHeight = 0;
     bool m_listAbove = false;
     bool m_listHeld = false; // just made active: no list until a click is through
     bool m_clickSeen = false;

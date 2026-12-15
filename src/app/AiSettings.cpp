@@ -190,7 +190,7 @@ std::vector<Entry> buildCatalog()
                     "Tapping Ctrl twice quickly (or Alt or Shift, Launcher/DoubleTapKey) opens the search window. Turn off if it fires by accident or clashes with another program."},
         &Settings::doubleCtrl));
     add(choice({"Launcher/DoubleTapKey", QT_TRANSLATE_NOOP("AiSettings", "双击哪个键"), "shortcuts", 0,
-                   "Which key is tapped twice to open the search window. Alt when another program already takes double Ctrl (Listary, PowerToys' Find My Mouse); its first tap may light up the menu bar of the program in front for a moment. Shift when the user wants it: a Chinese input method that switches between Chinese and English on a lone Shift switches twice (back where it was); typing a capital letter never counts."},
+                   "Which key is tapped twice to open the search window. Alt when another program already takes double Ctrl (Listary, PowerToys' Find My Mouse, the Pulse file manager's quick search); its first tap may light up the menu bar of the program in front for a moment. Shift when the user wants it: a Chinese input method that switches between Chinese and English on a lone Shift switches twice (back where it was); typing a capital letter never counts."},
         &Settings::doubleTapKey,
         {{u"ctrl"_s, u"the Ctrl key"_s, "Ctrl"}, {u"alt"_s, u"the Alt key"_s, "Alt"}, {u"shift"_s, u"the Shift key"_s, "Shift"}}));
     add(choice({"Launcher/DoubleCtrlKey", QT_TRANSLATE_NOOP("AiSettings", "用哪一边"), "shortcuts", 0,
@@ -408,7 +408,7 @@ std::vector<Entry> buildCatalog()
                     "Include favorite Windows and Win顺 settings places in the folder menu's Favorites group. At least one of the five favorite kinds stays on."},
         &Settings::folderMenuFavoritePlaces));
     add(boolean({"Launcher/FolderMenuFavoriteCommands", QT_TRANSLATE_NOOP("AiSettings", "文件夹菜单的收藏夹显示自定义命令"), "files_and_dialogs", 2,
-                    "Include favorite custom commands in the folder menu's Favorites group. At least one of the five favorite kinds stays on."},
+                    "Include favorite custom commands, web addresses and plugin features in the folder menu's Favorites group. At least one of the five favorite kinds stays on."},
         &Settings::folderMenuFavoriteCommands));
     add(boolean({"Launcher/FolderMenuAppsExpanded", QT_TRANSLATE_NOOP("AiSettings", "文件夹菜单里展开收藏的应用"), "files_and_dialogs", 2,
                     "Whether the collapsible Apps section inside the folder menu's Favorites is expanded. Can also be toggled directly inside the folder menu."},
@@ -446,8 +446,8 @@ std::vector<Entry> buildCatalog()
     add(boolean({"Launcher/FolderMenuFiles", QT_TRANSLATE_NOOP("AiSettings", "文件夹菜单的子列也列出文件"), "files_and_dialogs", 2,
                     "A folder's column in the folder menu lists the files in it after its folders; a click or Enter opens one. Not in Open or Save dialogs. Off by default."},
         &Settings::folderMenuFiles));
-    add(boolean({"Favorites/DropPie", QT_TRANSLATE_NOOP("AiSettings", "拖文件时按 ` 键，弹出收藏圆盘"), "favorites", -1,
-                    "While dragging files or folders (File Explorer, the desktop, file managers), pressing the key left of 1 (` and ~ on most keyboards, · in a Chinese input method; it is the key's place that counts, not what is printed on it) with them held (no need to move) brings up the favorite folders round the pointer, eight to a page (Tab turns to the next page, Shift+Tab to the one before). Moving toward one and letting go drops the files there: moved within a drive, copied to another, Ctrl copies and Shift moves. Does nothing while Win顺 runs as administrator."},
+    add(boolean({"Favorites/DropPie", QT_TRANSLATE_NOOP("AiSettings", "拖文件时按 ` 键或点中键，弹出收藏圆盘"), "favorites", -1,
+                    "While dragging files or folders (File Explorer, the desktop, file managers), pressing the key left of 1 (` and ~ on most keyboards, · in a Chinese input method; it is the key's place that counts, not what is printed on it) or clicking the middle button, with them held (no need to move), brings up the favorite folders round the pointer, eight to a page (Tab turns to the next page, Shift+Tab to the one before). Moving toward one and letting go drops the files there: moved within a drive, copied to another, Ctrl copies and Shift moves. Does nothing while Win顺 runs as administrator."},
         &Settings::dropPie));
     add(hotkey({"Favorites/DropPieHotkey", QT_TRANSLATE_NOOP("AiSettings", "对选中的文件弹出收藏圆盘"), "favorites", -1,
                    "A shortcut that brings up the favorite folders round the pointer for the files selected in File Explorer, on the desktop, in Directory Opus or Arke: a click moves or copies them there. Mouse gesture tools can send it. Empty: none. Needs Favorites/DropPie."},
@@ -1248,8 +1248,11 @@ std::vector<Entry> buildCatalog()
 
     // ---- 常规 ----
     add(boolean({"Update/Automatic", QT_TRANSLATE_NOOP("AiSettings", "自动检查更新"), "general", -1,
-                    "Checks for new versions of Win顺 at start and every 10 minutes, and says so in the tray. Installing stays the user's click."},
+                    "Checks for new versions of Win顺 at start and every 10 minutes, and marks it on the tray icon and in the search box. Installing stays the user's click."},
         &Settings::autoUpdate));
+    add(boolean({"Update/Notify", QT_TRANSLATE_NOOP("AiSettings", "有新版本时弹出通知"), "general", -1,
+                    "A notification too when a new version of Win顺 is out, at most once in three days. An important update is notified even when this is off."},
+        &Settings::updateNotify));
     add(boolean({"Update/Plugins", QT_TRANSLATE_NOOP("AiSettings", "自动更新插件"), "general", -1,
                     "Plugin updates that ask for no new permissions are installed by themselves (a running plugin's when the user is away and it is idle), and come along when Win顺 updates."},
         &Settings::pluginAutoUpdate));
@@ -1293,7 +1296,8 @@ std::vector<Entry> buildCatalog()
     }
 
     // ---- never seen: paths and shares (what leaves the PC), AI's own switches, plugins, bookkeeping ----
-    for (const char* key : {"Backup/Folder", "Index/Folder", "Capture/PrintScreenBefore", "Launcher/DialogAutoJumpAsked", "Index/FolderHintDismissed",
+    for (const char* key : {"Backup/Folder", "Backup/Keep", // fewer copies deletes the older ones
+             "Index/Folder", "Capture/PrintScreenBefore", "Launcher/DialogAutoJumpAsked", "Index/FolderHintDismissed",
              "Launcher/AdminTapHinted", "Launcher/AdminDialogHinted", "Launcher/TessoaPickerHinted", "Launcher/RustyfilesStateHinted", "Launcher/ServiceUpdateHinted",
              "Launcher/NoGraphicsDriverHinted",
              "Favorites/DropPieKeyTakenTold",
