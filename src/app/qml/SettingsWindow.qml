@@ -5699,9 +5699,9 @@ Window {
                     sub: true
                     shown: window.editor.contentSearch
                     title: qsTr("搜索文档")
-                    keywords: qsTr("Word;Excel;PowerPoint;PPT;PDF;WPS;docx;xlsx").split(";")
+                    keywords: qsTr("Word;Excel;PowerPoint;PPT;PDF;WPS;epub;电子书;docx;xlsx").split(";")
                     unlocks: sizeRows.count > 3 ? [sizeRows.itemAt(3)] : []
-                    description: qsTr("Word、Excel、PowerPoint、PDF 和 WPS 文件，图片里的文字除外")
+                    description: qsTr("Word、Excel、PowerPoint、PDF、WPS 和 epub，图片里的文字除外")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -5845,7 +5845,7 @@ Window {
                         { title: qsTr("源代码的大小上限") },
                         { title: qsTr("数据和网页的大小上限") },
                         { title: qsTr("文档的大小上限"),
-                          files: qsTr("Word、Excel、PowerPoint、PDF 和 WPS 文件") }
+                          files: qsTr("Word、Excel、PowerPoint、PDF、WPS 和 epub 文件") }
                     ]
 
                     delegate: SettingRow {
@@ -6086,7 +6086,7 @@ Window {
                     title: qsTr("正则模式（Ctrl+R）")
                     keywords: qsTr("正则;正则表达式;regex;Everything;Ctrl+R;匹配").split(";")
                     description: qsTr("每个词都按正则表达式匹配：“全部”和“文件”里匹配名字，“内容”里匹配文件里的文字")
-                    tip: qsTr("如 ^IMG_\\d{4}；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:")
+                    tip: qsTr("如 %1；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:").arg("^IMG_\\d{4}")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -9134,10 +9134,16 @@ Window {
                     sub: true
                     shown: window.editor.clipboardOpenAt !== "last"
                     title: qsTr("开在光标上方时翻转")
-                    keywords: qsTr("布局;上方;下方;翻转;颠倒;倒序;顺序").split(";")
-                    description: window.editor.clipboardSearchBoxSide === "far"
-                                 ? qsTr("最新的条目挨着光标，越往上越早")
-                                 : qsTr("搜索框和最新的条目都挨着光标，越往上越早")
+                    keywords: qsTr("布局;上方;下方;翻转;颠倒;倒序;顺序;搜索栏;搜索框;顶部;底部;固定").split(";")
+                    // Off: laid out as under the caret, so the search box stays
+                    // at the top (or under the entries with 搜索框位置 "far").
+                    description: window.editor.clipboardFlipAbove
+                                 ? (window.editor.clipboardSearchBoxSide === "far"
+                                    ? qsTr("开在光标上方时上下翻过来：最新的条目挨着光标，越往上越早。关掉后，始终从上往下排")
+                                    : qsTr("开在光标上方时上下翻过来：搜索框和最新的条目挨着光标，越往上越早。关掉后，搜索框始终在窗口顶部"))
+                                 : (window.editor.clipboardSearchBoxSide === "far"
+                                    ? qsTr("始终从上往下排，搜索框在条目下面")
+                                    : qsTr("搜索框始终在窗口顶部，最新的条目在最上面"))
 
                     ToggleSwitch {
                         dpr: window.dpr

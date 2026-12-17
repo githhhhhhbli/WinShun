@@ -4,6 +4,7 @@
 qt_add_library(wscore STATIC
     AppCatalog.cpp AppCatalog.h
     AppLogo.cpp AppLogo.h
+    ArchiveTree.cpp ArchiveTree.h
     AutostartRun.h
     ChangeWatcher.cpp ChangeWatcher.h
     CommandLaunch.cpp CommandLaunch.h
@@ -85,6 +86,7 @@ qt_add_library(wscore STATIC
     TapTeller.h
     SystemCatalog.cpp SystemCatalog.h
     TextUtil.cpp TextUtil.h
+    TrayPrograms.cpp TrayPrograms.h
     Unc.cpp Unc.h
     UsageReport.cpp UsageReport.h
     UserApps.h

@@ -62,7 +62,7 @@
 | | 功能 | 一句话说明 |
 |:-:|---|---|
 | 🔍 | [搜文件](docs/使用说明.md#搜文件) | 按名字、拼音、首字母找；本机磁盘、U 盘、NAS 和共享文件夹、WSL 都能搜 |
-| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | Word、Excel、PPT、PDF、WPS 和文本、代码，结果显示命中的那一行；可以用正则表达式，也能直接写 `*.docx`、`ext:py` 指定只读哪类文件 |
+| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | Word、Excel、PPT、PDF、WPS、epub 电子书和文本、代码，结果显示命中的那一行；可以用正则表达式，也能直接写 `*.docx`、`ext:py` 指定只读哪类文件 |
 | 🗂️ | [搜索面板](docs/使用说明.md#搜索面板筛选和排序) | `Ctrl+E` 展开：按类型、时间、大小、位置、名称筛选，常用条件可存成一点就用的快捷筛选，按列排序，大图浏览 |
 | 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器和桌面选中文件按**空格**，不打开就能看图片、文档、PDF、视频，还能固定在旁边当预览窗格；搜索框里按 `Alt+P` |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；解压就用的便携软件也能加进来，应用可以起别名；可以加一个把应用排成图标网格的“应用”标签，还能切换已打开的窗口 |
@@ -138,6 +138,7 @@
 | `ndbg`、`niandubaogao` | 拼音首字母、全拼 |
 | `"年度 报告"` | 引号里的当成一个整体 |
 | `!草稿` | 不要名字里有“草稿”的 |
+| `.pdf`、`.tar.gz` | 按“最匹配”排序时，优先列出以该后缀结尾的文件 |
 | `*.pdf`、`ext:pdf,docx` | 按扩展名找 |
 | `报告 \| 总结` | 有“报告”或有“总结” |
 | `项目\readme` | 在名字含“项目”的文件夹里找 readme |
@@ -155,7 +156,7 @@
 |---|---|
 | **安装版** `WinShun-版本号-x64-setup.exe` | 大多数人。选“为所有用户安装”（管理员账户默认就是它，一个人用的电脑也一样）：带索引服务，最快；“只为我安装”给没有管理员权限的账户，只索引你选的文件夹 |
 | **便携版** `WinShun-版本号-x64-portable.zip` | 不想安装。解压后运行 `WinShun.exe`，设置和索引都在旁边的 `data` 文件夹，可以整个带走；不要了就在设置 › 常规里点“清理并退出”，再删文件夹 |
-| **离线安装版** `WinShun-版本号-x64-offline-setup.exe` | 没网的电脑。自带增强文字识别组件 |
+| **离线安装版** `WinShun-版本号-x64-offline-setup.exe` | 没网的电脑（内网）。自带增强文字识别组件，和除“本地模型”外的官方插件：插件库连不上时，设置 › 插件 › 插件库就列出安装包自带的这一份 |
 | **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`，再 `scoop install winshun` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
@@ -205,6 +206,14 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.97.0**
+
+- 🗜️ **空格预览压缩包，直接看到里面有什么**（#739）；🧩 应用的“运行”里也列出收在**托盘里的程序**（#738）。
+- 📚 **内容搜索能读 epub 电子书**；📖 手势划词翻译的气泡里带上**词典**（#731）。
+- 📦 **离线安装包带上官方插件**，内网电脑也能装手势、翻译等；手势设置里删掉一条后再删，不会删错行；V 形手势画宽了也认得。
+
+详见 [0.97.0 发布说明](docs/release-notes/v0.97.0.md)。
+
 **0.96.0**
 
 - 🌐 **收藏夹可以直接收藏网址**；搜出来的东西不想再看到，**右键排除它所在的文件夹**。
@@ -227,15 +236,7 @@ winget install LingCore.WinShun
 - 📋 **PPT 里复制的表格单元格能记进剪贴板**，粘回去仍是表格（#711）。
 - 🖱️ **鼠标移向预览时不再换掉内容**（#713）；对话框旁的列表记住“文件夹 / 文件”页签（#708）。
 
-详见 [0.94.1 发布说明](docs/release-notes/v0.94.1.md)。
-
-**0.94.0**
-
-- 🔔 **复制提示音**（默认关）：按了 `Ctrl+C`，剪贴板历史记下时轻响一声。
-- ✂️ **划词工具条可以单独用**，不必开鼠标手势（#707，需手势插件 2.10.0）；按类型统计能算上 Win顺 数据目录（#705）。
-- 📌 **Arke 里的空格预览能固定住**；以管理员身份运行时，网络盘上的文件也能预览（#702）。
-
-详见 [0.94.0 发布说明](docs/release-notes/v0.94.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.94.1 发布说明](docs/release-notes/v0.94.1.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -318,7 +319,7 @@ Listary、PowerToys 的“查找鼠标”默认也用双击 Ctrl，关掉其中�
 ./scripts/release.ps1                              # 打包安装程序和 SHA256SUMS.txt（需要 Inno Setup 6.5+）；加 -Publish 发布到 GitHub
 ```
 
-也可以用 Qt Creator 或 VS Code（CMake Tools）打开，预设见 `CMakePresets.json`。源码结构和设计见 [docs/architecture.md](docs/architecture.md)，踩过的坑见 [docs/pitfalls.md](docs/pitfalls.md)。
+也可以用 Qt Creator 或 VS Code（CMake Tools）打开，预设见 `CMakePresets.json`。项目约定和各部分的入口见 [AGENTS.md](AGENTS.md)，踩过的坑见 [docs/pitfalls.md](docs/pitfalls.md)。
 
 用 AI 助手改代码：在克隆下来的仓库里运行 `npx skills add LingCore/WinShun --skill winshun-dev`，它会先读到怎么编译、只跑哪些测试、界面规范和常见的坑（就是 [skills/winshun-dev](skills/winshun-dev/SKILL.md) 这份说明）。
 
@@ -351,7 +352,7 @@ No installer, or Scoop and WinGet? See [Download and install](#download-and-inst
 | | Feature | In one line |
 |:-:|---|---|
 | 🔍 | [File search](docs/features.en.md#file-search) | By name, pinyin or initials; local drives, USB drives, NAS and network shares, WSL |
-| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Word, Excel, PowerPoint, PDF, WPS, text and code, showing the matching line; regular expressions too, and `*.docx` or `ext:py` typed among the words picks which files to read |
+| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Word, Excel, PowerPoint, PDF, WPS, EPUB e-books, text and code, showing the matching line; regular expressions too, and `*.docx` or `ext:py` typed among the words picks which files to read |
 | 🗂️ | [Search panel](docs/features.en.md#file-search) | `Ctrl+E` expands it: filter by kind, date, size, folder and name, save your own quick filters, sort by column, large icons |
 | 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer or on the desktop and press **Space** to see pictures, documents, PDFs and videos without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box |
 | 🚀 | [Apps and settings](docs/features.en.md#apps-and-settings) | Start menu apps and about 1,200 Windows settings pages; portable programs you only unzipped too, and apps under names of your own; an optional Apps tab shows the apps as a grid of icons and switches to open windows |
@@ -427,6 +428,7 @@ All keys: [docs/features.en.md](docs/features.en.md#keys).
 | `ndbg`, `niandubaogao` | Pinyin initials or full pinyin |
 | `"annual report"` | The exact phrase |
 | `!draft` | Leaves out names with “draft” |
+| `.pdf`, `.tar.gz` | Best match lists files ending in the typed suffix first |
 | `*.pdf`, `ext:pdf,docx` | By extension |
 | `report \| summary` | Either word |
 | `project\readme` | readme inside folders named project |
@@ -444,7 +446,7 @@ Get it from the [Releases page](https://github.com/LingCore/WinShun/releases/lat
 |---|---|
 | **Setup** `WinShun-<version>-x64-setup.exe` | Most people. Take “for all users” (the default for an administrator account, also on a computer only you use): it comes with the index service, the fastest; “for me only” is for accounts without administrator rights and indexes only the folders you choose |
 | **Portable** `WinShun-<version>-x64-portable.zip` | No installer. Unzip and run `WinShun.exe`; settings and index live in the `data` folder beside it, so the whole folder can travel |
-| **Offline setup** `WinShun-<version>-x64-offline-setup.exe` | PCs without internet. Includes enhanced text recognition |
+| **Offline setup** `WinShun-<version>-x64-offline-setup.exe` | PCs without internet (an intranet). Includes enhanced text recognition and the official plugins except Local models: when the plugin library cannot be reached, Settings › Plugins › Plugin library lists the setup's own copy |
 | **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`, then `scoop install winshun` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
@@ -494,6 +496,14 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.97.0**
+
+- 🗜️ **Space previews an archive and shows what is in it** (#739); the Apps tab “Running” also lists **programs kept in the tray** (#738).
+- 📚 **Content search reads EPUB e-books**; the mouse gestures' selection translation shows a **dictionary** under the translation (#731).
+- 📦 **The offline installer carries the official plugins**, so an intranet PC can install gestures, Translate and the rest; deleting a gesture no longer makes the next delete remove the wrong one, and a V drawn wide is recognized.
+
+See the [0.97.0 release notes](docs/release-notes/v0.97.0.md).
+
 **0.96.0**
 
 - 🌐 **Web addresses can be favorites**; **leave a folder out** from a result's right-click menu.
@@ -516,15 +526,7 @@ See the [0.95.0 release notes](docs/release-notes/v0.95.0.md).
 - 📋 **Table cells copied in PowerPoint reach the clipboard history** and paste back as a table (#711).
 - 🖱️ **Heading for a preview no longer swaps it** (#713); the file dialog bar keeps your Folders / Files tab (#708).
 
-See the [0.94.1 release notes](docs/release-notes/v0.94.1.md).
-
-**0.94.0**
-
-- 🔔 **A copy sound** (off by default): a soft pop when the clipboard history takes what you copied.
-- ✂️ **The selection toolbar works without mouse gestures** (#707, with gestures plugin 2.10.0); type counts can include WinShun's data folder (#705).
-- 📌 **The Space preview in Arke can be pinned**; running as administrator, files on network drives preview too (#702).
-
-See the [0.94.0 release notes](docs/release-notes/v0.94.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.94.1 release notes](docs/release-notes/v0.94.1.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 
@@ -605,7 +607,7 @@ To build without the full history, clone with `git clone --filter=blob:none http
 ./scripts/release.ps1                              # package the installer and SHA256SUMS.txt (needs Inno Setup 6.5+); -Publish makes the GitHub release
 ```
 
-Architecture, design notes and benchmarks (in Chinese) are in [docs/architecture.md](docs/architecture.md).
+The project's rules and where to start for each part (in Chinese) are in [AGENTS.md](AGENTS.md), the pitfalls in [docs/pitfalls.md](docs/pitfalls.md).
 
 With an AI assistant: run `npx skills add LingCore/WinShun --skill winshun-dev` in your clone. It tells the assistant how to build, which tests to run, the UI rules and the usual pitfalls ([skills/winshun-dev](skills/winshun-dev/SKILL.md)).
 

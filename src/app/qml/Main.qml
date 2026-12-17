@@ -613,6 +613,12 @@ Window {
         property: "rowsHeld"
         value: window.menuOpen
     }
+    Binding { // the pointer on the rows (reading, aiming at one): nor does it re-sort under that
+        target: window.launcher
+        property: "pointerOnRows"
+        value: window.visible && !window.appsMode
+               && (window.panel && window.panelPage ? window.panelPage.pointerOnRows : boxHover.hovered)
+    }
     Binding { // with the fewest rows: kept room for below the window
         target: window.placement
         property: "roomNeeded"
@@ -2227,11 +2233,18 @@ Window {
                 onMenuRequested: (index, globalPos) => window.openContextMenu(index, globalPos)
             }
             Text { // 应用 with no tile: why, or what brings one
+                objectName: "appsEmptyText"
                 anchors.centerIn: parent
                 width: parent.width - 80
                 horizontalAlignment: Text.AlignHCenter
                 visible: window.appsMode && appsGrid.count === 0
-                text: window.trimmedQuery.length > 0 ? qsTr("没有找到应用")
+                // 运行 is the open windows and the programs kept in the tray
+                // (GitHub #738): one that is not running is not here, so a name
+                // that finds nothing says where to look.
+                text: window.launcher.appsView === Launcher.RunningApps
+                      ? (window.trimmedQuery.length > 0 ? qsTr("没有正在运行的程序叫这个名字。没打开的程序，到“全部”里找")
+                                                        : qsTr("没有开着的窗口，托盘里也没有运行的程序"))
+                    : window.trimmedQuery.length > 0 ? qsTr("没有找到应用")
                     : window.launcher.appsView === Launcher.FavoriteApps ? qsTr("点应用图标右上角的星标，它就留在这里")
                     : window.launcher.appsView === Launcher.FrequentApps ? qsTr("打开过的应用会出现在这里")
                     : qsTr("没有找到应用")
@@ -2250,6 +2263,7 @@ Window {
                     view: boxList
                     listening: window.visible && window.active
                 }
+                HoverHandler { id: boxHover }
                 anchors.fill: parent
                 anchors.topMargin: (window.showHome ? home.height : 0) + window.headingHeight
                 anchors.bottomMargin: window.detailSpace

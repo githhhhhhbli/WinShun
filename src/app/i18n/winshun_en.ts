@@ -4430,6 +4430,14 @@
         <translation>No apps found</translation>
     </message>
     <message>
+        <source>没有正在运行的程序叫这个名字。没打开的程序，到“全部”里找</source>
+        <translation>No running program has that name. A program that is not open is under “All”</translation>
+    </message>
+    <message>
+        <source>没有开着的窗口，托盘里也没有运行的程序</source>
+        <translation>No windows are open and no programs are running in the tray</translation>
+    </message>
+    <message>
         <source>点应用图标右上角的星标，它就留在这里</source>
         <translation>Click the star at the corner of an app&apos;s icon to keep it here</translation>
     </message>
@@ -5240,16 +5248,16 @@
         <translation>Restore default columns</translation>
     </message>
     <message>
-        <source>右键选择列；拖动表头调整顺序，拖动分隔线调整宽度</source>
-        <translation>Right-click to choose columns; drag headers to reorder or dividers to resize</translation>
+        <source>右键选择列；拖动表头调整顺序，拖动分隔线调整宽度，双击适合内容</source>
+        <translation>Right-click to choose columns; drag headers to reorder or dividers to resize; double-click a divider to fit the content</translation>
     </message>
     <message>
-        <source>拖动调整列宽</source>
-        <translation>Drag to resize column</translation>
+        <source>拖动调整列宽，双击适合内容</source>
+        <translation>Drag to resize column; double-click to fit the content</translation>
     </message>
     <message>
-        <source>文件夹大小按索引估算，不包含未索引内容；拖动分隔线调整宽度</source>
-        <translation>Folder sizes are index estimates and exclude unindexed content; drag a separator to resize</translation>
+        <source>文件夹大小按索引估算，不包含未索引内容；拖动分隔线调整宽度，双击适合内容</source>
+        <translation>Folder sizes are index estimates and exclude unindexed content; drag a separator to resize, double-click to fit the content</translation>
     </message>
     <message>
         <source>把常用的搜索条件存起来，点一下就套用，例如 %1 排除回收站</source>
@@ -6531,8 +6539,8 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
         <translation>The preview handler could not open it</translation>
     </message>
     <message>
-        <source>电脑上没有它的预览程序，不能按原样显示（Word、Excel、PowerPoint 文件要装 Microsoft Office）</source>
-        <translation>No preview handler for it on this PC, so no formatting (Word, Excel and PowerPoint files need Microsoft Office)</translation>
+        <source>电脑上没有它的预览程序，不能按原样显示（Word、Excel、PowerPoint 文件要装 Microsoft Office 或较新的 WPS Office）</source>
+        <translation>No preview handler for it on this PC, so no formatting (Word, Excel and PowerPoint files need Microsoft Office or a recent WPS Office)</translation>
     </message>
     <message>
         <source>解除锁定</source>
@@ -7205,8 +7213,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Collapse to the search box</translation>
     </message>
     <message>
-        <source>展开为搜索面板</source>
-        <translation>Expand to the search panel</translation>
+        <source>展开为搜索面板；呼出键再按一次也能展开（设置 › 快捷键）</source>
+        <translation>Expand to the search panel; pressing the shortcut again does it too (Settings › Shortcuts)</translation>
     </message>
     <message>
         <source>搜索 %1</source>
@@ -9115,8 +9123,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Off</translation>
     </message>
     <message>
-        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;docx;xlsx</source>
-        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;docx;xlsx</translation>
+        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;电子书;docx;xlsx</source>
+        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;ebook;e-book;docx;xlsx</translation>
     </message>
     <message>
         <source>扩展名;后缀;文件类型;txt;md;extension</source>
@@ -10066,16 +10074,24 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Flip when opening above the text cursor</translation>
     </message>
     <message>
-        <source>布局;上方;下方;翻转;颠倒;倒序;顺序</source>
-        <translation>layout;above;below;flip;upside down;reverse;order</translation>
+        <source>布局;上方;下方;翻转;颠倒;倒序;顺序;搜索栏;搜索框;顶部;底部;固定</source>
+        <translation>layout;above;below;flip;upside down;reverse;order;search bar;search box;top;bottom;fixed;stay</translation>
     </message>
     <message>
-        <source>最新的条目挨着光标，越往上越早</source>
-        <translation>The newest entry next to the cursor, older ones further up</translation>
+        <source>开在光标上方时上下翻过来：最新的条目挨着光标，越往上越早。关掉后，始终从上往下排</source>
+        <translation>Opened above the cursor, the window turns upside down: the newest entry next to the cursor, older ones further up. Off: always listed from the top down</translation>
     </message>
     <message>
-        <source>搜索框和最新的条目都挨着光标，越往上越早</source>
-        <translation>The search box and the newest entry next to the cursor, older ones further up</translation>
+        <source>开在光标上方时上下翻过来：搜索框和最新的条目挨着光标，越往上越早。关掉后，搜索框始终在窗口顶部</source>
+        <translation>Opened above the cursor, the window turns upside down: the search box and the newest entry next to the cursor, older ones further up. Off: the search box always stays at the top of the window</translation>
+    </message>
+    <message>
+        <source>始终从上往下排，搜索框在条目下面</source>
+        <translation>Always listed from the top down, the search box below the entries</translation>
+    </message>
+    <message>
+        <source>搜索框始终在窗口顶部，最新的条目在最上面</source>
+        <translation>The search box always stays at the top of the window, the newest entry at the top</translation>
     </message>
     <message>
         <source>搜索框位置</source>
@@ -10490,8 +10506,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Size limit for documents</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF 和 WPS 文件</source>
-        <translation>Word, Excel, PowerPoint, PDF and WPS files</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub 文件</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS and EPUB files</translation>
     </message>
     <message>
         <source>列表里没有这类文件</source>
@@ -10552,8 +10568,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Windows, Program Files, AppData and the like; so many files make searches slower</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF 和 WPS 文件，图片里的文字除外</source>
-        <translation>Word, Excel, PowerPoint, PDF and WPS files; text in pictures is not read</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub，图片里的文字除外</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS and EPUB; text in pictures is not read</translation>
     </message>
     <message>
         <source>“固定”和分组里的不算，一直保留</source>
@@ -11360,8 +11376,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Most opened</translation>
     </message>
     <message>
-        <source>如 ^IMG_d{4}；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:</source>
-        <translation>For example ^IMG_d{4}; ext:, !exclude and “ | ” work as usual. Press Ctrl+R in the search bar to turn it on; while on, .* shows beside the search bar. When it is off, you can still put regex: before a single word</translation>
+        <source>如 %1；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:</source>
+        <translation>For example %1; ext:, !exclude and “ | ” work as usual. Press Ctrl+R in the search bar to turn it on; while on, .* shows beside the search bar. When it is off, you can still put regex: before a single word</translation>
     </message>
     <message>
         <source>收藏的样式</source>
@@ -13623,8 +13639,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Running</translation>
     </message>
     <message>
-        <source>正在运行的程序，Enter 切换过去</source>
-        <translation>The windows open now; Enter switches to one</translation>
+        <source>开着的窗口和托盘里的程序，Enter 切换过去或打开</source>
+        <translation>Open windows and tray programs; Enter switches to one or starts it</translation>
     </message>
     <message>
         <source>打开最多的应用</source>
@@ -15388,6 +15404,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>以后都开在这里，设置 › 剪贴板里可以改回</source>
         <translation>It opens here from now on; change it back in Settings › Clipboard</translation>
+    </message>
+    <message>
+        <source>已启用：呼出键再按一次展开，Esc 关闭（设置里可改回）</source>
+        <translation>Turned on; Esc closes it (undo in Settings › Shortcuts)</translation>
     </message>
 </context>
 <context>
@@ -17518,6 +17538,64 @@ Run it with normal rights to preview this file</translation>
         <source>仅在云端，未下载到这台电脑</source>
         <translation>Online only, not downloaded to this PC</translation>
     </message>
+    <message>
+        <source>压缩包里没有文件</source>
+        <translation>Nothing in this archive</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n 项</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n items</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>解压后 %1</source>
+        <translation>Unpacked: %1</translation>
+    </message>
+    <message>
+        <source>压缩包很大，一时读不完，下面只是已经读到的部分</source>
+        <translation>This archive is large and was not read in full: only the part read so far is shown</translation>
+    </message>
+    <message>
+        <source>里面的文件太多，下面只是读到的部分</source>
+        <translation>There are too many files inside: only those read are shown</translation>
+    </message>
+    <message>
+        <source>压缩包不完整或已损坏，下面只是读到的部分</source>
+        <translation>The archive is incomplete or damaged: only what could be read is shown</translation>
+    </message>
+    <message numerus="yes">
+        <source>还有 %n 项没有显示</source>
+        <translation>
+            <numerusform>%n more item not shown</numerusform>
+            <numerusform>%n more items not shown</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>文件内容加了密码，解压时要输入</source>
+        <translation>File contents are password-protected: the password is asked when unpacking</translation>
+    </message>
+    <message>
+        <source>文件名也加了密码，要输入密码才看得到</source>
+        <translation>File names are password-protected too</translation>
+    </message>
+    <message>
+        <source>读不出来：文件已损坏，或是不支持的格式</source>
+        <translation>Cannot be read: damaged, or not a supported format</translation>
+    </message>
+    <message>
+        <source>没能读出来</source>
+        <translation>Could not be read</translation>
+    </message>
+    <message>
+        <source>里面的文件</source>
+        <translation>Inside</translation>
+    </message>
+    <message>
+        <source>%1，%2</source>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>ws::FolderMenu</name>
@@ -18000,6 +18078,14 @@ Run it with normal rights to preview this file</translation>
     <message>
         <source>要接着看别的结果？按 Ctrl+T 钉住，打开后搜索框不收起</source>
         <translation>Checking several results? Ctrl+T pins the box so it stays after opening</translation>
+    </message>
+    <message>
+        <source>呼出键再按一次，也能展开面板（关闭改用 Esc）</source>
+        <translation>Pressing the open key again can expand (Esc closes)</translation>
+    </message>
+    <message>
+        <source>启用</source>
+        <translation>Turn on</translation>
     </message>
     <message>
         <source>%1已经是这样了</source>
@@ -18951,6 +19037,10 @@ Run it with normal rights to preview this file</translation>
         <translation>That row just changed. Check it, then click again</translation>
     </message>
     <message>
+        <source>有新变化，鼠标移开后刷新</source>
+        <translation>Changes waiting. The list refreshes when the pointer moves off</translation>
+    </message>
+    <message>
         <source>打开所在位置</source>
         <translation>Open file location</translation>
     </message>
@@ -19643,6 +19733,10 @@ Run it with normal rights to preview this file</translation>
         <translation>Name</translation>
     </message>
     <message>
+        <source>匹配内容</source>
+        <translation>Match</translation>
+    </message>
+    <message>
         <source>路径</source>
         <translation>Path</translation>
     </message>
@@ -19929,6 +20023,13 @@ Run it with normal rights to preview this file</translation>
         <translation>
             <numerusform>%n plugin; list from %1</numerusform>
             <numerusform>%n plugins; list from %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n 个插件；没连上插件库，这是安装包自带的列表</source>
+        <translation>
+            <numerusform>%n plugin; the library could not be reached, this is the list that came with the setup</numerusform>
+            <numerusform>%n plugins; the library could not be reached, this is the list that came with the setup</numerusform>
         </translation>
     </message>
     <message>

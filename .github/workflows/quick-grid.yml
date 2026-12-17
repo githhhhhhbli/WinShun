@@ -67,7 +67,10 @@ jobs:
           git merge-base --is-ancestor "$upstream" HEAD
           git cat-file -e HEAD:src/app/qml/QuickGridWindow.qml
           git cat-file -e HEAD:src/app/platform/QuickGridRelease.h
-          git diff --check "$base" HEAD
+          # Preserve original Microsoft clipboard payloads, including byte offsets.
+          fixtures=(tests/data/clipboard/powerpoint-column.html tests/data/clipboard/powerpoint-empty-row.html)
+          git diff --exit-code "$upstream" HEAD -- "${fixtures[@]}"
+          git diff --check "$base" HEAD -- . ":(exclude)${fixtures[0]}" ":(exclude)${fixtures[1]}"
           {
             echo "base=$base"
             echo "upstream=$upstream"
@@ -187,7 +190,7 @@ jobs:
           CANDIDATE: ${{ needs.build.outputs.candidate }}
           UPSTREAM: ${{ needs.build.outputs.upstream }}
           VERSION: ${{ needs.build.outputs.version }}
-          PUBLISH: ${{ inputs.publish == true }}
+          MANUAL_PUBLISH: ${{ inputs.publish == true }}
         run: |
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == githhhhhhbli/WinShun ]]
@@ -208,19 +211,55 @@ jobs:
             gh auth setup-git --hostname github.com
             git push origin "$CANDIDATE:refs/heads/feat/quick-grid"
           fi
-          if [[ "$PUBLISH" != true ]]; then exit 0; fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$MANUAL_PUBLISH" != true ]]; then exit 0; fi
+          tag="v$VERSION"
+          upstream_tag=$(gh api repos/LingCore/WinShun/releases/latest --jq 'select(.draft == false and .prerelease == false) | .tag_name')
+          if [[ "$upstream_tag" != "$tag" ]]; then
+            echo "Candidate version $tag does not match upstream's latest stable release; sync only."
+            exit 0
+          fi
+          git fetch --no-tags https://github.com/LingCore/WinShun.git "refs/tags/$tag"
+          git merge-base --is-ancestor 'FETCH_HEAD^{commit}' "$UPSTREAM"
+          fork_latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+          [[ "$fork_latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$fork_latest" == "$tag" || "$(printf '%s\n' "$fork_latest" "$tag" | sort -V | tail -n1)" != "$tag" ]]; then
+            echo "Fork already has $fork_latest or newer; no release created."
+            exit 0
+          fi
           remote=$(git ls-remote origin refs/heads/feat/quick-grid | cut -f1)
           [[ "$remote" == "$CANDIDATE" ]] || { echo 'Fork moved; no release created.'; exit 1; }
-          tag="v$VERSION"
-          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]] || gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")" ]] || gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::$tag is already used. No existing release or tag was changed."
             exit 1
           fi
-          git show "$CANDIDATE:docs/release-notes/$tag.md" > "$RUNNER_TEMP/release-notes.md"
-          printf '\n\n## 九宫格定制版\n\n保留 Quick Grid；应用内更新来自本仓库。构建提交： `%s`\n' "$CANDIDATE" >> "$RUNNER_TEMP/release-notes.md"
           cd "$RUNNER_TEMP/packages"
-          mapfile -t names < <(awk '{print $2}' SHA256SUMS.txt)
+          mapfile -t names < <(sed 's/\r$//' SHA256SUMS.txt | awk '{print $2}')
+          ocr=$(git -C "$GITHUB_WORKSPACE" show "$CANDIDATE:resources/ocr/package.json" | jq -er '.name')
+          [[ "$ocr" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$ ]]
           [[ ${#names[@]} -eq 3 ]]
+          diff -u <(printf '%s\n' "${names[@]}" | LC_ALL=C sort) <(
+            printf '%s\n' "WinShun-$VERSION-x64-setup.exe" "WinShun-$VERSION-x64-portable.zip" "$ocr" | LC_ALL=C sort
+          )
+          # Do not direct Quick Grid users to upstream installers or mirrors.
+          git -C "$GITHUB_WORKSPACE" show "$CANDIDATE:docs/release-notes/$tag.md" \
+            | sed 's/\r$//' \
+            | awk '
+                /^## 下载 · Downloads[[:blank:]]*$/ { downloads++; skipping=1; next }
+                /^## / && skipping { skipping=0 }
+                !skipping { print }
+                END { if (downloads != 1 || skipping) exit 1 }
+              ' > "$RUNNER_TEMP/upstream-changelog.md"
+          {
+            printf '## 九宫格版下载 · Quick Grid downloads\n\n'
+            printf '已安装九宫格版：请在应用内点「检查更新」，或使用本页附件。\n'
+            printf 'Already using Quick Grid? Choose Check for updates in the app or use the assets on this page.\n\n'
+            printf -- '- Windows x64 安装版 / Installer: `%s`\n' "WinShun-$VERSION-x64-setup.exe"
+            printf -- '- Windows x64 便携版 / Portable: `%s`\n' "WinShun-$VERSION-x64-portable.zip"
+            printf -- '- 增强 OCR / Enhanced OCR: `%s`\n' "$ocr"
+            printf -- '- 校验文件 / Checksums: `SHA256SUMS.txt`\n\n'
+            cat "$RUNNER_TEMP/upstream-changelog.md"
+            printf '\n\n保留九宫格；应用更新来自本仓库。构建提交 / Build commit: `%s`\n' "$CANDIDATE"
+          } > "$RUNNER_TEMP/release-notes.md"
           gh release create "$tag" "${names[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
             --target "$CANDIDATE" --title "WinShun $VERSION · Quick Grid" --notes-file "$RUNNER_TEMP/release-notes.md" --draft
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest

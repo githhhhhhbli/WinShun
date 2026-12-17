@@ -63,7 +63,7 @@ constexpr qsizetype kMaxText = 2 * 1024 * 1024; // characters: 4 MB, Windows' ow
 constexpr qsizetype kFormattedUpTo = 64 * 1024; // UTF-16 units; longer copies keep just their text
 // Word's formats cost more than the text: measured with Word 16, a table of
 // 2640 cells took 0.43 s to save as "Native" and 0.14 s as RTF, beside 0.19 s
-// for its text (docs/validation/word-table-formats). Only a small selection
+// for its text. Only a small selection
 // keeps them; a larger one keeps its text, as every Word copy did before.
 constexpr qsizetype kWordFormattedUpTo = 8 * 1024; // UTF-16 units
 constexpr SIZE_T kMaxWordNativeBytes = 1024 * 1024;
@@ -378,7 +378,7 @@ bool hasPicturePlaceholder(QStringView text)
 // Whether Word's copy (on the open clipboard) holds nothing that makes its RTF
 // large. RTF writes every picture again as a bitmap (a 1280 x 720 photo: 6 MiB
 // of it), so a few pictures keep the clipboard for seconds and freeze Word's
-// window (docs/validation/word-clipboard-f19). "Native" is the selection saved
+// window. "Native" is the selection saved
 // as a document, small even then, and the names of its parts are plain bytes:
 // a picture, an embedded object, a chart or a diagram each has one. Not
 // recognised, or too big to look at, counts as a picture.
@@ -1203,6 +1203,18 @@ void ClipboardWatcher::read()
             std::memcpy(&value, flag.constData(), sizeof value);
         if (value == 0 && !testCopy) {
             diagnostic[u"outcome"_s] = u"history-excluded"_s;
+            // This flag alone (a password manager's copy has the monitoring
+            // one too and left above): who wrote the copy and with which
+            // formats stays in the diagnostics, never the text. Without it a
+            // report of copies missing from the history cannot say whose
+            // marks they are (官网 ebdf7a67: uTools).
+            bool formatsTruncated = false;
+            DWORD formatsError = ERROR_SUCCESS;
+            diagnostic[u"formats"_s] = diagnosticFormats(f, formatsTruncated, formatsError);
+            diagnostic[u"formats_truncated"_s] = formatsTruncated;
+            diagnostic[u"formats_error"_s] = static_cast<qint64>(formatsError);
+            diagnostic[u"source_pid"_s] = static_cast<qint64>(pid);
+            diagnostic[u"source_exe"_s] = sourceExe;
             return;
         }
     }
@@ -1248,17 +1260,21 @@ void ClipboardWatcher::read()
         diagnostic[u"unicode_text"_s] = metadata;
         readRichFormats = readRichFormats && text.size() <= kFormattedUpTo;
         // Word's RTF of a small selection without a picture (GitHub #729): a
-        // table pastes back as a table, words as they looked. Its HTML is not
-        // read: Word 16 gave none on a real desktop or an unattended one, by
-        // GetClipboardData or OLE, to a program's copy or a real Ctrl+C
-        // (docs/validation/word-table-formats). The pictures and objects of
-        // Word's other formats stay unread (readRichFormats).
+        // table pastes back as a table, words as they looked. A table's HTML
+        // too, where Word gives it: PowerPoint makes a table of that alone, a
+        // text box of the RTF, in whatever order they come (measured,
+        // 2026-12-17). Not every Word does: one 16.0 refused it every time,
+        // in some 8 ms. The pictures and objects of Word's other formats stay
+        // unread (readRichFormats).
         QByteArray wordRtf;
+        QByteArray wordHtml;
         if (wordDocument && text.size() <= kWordFormattedUpTo && !hasPicturePlaceholder(text)
             && ::IsClipboardFormatAvailable(f.rtf)
             && timedRead(u"word_pictures", [&] { return wordHoldsNoPicture(f); }, f.native)) {
             wordRtf = withoutTrailingNuls(timedRead(u"rtf", [&] { return readBytes(f.rtf, kMaxFormatBytes); }, f.rtf));
             diagnostic[u"word_plain_text"_s] = wordRtf.isEmpty();
+            if (wordRtf.contains("\\trowd") && ::IsClipboardFormatAvailable(f.html))
+                wordHtml = withoutTrailingNuls(timedRead(u"html", [&] { return readBytes(f.html, kMaxFormatBytes); }, f.html));
         }
         // A table with every cell empty has only tabs and line ends for its
         // text: kept, when Word's RTF says it is a table.
@@ -1267,6 +1283,7 @@ void ClipboardWatcher::read()
             capture.kind = kindOfText(text);
             capture.text = std::move(text);
             capture.rtf = std::move(wordRtf);
+            capture.html = std::move(wordHtml);
             if (readRichFormats) {
                 if (::IsClipboardFormatAvailable(f.html))
                     capture.html = withoutTrailingNuls(timedRead(u"html", [&] { return readBytes(f.html, kMaxFormatBytes); }, f.html));

@@ -175,6 +175,7 @@ effects 的辅助：Python `winshun.hide() / keep() / notify(text) / copy(text) 
 | `contentSearch` | `true`：作为内容检索提供者，必须有 `runtime`；收到 `trigger: "content"`，见下面“内容检索提供者” |
 | `history` | `false`：关键字后面输入的字不记入用户的搜索历史，给常有人输入密码、令牌的命令用（官方小工具的 `md5`、`b64` 就是）。不写就记入（0.39.0 起；之前的版本插件命令都不记） |
 | `shortcutRuns` | 一个条目的 id：用户在插件卡片上给这个命令录的快捷键，按下去直接执行这一条（等于在它那一行按 Enter），不打开搜索框；需要 `runtime`。适合“按一下就做事”的命令（截图插件写的是 `start`）。不写时快捷键打开搜索框并填好关键字；旧版 Win顺 不认这个字段，也是如此 |
+| `wordLookup` | 布尔，默认 false。为 true 的命令是“查一个词”的命令（翻译插件的 `dict`）：`translate_text` 带 `dictionary: true` 时，翻译成功后用刚翻译的那段文字问它，把词典里有的内容交回给调用的插件。它的答案按词典的样子写：第一行 `presentation` 为 `word`（标题是词和读音），后面 `presentation` 为 `definition` 的行是释义（标题是释义，`partOfSpeech` 是词性）；一个词有几种读音时，`id` 以 `reading` 开头的 `heading` 行把释义分开。第一行不是 `word`（没找到、词库还没下载）就不交回词典。要有插件进程，不能是零代码命令，清单还要声明 `translate`。0.97.0 起，更早的 Win顺 忽略这个字段 |
 | `shortcutTakesSelection` | 布尔，默认 false。为 true 时，按这个命令的快捷键打开搜索框，把最前面程序里选中的文字（并成一行，最多 4000 字）填在关键字后面并选中，直接打字就能换掉（翻译插件这样写）。读法和 `selected_text` 一样：读不到时替用户按一次 `Ctrl+C`，读完把剪贴板原样放回。0.96.0 起，更早的 Win顺 忽略这个字段 |
 | `actions` | `[{"id": "kill", "title": "结束", "key": "Enter"}, …]`：顺序决定 Enter / Ctrl+Enter / Shift+Enter；右键菜单列全部；不写就只有一个 `default` |
 | `run` | 零代码专用：`url`（`%s` 是输入的文字，按网址规则编码；`home` 是单独输入关键字时开的）、`program`（`%VAR%` 会展开；`args` 里 `%s`；`suggest`: `files | folders | paths` 时按输入的词找路径给它选）、`folder`、`search`（`{"query": "ext:pdf %s", "scope": "all | files | folders | content"}`）、`items`（item 数组，`open.path` 里的 `%VAR%` 会展开） |
@@ -392,8 +393,8 @@ def on_ui_event(ev, plugin):
 | `clipboard_copy` | `clipboard:write` | `text`，可选 `formula`、`look` | 文字放到剪贴板（最多 100 万字），像平常复制一样进历史。`formula`（`latex`、`markdown`、`word`、`typst`，0.56.0 起）说明这段文字是哪种格式的公式：`word` 是 MathML，同时放成 Word 认的公式格式；`look` 是画好的公式（PNG 的 base64，按 3 倍大小画、每边不超过 4096 像素），历史里这一条就显示这张图并写明格式（只在记录图片时保存）。认得 `formula` 的 Win顺 回复 `{"formula": true}`，更早的版本只复制文字 |
 | `clipboard_copy_entry` | `clipboard:write` | `id` | 剪贴板历史里的一条重新放到剪贴板，并移到最前 |
 | `show_launcher` | `ui` | `text`，或 `toggle: true` | 打开搜索框并填上这段文字。`toggle: true`（0.74.0 起）不填文字，像托盘图标那样开关搜索框：没开就在平常的位置打开，开着且在最前就收起；更早的版本不认这个参数，只会打开 |
-| `web_search` | `winshun:open` | `text` | 用 Win顺 的默认网页搜索搜这段文字 |
-| `translate_text` | `ui` | `text`，或 `setup: true` | 用翻译插件翻译这段文字（保留换行，最多 4000 字），结果交回给调用的插件自己显示：`state` 为 `ok`（译文在 `text`）、`service`（翻译插件还没设服务，或服务不认密钥；`message` 是它 `setup` 行的标题，说要设什么）、`plugin`（没装翻译插件；装了但关着时还带 `off: true`）、`failed`（原因在 `message`）。清单声明了 `translate` 的插件都算翻译插件（0.32.0 起），官方“翻译”在前；一个没设好或失败就换下一个，都不行时回第一个的结果。`setup: true` 不翻译，打开设置里第一个翻译插件的卡片（一个都没装就打开插件库里官方“翻译”那一项）。0.30.0 起 |
+| `web_search` | `winshun:open` | `text` | 用 Win顺 的默认网页搜索搜这段文字；文字本身是网址时直接打开它（0.98.0，#742） |
+| `translate_text` | `ui` | `text`（可加 `dictionary: true`），或 `setup: true` | 用翻译插件翻译这段文字（保留换行，最多 4000 字），结果交回给调用的插件自己显示：`state` 为 `ok`（译文在 `text`）、`service`（翻译插件还没设服务，或服务不认密钥；`message` 是它 `setup` 行的标题，说要设什么）、`plugin`（没装翻译插件；装了但关着时还带 `off: true`）、`failed`（原因在 `message`）。清单声明了 `translate` 的插件都算翻译插件（0.32.0 起），官方“翻译”在前；一个没设好或失败就换下一个，都不行时回第一个的结果。`dictionary: true`：译成了（`state` 为 `ok`）之后，再问翻译这段文字的那个插件的 `wordLookup` 命令，词典里有这段文字时，答案里多一个 `dictionary`：几行文字（词和读音在前，然后是释义，最多 6 行，每行最多 110 字），给气泡显示（鼠标手势的划词翻译）；等词典最多 1.5 秒，没有、没装或慢了就不带，译文照常。0.97.0 起。`setup: true` 不翻译，打开设置里第一个翻译插件的卡片（一个都没装就打开插件库里官方“翻译”那一项）。0.30.0 起 |
 | `open_url` | `winshun:open` | `url` | 用默认浏览器（或邮件程序）以用户的普通权限打开一个 `http`、`https` 或 `mailto` 链接；`open_item` 只开文件和文件夹。0.21.0 起 |
 | `run_line` | `processes` | `line`、`query`（可选）、`hidden`（可选）、`admin`（可选） | 像“运行”框（Win+R）那样运行一行，以用户的普通权限，工作文件夹是用户主目录：带窗口的程序、文档、文件夹、`shell:` 位置和网址直接打开；控制台程序、批处理和只有命令提示符认识的命令在一个开着的命令提示符里运行，`.ps1` 在 PowerShell 里。`hidden`：后一类不显示窗口，运行完就结束。`admin`：以管理员身份（Windows 先询问）。行里的 `{query}` 换成 `query`，作为一个参数（和自定义命令一样自动处理空格和引号）；要经过 cmd.exe 而 `query` 里有 `& \| < > ^ % !`、引号或换行时什么都不运行。回 `{state}`：`ok`、`failed`，或 `words`（因为上面这条没有运行）。只运行用户自己设好的命令。0.85.0 起 |
 | `screenshot` | `winshun:open` | `item` | 开始截图插件的一项功能，和在 `cap` 列表里那一行上按 Enter 一样：`item` 是那一项的 id，比如 `start`（开始截图）、`last`（贴图）、`ocr`（识别屏幕文字）。回 `{state}`：`ok`；`missing`（没装截图插件，已打开插件库里它那一项）；`off`（装了没打开，已打开它的卡片）。0.85.0 起 |
@@ -613,7 +614,7 @@ wsbench --mcp-host --plugins D:\plugins --app-dir "C:\Program Files\WinShun"  # 
 - **超时 / 没有响应。** 一次查询的预算是 `timeoutMs`（常驻 1500、一次性 3000，最大 10000）；慢的工作先发 `query/partial` 或 `winshun/progress`，大头放后台线程。起进程本身约 15 ms（Defender 的开销），Python 几十毫秒，PowerShell 几百毫秒——所以 PowerShell 用常驻。
 - **常驻插件 print 了没反应。** 管道上 stdout 默认是块缓冲：每行后 flush（SDK 都做了；Python 还加了 `-u`）。
 - **Enter 什么都不做。** 行有 `"valid": false`，或者命令没有 `actions` 而插件的 `action` 没回。有 `open` 的行由 Win顺 自己打开，不发 `action`。
-- **想写文件。** 写 `WS_DATA_DIR`（`<id>.data`，卸载时问用户要不要一起删）；`strict` 沙箱的插件只能写那里；它的 `TEMP`／`TMP` 指向 `<id>.data\tmp`（0.21 起；用户自己的临时文件夹低完整性写不了，SQLite 这类要临时文件的库会报 “unable to open database file”）。
+- **想写文件。** 写 `WS_DATA_DIR`（`<id>.data`，卸载时问用户要不要一起删）；`strict` 沙箱的插件只能写那里；它的 `TEMP`／`TMP` 指向 `<id>.data\tmp`（0.21 起；用户自己的临时文件夹低完整性写不了，SQLite 这类要临时文件的库会报 “unable to open database file”）。C++ 插件别把 `dataDir`（UTF-8 的 `std::string`）直接交给 `std::filesystem::path(字符串)`、`std::ofstream(字符串)`、`fopen`：它们按系统的 ANSI 代码页读，中文目录会变成另一串字，`create_directories` 就在旁边（装在 Program Files 时就在 Program Files 里）建出一个乱码文件夹；用 SDK 的 `dataPath()` / `fsPath(字符串)`，或 `winshun::wide()` 配 W 函数。
 - **图标不显示。** 只认 PNG / JPG / ICO，路径要在插件文件夹里；SVG 不支持。
 - **关键字被占。** 和设置里"网页搜索"的关键字或别的插件撞了，用户设的赢，卡片上写明；改一个或让用户改。
 - **插件目录能被改吗。** `normal` 插件就是以你的身份运行，你能改的它都能改——这是开发者模式"改了脚本自动重载"的前提。要防插件改自己，用 `strict`。

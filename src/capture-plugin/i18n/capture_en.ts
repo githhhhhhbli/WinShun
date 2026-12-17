@@ -1036,6 +1036,14 @@
         <translation>Drawing the area: a square; dragging its edge or corner: keeps its shape</translation>
     </message>
     <message>
+        <source>框选时按住空格</source>
+        <translation>Hold Space while selecting</translation>
+    </message>
+    <message>
+        <source>选框保持大小，跟着鼠标走；松开空格，接着从新位置拉大小</source>
+        <translation>The box keeps its size and follows the mouse; let go of Space to go on stretching it from where it is</translation>
+    </message>
+    <message>
         <source>写完文字、放下工具、放弃标注；都没有就关闭截图</source>
         <translation>Finish the text, put the tool down, drop the annotations; with none of these, close the capture</translation>
     </message>
@@ -3604,16 +3612,16 @@ click here to cancel</translation>
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Enter 完成，Esc 取消</source>
-        <translation>Auto-scrolling (move mouse to pause). Enter finishes, Esc cancels</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 完成，Esc 取消</source>
+        <translation>Auto-scrolling (move mouse to pause). Ctrl+C copies, Enter finishes, Esc cancels</translation>
     </message>
     <message>
-        <source>在区域内向左或向右滚动（Shift+滚轮），滚完按 Enter 或点“完成”</source>
-        <translation>Scroll left or right in the region (Shift+wheel). Enter or “Done” finishes</translation>
+        <source>在区域内向左或向右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 完成</source>
+        <translation>Scroll left or right in the region (Shift+wheel). Ctrl+C copies, Enter finishes</translation>
     </message>
     <message>
-        <source>在区域内向上或向下滚动，滚完按 Enter 或点“完成”</source>
-        <translation>Scroll up or down in the region. Enter or “Done” finishes</translation>
+        <source>在区域内向上或向下滚动，滚完按 Ctrl+C 复制，Enter 完成，Esc 取消</source>
+        <translation>Scroll up or down in the region. Ctrl+C copies, Enter finishes, Esc cancels</translation>
     </message>
     <message>
         <source>已暂停：把鼠标移回要滚动的区域继续，或点“完成”</source>

@@ -2579,7 +2579,7 @@
     </message>
     <message>
         <source>收起内容详情</source>
-        <translation>Скрыть подробности</translation>
+        <translation>Скрыть детали</translation>
     </message>
     <message>
         <source>摘要</source>
@@ -4441,6 +4441,14 @@
         <translation>Приложения не найдены</translation>
     </message>
     <message>
+        <source>没有正在运行的程序叫这个名字。没打开的程序，到“全部”里找</source>
+        <translation>Среди запущенных программ такой нет. Программу, которая не запущена, ищите во вкладке «Все»</translation>
+    </message>
+    <message>
+        <source>没有开着的窗口，托盘里也没有运行的程序</source>
+        <translation>Нет открытых окон и программ, работающих в трее</translation>
+    </message>
+    <message>
         <source>点应用图标右上角的星标，它就留在这里</source>
         <translation>Нажмите на звездочку в правом верхнем угле иконки приложения, и оно останется здесь</translation>
     </message>
@@ -5251,16 +5259,16 @@
         <translation>Сбросить столбцы</translation>
     </message>
     <message>
-        <source>右键选择列；拖动表头调整顺序，拖动分隔线调整宽度</source>
-        <translation>ПКМ для выбора столбцов; перетащите заголовок для сортировки или разделитель для изменения размера</translation>
+        <source>右键选择列；拖动表头调整顺序，拖动分隔线调整宽度，双击适合内容</source>
+        <translation>ПКМ для выбора столбцов; перетащите заголовок для сортировки или разделитель для изменения размера; двойной щелчок по разделителю — по ширине содержимого</translation>
     </message>
     <message>
-        <source>拖动调整列宽</source>
-        <translation>Перетащите, чтобы изменить ширину столбца</translation>
+        <source>拖动调整列宽，双击适合内容</source>
+        <translation>Перетащите, чтобы изменить ширину столбца; двойной щелчок — по ширине содержимого</translation>
     </message>
     <message>
-        <source>文件夹大小按索引估算，不包含未索引内容；拖动分隔线调整宽度</source>
-        <translation>Размер папок оценивается по индексу и не включает неиндексированное содержимое; перетащите разделитель для изменения ширины</translation>
+        <source>文件夹大小按索引估算，不包含未索引内容；拖动分隔线调整宽度，双击适合内容</source>
+        <translation>Размер папок оценивается по индексу и не включает неиндексированное содержимое; перетащите разделитель для изменения ширины, двойной щелчок — по содержимому</translation>
     </message>
     <message>
         <source>把常用的搜索条件存起来，点一下就套用，例如 %1 排除回收站</source>
@@ -5268,11 +5276,11 @@
     </message>
     <message>
         <source>收起内容详情</source>
-        <translation>Скрыть подробности</translation>
+        <translation>Скрыть детали</translation>
     </message>
     <message>
         <source>显示内容详情</source>
-        <translation>Показать подробности</translation>
+        <translation>Показать детали</translation>
     </message>
     <message>
         <source>输入名称或拼音，或加筛选条件</source>
@@ -6545,8 +6553,8 @@
         <translation>Предварительный просмотр не смог открыть его</translation>
     </message>
     <message>
-        <source>电脑上没有它的预览程序，不能按原样显示（Word、Excel、PowerPoint 文件要装 Microsoft Office）</source>
-        <translation>Предварительный просмотр недоступен на этом ПК, поэтому форматирование не отображается (файлы Word, Excel и PowerPoint требуют Microsoft Office)</translation>
+        <source>电脑上没有它的预览程序，不能按原样显示（Word、Excel、PowerPoint 文件要装 Microsoft Office 或较新的 WPS Office）</source>
+        <translation>Предварительный просмотр недоступен на этом ПК, поэтому форматирование не отображается (для файлов Word, Excel и PowerPoint нужен Microsoft Office или новая версия WPS Office)</translation>
     </message>
     <message>
         <source>解除锁定</source>
@@ -7219,8 +7227,8 @@
         <translation>Свернуть до поискового поля</translation>
     </message>
     <message>
-        <source>展开为搜索面板</source>
-        <translation>Развернуть в панель поиска</translation>
+        <source>展开为搜索面板；呼出键再按一次也能展开（设置 › 快捷键）</source>
+        <translation>Развернуть в панель поиска; то же делает повторное нажатие горячей клавиши (Настройки › Горячие клавиши)</translation>
     </message>
     <message>
         <source>搜索 %1</source>
@@ -8661,7 +8669,7 @@
     </message>
     <message>
         <source>上次的位置</source>
-        <translation>Где оно было в последний раз</translation>
+        <translation>В последней позиции</translation>
     </message>
     <message>
         <source>Windows 的 Win+V 仍被禁用（可能是旧版 Win顺 或其他软件设置的）</source>
@@ -9140,8 +9148,8 @@
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;docx;xlsx</source>
-        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;docx;xlsx</translation>
+        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;电子书;docx;xlsx</source>
+        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;электронная книга;книга;docx;xlsx</translation>
     </message>
     <message>
         <source>扩展名;后缀;文件类型;txt;md;extension</source>
@@ -9729,11 +9737,11 @@
     </message>
     <message>
         <source>大的在前</source>
-        <translation>Большие в первую</translation>
+        <translation>Крупные</translation>
     </message>
     <message>
         <source>小的在前</source>
-        <translation>Маленькие в первую</translation>
+        <translation>Мелкие</translation>
     </message>
     <message>
         <source>点击结果</source>
@@ -9741,11 +9749,11 @@
     </message>
     <message>
         <source>单击打开</source>
-        <translation>Клик для открытия</translation>
+        <translation>Клик — открыть</translation>
     </message>
     <message>
         <source>双击打开</source>
-        <translation>Двойной клик для открытия</translation>
+        <translation>Двойной клик — открыть</translation>
     </message>
     <message>
         <source>默认使用系统右键菜单</source>
@@ -10092,16 +10100,24 @@
         <translation>Перевернуть при открытии выше текстового курсора</translation>
     </message>
     <message>
-        <source>布局;上方;下方;翻转;颠倒;倒序;顺序</source>
-        <translation>макет; сверху; снизу; перевернуть; перевернутый; обратный порядок; порядок</translation>
+        <source>布局;上方;下方;翻转;颠倒;倒序;顺序;搜索栏;搜索框;顶部;底部;固定</source>
+        <translation>макет; сверху; снизу; перевернуть; перевернутый; обратный порядок; порядок; строка поиска; поле поиска; верх; низ; закрепить</translation>
     </message>
     <message>
-        <source>最新的条目挨着光标，越往上越早</source>
-        <translation>Новые записи рядом с курсором, старее — выше</translation>
+        <source>开在光标上方时上下翻过来：最新的条目挨着光标，越往上越早。关掉后，始终从上往下排</source>
+        <translation>При открытии над курсором окно переворачивается: самая новая запись рядом с курсором, старее — выше. Выключено: записи всегда идут сверху вниз</translation>
     </message>
     <message>
-        <source>搜索框和最新的条目都挨着光标，越往上越早</source>
-        <translation>Поле поиска и самая новая запись рядом с курсором, старее — выше</translation>
+        <source>开在光标上方时上下翻过来：搜索框和最新的条目挨着光标，越往上越早。关掉后，搜索框始终在窗口顶部</source>
+        <translation>При открытии над курсором окно переворачивается: поле поиска и самая новая запись рядом с курсором, старее — выше. Выключено: поле поиска всегда вверху окна</translation>
+    </message>
+    <message>
+        <source>始终从上往下排，搜索框在条目下面</source>
+        <translation>Записи всегда идут сверху вниз, поле поиска ниже записей</translation>
+    </message>
+    <message>
+        <source>搜索框始终在窗口顶部，最新的条目在最上面</source>
+        <translation>Поле поиска всегда вверху окна, самая новая запись — первая сверху</translation>
     </message>
     <message>
         <source>搜索框位置</source>
@@ -10516,8 +10532,8 @@
         <translation>Лимит размера документов</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF 和 WPS 文件</source>
-        <translation>Word, Excel, PowerPoint, PDF и файлы WPS</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub 文件</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS и EPUB</translation>
     </message>
     <message>
         <source>列表里没有这类文件</source>
@@ -10578,8 +10594,8 @@
         <translation>Windows, Program Files, AppData и прочее; много файлов замедляет поиск</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF 和 WPS 文件，图片里的文字除外</source>
-        <translation>Word, Excel, PowerPoint, PDF и файлы WPS; текст на картинках не распознается</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub，图片里的文字除外</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS и EPUB; текст на картинках не распознается</translation>
     </message>
     <message>
         <source>“固定”和分组里的不算，一直保留</source>
@@ -11384,11 +11400,11 @@
     </message>
     <message>
         <source>打开最多</source>
-        <translation>Наиболее открытые</translation>
+        <translation>Чаще открытые</translation>
     </message>
     <message>
-        <source>如 ^IMG_d{4}；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:</source>
-        <translation>Например ^IMG_d{4}; ext:, !слово (исключить) и « | » работают как обычно. Нажмите Ctrl+R в строке поиска, чтобы включить; при включении рядом со строкой поиска отображается .*. Когда выключено, все равно можно поставить regex: перед отдельным словом</translation>
+        <source>如 %1；ext:、!排除、“ | ”照常可用。在搜索框里按 Ctrl+R 开关，开着时搜索框旁显示 .*。不开时也可在单个词前加 regex:</source>
+        <translation>Например %1; ext:, !слово (исключить) и « | » работают как обычно. Нажмите Ctrl+R в строке поиска, чтобы включить; при включении рядом со строкой поиска отображается .*. Когда выключено, все равно можно поставить regex: перед отдельным словом</translation>
     </message>
     <message>
         <source>收藏的样式</source>
@@ -11509,7 +11525,7 @@
     </message>
     <message>
         <source>单击预览</source>
-        <translation>Клик для предпросмотра</translation>
+        <translation>Клик — просмотр</translation>
     </message>
     <message>
         <source>在搜索结果里按它预览选中的文件，再按一次关闭</source>
@@ -11997,11 +12013,11 @@
     </message>
     <message>
         <source>输入光标旁</source>
-        <translation>Рядом с курсором ввода</translation>
+        <translation>У курсора ввода</translation>
     </message>
     <message>
         <source>鼠标指针旁</source>
-        <translation>Рядом с указателем мыши</translation>
+        <translation>У указателя мыши</translation>
     </message>
     <message>
         <source>打开搜索框还没输入时列出最近打开或最近修改的项目；底栏也能切换（Ctrl+S）。收藏由下面的开关单独控制</source>
@@ -13651,8 +13667,8 @@
         <translation>Запущенные</translation>
     </message>
     <message>
-        <source>正在运行的程序，Enter 切换过去</source>
-        <translation>Открытые окна; Enter переключает между ними</translation>
+        <source>开着的窗口和托盘里的程序，Enter 切换过去或打开</source>
+        <translation>Открытые окна и программы в трее; Enter переключает или запускает</translation>
     </message>
     <message>
         <source>打开最多的应用</source>
@@ -15428,6 +15444,10 @@
     <message>
         <source>以后都开在这里，设置 › 剪贴板里可以改回</source>
         <translation>Теперь окно открывается здесь; вернуть: Настройки › Буфер обмена</translation>
+    </message>
+    <message>
+        <source>已启用：呼出键再按一次展开，Esc 关闭（设置里可改回）</source>
+        <translation>Включено; закрыть — Esc (Настройки › Горячие клавиши)</translation>
     </message>
 </context>
 <context>
@@ -17602,6 +17622,66 @@
         <source>仅在云端，未下载到这台电脑</source>
         <translation>Только в облаке, не скачано на этот ПК</translation>
     </message>
+    <message>
+        <source>压缩包里没有文件</source>
+        <translation>В архиве нет файлов</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n 项</source>
+        <translation>
+            <numerusform>%n элемент</numerusform>
+            <numerusform>%n элемента</numerusform>
+            <numerusform>%n элементов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>解压后 %1</source>
+        <translation>В распакованном виде: %1</translation>
+    </message>
+    <message>
+        <source>压缩包很大，一时读不完，下面只是已经读到的部分</source>
+        <translation>Архив большой и прочитан не полностью: ниже только прочитанная часть</translation>
+    </message>
+    <message>
+        <source>里面的文件太多，下面只是读到的部分</source>
+        <translation>Внутри слишком много файлов: ниже только прочитанные</translation>
+    </message>
+    <message>
+        <source>压缩包不完整或已损坏，下面只是读到的部分</source>
+        <translation>Архив неполный или повреждён: ниже только то, что удалось прочитать</translation>
+    </message>
+    <message numerus="yes">
+        <source>还有 %n 项没有显示</source>
+        <translation>
+            <numerusform>Ещё %n элемент не показан</numerusform>
+            <numerusform>Ещё %n элемента не показано</numerusform>
+            <numerusform>Ещё %n элементов не показано</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>文件内容加了密码，解压时要输入</source>
+        <translation>Содержимое файлов защищено паролем: он понадобится при распаковке</translation>
+    </message>
+    <message>
+        <source>文件名也加了密码，要输入密码才看得到</source>
+        <translation>Имена файлов тоже защищены паролем</translation>
+    </message>
+    <message>
+        <source>读不出来：文件已损坏，或是不支持的格式</source>
+        <translation>Не читается: повреждён или формат не поддерживается</translation>
+    </message>
+    <message>
+        <source>没能读出来</source>
+        <translation>Не удалось прочитать</translation>
+    </message>
+    <message>
+        <source>里面的文件</source>
+        <translation>Внутри</translation>
+    </message>
+    <message>
+        <source>%1，%2</source>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>ws::FolderMenu</name>
@@ -18085,6 +18165,14 @@
     <message>
         <source>要接着看别的结果？按 Ctrl+T 钉住，打开后搜索框不收起</source>
         <translation>Проверяете несколько результатов? Ctrl+T закрепляет окно, поэтому поисковая строка не исчезнет после открытия</translation>
+    </message>
+    <message>
+        <source>呼出键再按一次，也能展开面板（关闭改用 Esc）</source>
+        <translation>Повторный вызов раскроет (закрыть — Esc)</translation>
+    </message>
+    <message>
+        <source>启用</source>
+        <translation>Включить</translation>
     </message>
     <message>
         <source>%1已经是这样了</source>
@@ -19062,6 +19150,10 @@
         <translation>Эта строка только что изменилась. Проверьте, затем кликните снова</translation>
     </message>
     <message>
+        <source>有新变化，鼠标移开后刷新</source>
+        <translation>Есть изменения. Список обновится, когда вы уберёте указатель</translation>
+    </message>
+    <message>
         <source>打开所在位置</source>
         <translation>Открыть расположение файла</translation>
     </message>
@@ -19775,6 +19867,10 @@
         <translation>Имя</translation>
     </message>
     <message>
+        <source>匹配内容</source>
+        <translation>Совпадение</translation>
+    </message>
+    <message>
         <source>路径</source>
         <translation>Путь</translation>
     </message>
@@ -20066,6 +20162,14 @@
             <numerusform>%n плагин. Список получен %1</numerusform>
             <numerusform>%n плагина. Список получен %1</numerusform>
             <numerusform>%n плагинов. Список получен %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n 个插件；没连上插件库，这是安装包自带的列表</source>
+        <translation>
+            <numerusform>%n плагин. Библиотека недоступна, это список из установщика</numerusform>
+            <numerusform>%n плагина. Библиотека недоступна, это список из установщика</numerusform>
+            <numerusform>%n плагинов. Библиотека недоступна, это список из установщика</numerusform>
         </translation>
     </message>
     <message>

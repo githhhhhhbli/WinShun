@@ -2204,7 +2204,7 @@ void Clipboard::copyFormula(const QString& text, ClipFormula formula, const QByt
     ClipWrite write;
     write.text = text;
     // Word makes an equation of MathML in these formats (as MathType puts it
-    // there; checked in Word 2026-11-26, docs/validation/formula-ocr), the
+    // there; checked in Word 2026-11-26), the
     // text is for every other program. Kept with the entry as a Word
     // equation's own formats are (ClipboardWatcher): pasted again the same.
     if (formula == ClipFormula::MathMl) {
@@ -3184,3 +3184,5 @@ void Clipboard::prepareMenuWindow(QWindow* menu) const
 }
 
 } // namespace ws
+
+#include "moc_Clipboard.cpp"
