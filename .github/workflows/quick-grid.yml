@@ -84,7 +84,7 @@ jobs:
           # This pinned aqt revision supports the compiler-specific Windows SDK directory.
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7'
           arch: win64_msvc2022_64
-      - name: Build and diagnose updater tests first
+      - name: Build release test targets and diagnose updater
         if: steps.merge.outputs.candidate != ''
         shell: pwsh
         run: |
@@ -95,8 +95,8 @@ jobs:
           $build = Join-Path $env:RUNNER_TEMP 'quick-grid-build'
           cmake --preset release -B $build
           if ($LASTEXITCODE -ne 0) { throw 'Updater test configure failed' }
-          cmake --build $build --config Release --target tst_updater
-          if ($LASTEXITCODE -ne 0) { throw 'Updater test build failed' }
+          cmake --build $build --config Release --target tst_updater tst_quickgrid tst_quickgridplacement
+          if ($LASTEXITCODE -ne 0) { throw 'Quick Grid or updater test build failed' }
           ctest --test-dir $build -C Release --verbose --no-tests=error -R '^tst_updater$'
           if ($LASTEXITCODE -ne 0) {
             $exe = @(Get-ChildItem -LiteralPath $build -Recurse -Filter 'tst_updater.exe' -File)
@@ -246,7 +246,8 @@ jobs:
             | awk '
                 /^## 下载 · Downloads[[:blank:]]*$/ { downloads++; skipping=1; next }
                 /^## / && skipping { skipping=0 }
-                !skipping { print }
+                { sub(/，离线安装包带上了官方插件。$/, "。") }
+                !skipping && tolower($0) !~ /离线安装包|offline installer|offline-setup[.]exe/ { print }
                 END { if (downloads != 1 || skipping) exit 1 }
               ' > "$RUNNER_TEMP/upstream-changelog.md"
           {
