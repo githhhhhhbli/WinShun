@@ -246,7 +246,8 @@ jobs:
             | awk '
                 /^## 下载 · Downloads[[:blank:]]*$/ { downloads++; skipping=1; next }
                 /^## / && skipping { skipping=0 }
-                !skipping { print }
+                { sub(/，离线安装包带上了官方插件。$/, "。") }
+                !skipping && tolower($0) !~ /离线安装包|offline installer|offline-setup[.]exe/ { print }
                 END { if (downloads != 1 || skipping) exit 1 }
               ' > "$RUNNER_TEMP/upstream-changelog.md"
           {
