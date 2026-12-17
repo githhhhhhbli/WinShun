@@ -115,7 +115,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $cmake = Get-Content -Raw CMakeLists.txt
-          if ($cmake -notmatch 'project\(WinShun\s+VERSION\s+(\d+\.\d+\.\d+)') { throw 'Missing WinShun version' }
+          if ($cmake -notmatch 'project\s*\(\s*WinShun\s+VERSION\s+(\d+\.\d+\.\d+)') { throw 'Missing WinShun version' }
           $version = $Matches[1]
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path -LiteralPath $iscc)) {
