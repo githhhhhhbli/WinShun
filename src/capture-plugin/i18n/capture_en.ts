@@ -929,6 +929,10 @@
         <translation>Move the area, with Shift resize it</translation>
     </message>
     <message>
+        <source>四边外扩 / 内缩选区</source>
+        <translation>Expand / shrink all sides</translation>
+    </message>
+    <message>
         <source>长截图 / 录屏</source>
         <translation>Long screenshot / record</translation>
     </message>
@@ -1016,8 +1020,12 @@
         <translation>Done: the pin shows the edited picture</translation>
     </message>
     <message>
-        <source>框选前扩大 / 缩小框选范围；有工具或选中对象时改粗细</source>
-        <translation>Grows / shrinks the selection before you select; changes the size while a tool is on or an object is selected</translation>
+        <source>框选前切换识别范围；框选后四边同步扩缩 4 像素（Ctrl 1 像素、Shift 10 像素）；有工具或选中对象时改粗细，Alt+滚轮仍扩缩选区</source>
+        <translation>Before selecting: switch the detected outline; after: expand / shrink all four sides by 4 px (Ctrl: 1 px, Shift: 10 px); with a tool or selected object: change size, Alt+wheel still expands / shrinks</translation>
+    </message>
+    <message>
+        <source>框选后四边同步外扩 / 内缩 4 像素，Ctrl 1 像素（开着标注工具时也有效）</source>
+        <translation>After selecting: expand / shrink all four sides by 4 px, with Ctrl 1 px (works with an annotation tool on too)</translation>
     </message>
     <message>
         <source>框选前开关“只检测窗口”：只框整个窗口，不框里面的按钮等界面元素；下次截图沿用</source>
@@ -1034,6 +1042,14 @@
     <message>
         <source>框选时拖出正方形；拖选区的边或角时保持原来的比例</source>
         <translation>Drawing the area: a square; dragging its edge or corner: keeps its shape</translation>
+    </message>
+    <message>
+        <source>拖选区的边或角时按住 Alt</source>
+        <translation>Hold Alt while dragging an edge or corner</translation>
+    </message>
+    <message>
+        <source>以选区中心对称缩放，配合 Shift 同时保持比例</source>
+        <translation>Resize symmetrically about the centre; with Shift, keep the shape too</translation>
     </message>
     <message>
         <source>框选时按住空格</source>
@@ -1525,6 +1541,35 @@
     <message>
         <source>识别窗口里的元素</source>
         <translation>Find elements inside windows</translation>
+    </message>
+    <message>
+        <source>选框切换过渡动画</source>
+        <translation>Outline transition animation</translation>
+    </message>
+    <message>
+        <source>框选前鼠标在窗口和界面元素之间移动时，选框平滑缩放过渡，快速划过元素间隙时不闪烁。系统关闭“动画效果”时自动停用。</source>
+        <translation>Smoothly eases the outline as the pointer moves between windows and UI elements before selection, preventing flashes across narrow gaps. Disabled automatically when Windows animation effects are off.</translation>
+    </message>
+    <message>
+        <source>动画;过渡;缩放;闪烁;速率;速度;丝滑;PixPin;hover;animation;transition</source>
+        <translation>animation;transition;scale;flicker;speed;rate;smooth;PixPin;hover</translation>
+    </message>
+    <message>
+        <source>关闭</source>
+        <comment>hover animation</comment>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <source>快</source>
+        <translation>Fast</translation>
+    </message>
+    <message>
+        <source>标准</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>柔和</source>
+        <translation>Gentle</translation>
     </message>
     <message>
         <source>挂到晾衣绳</source>

@@ -101,7 +101,11 @@ Window {
     readonly property string clipboardOpenKeys: [editor.doubleCtrl && editor.doubleTapAction === "clipboard" ? qsTr("双击 %1").arg(tapKey) : "", editor.clipboardTapInForce ? qsTr("双击 %1").arg(editor.clipboardTapInForce) : "", editor.clipboardWinV ? "Win+V" : "", editor.clipboardHotkey].filter(keys => keys.length > 0).join(" / ")
     // 按键一览: every shortcut of the search box and the clipboard (Shortcuts),
     // in sections [{title, note, rows: [{keys, text, setting}]}].
+    // Skipped until the Keys page or search needs it, avoiding ~150 JS object
+    // allocations on Settings open and on every unrelated editor.changed().
     readonly property var shortcutSections: {
+        if (!keysSlot.item && !shortcutsWanted && !allPagesLoaded)
+            return []
         const context = {
             all: true,
             openKeys: window.openKeys,
@@ -518,9 +522,9 @@ Window {
     }
     // Everything made now (showSetting, which looks a row up at once).
     function loadAllPages() {
-        makeShortcuts(shortcutSections.length) // before allPagesLoaded: the search finds them too
         for (let i = 0; i < pageSlots.length; ++i)
             pageSlots[i].load()
+        makeShortcuts(shortcutSections.length) // after keysSlot loads so shortcutSections is populated
         fillTimer.stop()
         allPagesLoaded = true
     }
@@ -719,8 +723,8 @@ Window {
         const title = pages[index].title
         const pid = entry.pluginId ?? ""
         if (index === pluginsPage && ((entry.tab ?? 0) === 0 || (entry.tab ?? 0) === 1) && pid.length > 0) {
-            const card = pageItem(pluginsPage)?.parts.pluginsSection.cardOf(pid)
-            return title + " › " + (card?.name ?? pid)
+            const name = pageItem(pluginsPage)?.parts.pluginsSection.pluginName(pid)
+            return title + " › " + (name && name.length > 0 ? name : pid)
         }
         const tabs = pageTabs[index] ?? []
         const tabIdx = entry.tab ?? 0
@@ -815,7 +819,7 @@ Window {
                 const section = pageItem(pluginsPage)?.parts.pluginsSection
                 if (section) {
                     const targetPlugin = entry.pluginId ?? ""
-                    if (targetPlugin.length > 0 && section.cardOf(targetPlugin))
+                    if (targetPlugin.length > 0 && window.editor.plugins.hasPlugin(targetPlugin))
                         section.open(targetPlugin)
                     else
                         section.expandedIds = []
@@ -1333,8 +1337,11 @@ Window {
     function layoutNow() {
         for (let i = 0; i < page.children.length; ++i) {
             const child = page.children[i]
-            if (child.layoutNow)
-                child.layoutNow()
+            if (!child.visible || !child.layoutNow)
+                continue
+            if (!searching && child.index !== undefined && child.index !== currentPage && child.implicitHeight <= 0)
+                continue
+            child.layoutNow()
         }
         page.forceLayout()
     }
@@ -2345,6 +2352,7 @@ Window {
                     view: flick
                     viewY: flick.y
                     itemY: page.y
+                    dpr: window.dpr
                     pixelBias: 0.02
                 },
                 Translate {
@@ -3803,6 +3811,7 @@ Window {
                                 required property string modelData
 
                                 width: Math.min(196, (themeCards.width - themeCards.spacing * 2) / 3)
+                                dpr: window.dpr
                                 mode: modelData
                                 label: themeCards.labels[index]
                                 selected: window.editor.theme === modelData
@@ -3839,6 +3848,7 @@ Window {
 
                                 objectName: "styleCard_" + modelData
                                 width: Math.min(196, (styleCards.width - styleCards.spacing * (styleCards.columns - 1)) / styleCards.columns)
+                                dpr: window.dpr
                                 look: Theme.lookFor(modelData)
                                 label: styleCards.labels[index]
                                 selected: window.editor.uiStyle === modelData
@@ -6588,6 +6598,34 @@ Window {
                 }
 
                 SettingRow {
+                    title: qsTr("默认打开形态")
+                    keywords: qsTr("全屏;默认全屏;最大化;铺满;搜索面板;小窗;打开方式;fullscreen;panel;maximized").split(";")
+                    description: qsTr("呼出 Win顺 时的默认界面：小搜索框轻量快捷，搜索面板适合筛选和预览，全屏面板直接铺满整个屏幕工作区")
+
+                    ScopeTabs {
+                        objectName: "openModeChoice"
+                        readonly property var choices: ["box", "panel", "fullscreen"]
+                        labels: [qsTr("小搜索框"), qsTr("搜索面板"), qsTr("全屏面板")]
+                        current: Math.max(0, choices.indexOf(window.editor.openMode))
+                        onActivated: (index) => window.editor.openMode = choices[index]
+                    }
+                }
+
+                SettingRow {
+                    title: qsTr("内容与文件夹搜索自动展开面板")
+                    keywords: qsTr("内容搜索;文件夹搜索;自动展开;搜索面板;右键;预览;content;folder;panel").split(";")
+                    description: qsTr("在资源管理器右键“在此搜索”，或在搜索框切到“内容”时，自动展开为搜索面板（沿用上次是否铺满屏幕）")
+
+                    ToggleSwitch {
+                        objectName: "autoPanelForContentSwitch"
+                        dpr: window.dpr
+                        enabled: window.editor.openMode === "box"
+                        checked: window.editor.autoPanelForContent
+                        onToggled: (on) => window.editor.autoPanelForContent = on
+                    }
+                }
+
+                SettingRow {
                     title: qsTr("每次打开时清空搜索")
                     keywords: qsTr("清空;清除;上次;保留;隐私;搜索框;clear;privacy").split(";")
                     description: qsTr("打开时搜索框是空的，回到“全部”；关掉时保留上次的文字并选中，直接输入就会替换")
@@ -8886,17 +8924,19 @@ Window {
 
                 SettingRow {
                     title: qsTr("单击一条时")
-                    keywords: qsTr("单击;点击;点一下;单击复制;单击粘贴;只复制;直接粘贴;双击;远程;手机;触屏").split(";")
-                    description: window.editor.clipboardClickAction === "copy"
-                                 ? qsTr("点一下就复制并收起剪贴板，到要用的地方按 Ctrl+V。按住 Ctrl 或 Shift 点击是多选")
-                                 : window.editor.clipboardClickAction === "paste"
-                                   ? qsTr("点一下就粘贴，和 Windows 自带的剪贴板一样，手机远程操作时也方便。按住 Ctrl 或 Shift 点击是多选")
-                                   : qsTr("点一下预览，双击或按 Enter 粘贴。按住 Ctrl 或 Shift 点击是多选")
+                    keywords: qsTr("单击;点击;点一下;仅选中;不预览;关闭;off;单击复制;单击粘贴;只复制;直接粘贴;双击;远程;手机;触屏").split(";")
+                    description: window.editor.clipboardClickAction === "none"
+                                 ? qsTr("点一下只选中这一条，不打开预览，双击或按 Enter 粘贴。按住 Ctrl 或 Shift 点击是多选")
+                                 : window.editor.clipboardClickAction === "copy"
+                                   ? qsTr("点一下就复制并收起剪贴板，到要用的地方按 Ctrl+V。按住 Ctrl 或 Shift 点击是多选")
+                                   : window.editor.clipboardClickAction === "paste"
+                                     ? qsTr("点一下就粘贴，和 Windows 自带的剪贴板一样，手机远程操作时也方便。按住 Ctrl 或 Shift 点击是多选")
+                                     : qsTr("点一下预览，双击或按 Enter 粘贴。按住 Ctrl 或 Shift 点击是多选")
 
                     ScopeTabs {
                         objectName: "clipboardClickChoice"
-                        readonly property var actions: ["select", "copy", "paste"]
-                        labels: [qsTr("预览"), qsTr("复制"), qsTr("粘贴")]
+                        readonly property var actions: ["none", "select", "copy", "paste"]
+                        labels: [qsTr("仅选中"), qsTr("预览"), qsTr("复制"), qsTr("粘贴")]
                         current: Math.max(0, actions.indexOf(window.editor.clipboardClickAction))
                         onActivated: (index) => window.editor.clipboardClickAction = actions[index]
                     }
@@ -10215,6 +10255,7 @@ Window {
         visible: active
         Component.onCompleted: window.frame.addPopup(webDialog)
         sourceComponent: WebShortcutForm {
+            dpr: window.dpr
             editor: window.editor
             index: window.webEditing
             // Copy the draft once. Saving rebuilds the list and its delegates.

@@ -2,6 +2,7 @@
 #include "AppCatalog.h"
 #include "Clipboard.h"
 #include "ContentPane.h"
+#include "Elide.h"
 #include "FilePreview.h"
 #include "History.h"
 #include "IndexService.h"
@@ -9,12 +10,15 @@
 #include "Placement.h"
 #include "Preview.h"
 #include "QuickLook.h"
+#include "ResultModel.h"
 #include "SearchEngine.h"
 #include "SystemCatalog.h"
 #include "SystemTheme.h"
 #include "WindowFrame.h"
 #include "platform/ClipboardWatcher.h"
 #include "platform/Integrity.h"
+#include "platform/PreviewHost.h"
+#include "platform/Shell.h"
 
 #include <QDateTime>
 #include <QBuffer>
@@ -448,15 +452,19 @@ bool checkPreviewInteractions(QQmlEngine* engine, const QDir& output)
             lookWindow->resize(660, 440);
             wait(150);
             auto* page = named(lookWindow->contentItem(), u"previewMarkdownText");
+            auto* copyAll = named(lookWindow->contentItem(), u"previewCopyAll");
             check(look->markdownRendered() && page && page->isVisible(), u"#691: a .md is laid out"_s);
+            check(look->hasText() && copyAll && copyAll->isVisible(), u"#755: copy-all button is shown for Markdown"_s);
+            check(look->allText().contains(u"# 发版清单") && look->allText().contains(u"winget install LingCore.WinShun"),
+                u"#755: allText returns the full Markdown source"_s);
             check(!look->markdownText().contains(u"shields.io"), u"#691: no picture from the internet"_s);
             check(lookWindow->grabWindow().save(output.filePath(u"markdown.png"_s)), u"markdown screenshot"_s);
             if (page) {
-                QMetaObject::invokeMethod(page, "selectAll");
+                check(look->selectAll(), u"#755: selectAll succeeds on rendered Markdown"_s);
                 wait(50);
                 const QString picked = look->selectedText();
                 check(picked.contains(u"发版清单") && picked.contains(u"winget install LingCore.WinShun") && !picked.contains(u'#'),
-                    u"#691: what is picked is the words as laid out, got: "_s + picked.left(60));
+                    u"#691/#755: selectAll picks all laid out words, got: "_s + picked.left(60));
             }
             auto* source = named(lookWindow->contentItem(), u"previewSource");
             check(source && source->isVisible(), u"#691: a button shows the source"_s);
@@ -464,9 +472,30 @@ bool checkPreviewInteractions(QQmlEngine* engine, const QDir& output)
                 QMetaObject::invokeMethod(source, "clicked");
             wait(100);
             check(!look->markdownRendered() && look->lineCount() > 0 && !look->hasSelection(), u"#691: the source"_s);
+            check(look->selectAll() && look->selectedText() == look->allText(),
+                u"#755: selectAll in Markdown source selects every line"_s);
             check(lookWindow->grabWindow().save(output.filePath(u"markdown-source.png"_s)), u"markdown source screenshot"_s);
             look->toggleMarkdownSource();
             check(look->markdownRendered(), u"#691: laid out again"_s);
+            quickLook.close();
+
+            // GitHub #755: long plain-text file spanning multiple screens: selectAll covers off-screen rows too.
+            const QString longTxt = QDir::toNativeSeparators(profile.filePath(u"长文档.txt"_s));
+            QStringList expectedLines;
+            for (int i = 1; i <= 120; ++i)
+                expectedLines << u"第 %1 行示例文本内容"_s.arg(i);
+            const QString expectedBody = expectedLines.join(u'\n');
+            QFile txtFile(longTxt);
+            check(txtFile.open(QIODevice::WriteOnly) && txtFile.write(expectedBody.toUtf8()) > 0, u"#755: write long txt"_s);
+            txtFile.close();
+            look->show({.path = longTxt, .name = u"长文档.txt"_s});
+            for (int i = 0; i < 100 && (look->reading() || !lookWindow->isVisible()); ++i)
+                wait(20);
+            wait(120);
+            check(look->hasText() && !look->markdownRendered() && copyAll && copyAll->isVisible(),
+                u"#755: plain text preview shows copy-all button"_s);
+            check(look->selectAll() && look->selectedText() == expectedBody && look->allText() == expectedBody,
+                u"#755: selectAll and allText include off-screen lines of long txt"_s);
             quickLook.close();
         }
 
@@ -617,8 +646,163 @@ bool checkPreviewInteractions(QQmlEngine* engine, const QDir& output)
             wait(80);
             lookWindow->grabWindow().save(output.filePath(u"wide-hint.png"_s));
             check(off && bar->height() == off->height() + 12, u"with room, the hint is beside its keys"_s);
+            bar->setProperty("visible", false);
+        }
+        // GitHub #764: a failed document preview explains what failed and offers
+        // both 导出诊断 and 重试 without crowding or clipping at narrow or wide sizes.
+        {
+            int exported = 0;
+            FilePreview::setDiagnosticsExporter([&exported](std::function<void(const QString&)> done) {
+                ++exported;
+                if (done)
+                    done({});
+            });
+            PreviewHost::Failure fail;
+            fail.step = PreviewHost::Failure::Drawing;
+            fail.error = E_FAIL;
+            PreviewHost::HandlerInfo info;
+            info.extension = u".docx"_s;
+            info.name = u"Microsoft Word previewer"_s;
+            info.server = u"prevhost.exe"_s;
+            look->setPlainForCheck(FilePreview::HandlerFailed, PreviewHost::failureMessage(fail, info));
+            auto* whyBar = named(lookWindow->contentItem(), u"previewWhyPlain");
+            auto* whyText = named(lookWindow->contentItem(), u"previewWhyReason");
+            auto* diagBtn = named(lookWindow->contentItem(), u"previewExportDiagnostics");
+            auto* retryBtn = named(lookWindow->contentItem(), u"previewShowFormatted");
+            picture(u"handler-failed-narrow.png"_s);
+            check(whyBar && whyBar->isVisible(), u"failed preview shows its reason bar"_s);
+            check(whyText && !whyText->property("truncated").toBool()
+                    && whyText->property("contentWidth").toReal() <= whyText->width() + 1,
+                u"narrow, the failure reason is whole"_s);
+            check(diagBtn && diagBtn->isVisible() && diagBtn->mapToScene({0, 0}).x() >= 0
+                    && retryBtn && retryBtn->isVisible()
+                    && retryBtn->mapToScene({retryBtn->width(), 0}).x() <= lookWindow->width(),
+                u"narrow, both 导出诊断 and 重试 stay within the window"_s);
+            check(whyText && diagBtn
+                    && whyText->mapToScene({0, whyText->height()}).y() <= diagBtn->mapToScene({0, 0}).y() + 1,
+                u"narrow, stacked failure text stays above the buttons"_s);
+            lookWindow->resize(820, 480);
+            wait(80);
+            lookWindow->grabWindow().save(output.filePath(u"handler-failed-wide.png"_s));
+            check(whyText && diagBtn
+                    && whyText->mapToScene({whyText->width(), 0}).x() <= diagBtn->mapToScene({0, 0}).x() + 1,
+                u"wide, failure text sits beside the buttons without overlap"_s);
+            PreviewHost::Failure notReg;
+            notReg.step = PreviewHost::Failure::Starting;
+            notReg.error = REGDB_E_CLASSNOTREG;
+            PreviewHost::HandlerInfo wpsInfo;
+            wpsInfo.extension = u".docx"_s;
+            wpsInfo.progId = u"KWPS.Document.12"_s;
+            look->setPlainForCheck(FilePreview::HandlerFailed, PreviewHost::failureMessage(notReg, wpsInfo));
+            wait(40);
+            lookWindow->grabWindow().save(output.filePath(u"handler-failed-wps.png"_s));
+            check(whyText && !whyText->property("truncated").toBool()
+                    && whyText->mapToScene({whyText->width(), 0}).x() <= diagBtn->mapToScene({0, 0}).x() + 1,
+                u"wide, WPS repair hint fits beside buttons without clipping or overlap"_s);
+            look->exportDiagnostics();
+            wait(40);
+            check(exported == 1 && whyText && whyText->property("text").toString().contains(u"WinShun-diagnostics.zip"_s),
+                u"导出诊断 runs the exporter and confirms what to send"_s);
+            look->setPlainForCheck(FilePreview::Formatted, {});
+            FilePreview::setDiagnosticsExporter({});
         }
         look->setWindowFactory({});
+    }
+    // ResultModel precision role diffing, timestamp parity, Elide cache bit-exactness, and elevatable suffix check.
+    {
+        ResultModel model;
+        SearchResults rows;
+        const std::uint32_t stamps[] {1'704'067'200u, 1'720'000'000u, 1'750'500'123u, 0u};
+        for (int i = 0; i < 6; ++i) {
+            SearchResult r;
+            r.name = i == 0 ? u"年度财务报告_2026.docx"_s : u"report_item_%1.txt"_s.arg(i);
+            r.path = u"D:\\工作目录\\项目报告\\"_s + r.name;
+            r.modified = stamps[i % 4];
+            r.created = stamps[(i + 1) % 4];
+            rows.append(r);
+        }
+        model.assign(rows, {u"rep"_s});
+        struct Change {
+            int top = 0;
+            int bottom = 0;
+            QList<int> roles;
+        };
+        QList<Change> changes;
+        const auto conn = QObject::connect(&model, &QAbstractItemModel::dataChanged, &model,
+            [&](const QModelIndex& tl, const QModelIndex& br, const QList<int>& roles) {
+                changes.append({tl.row(), br.row(), roles});
+            });
+        SearchResults updated = rows;
+        updated[4].name = u"report_changed_4.pdf"_s;
+        updated[4].path = u"D:\\工作目录\\report_changed_4.pdf"_s;
+        updated[5].name = u"report_changed_5.pdf"_s;
+        updated[5].path = u"D:\\工作目录\\report_changed_5.pdf"_s;
+        model.assign(std::move(updated), {u"report"_s});
+        QObject::disconnect(conn);
+
+        const bool sawFullChanged = std::ranges::any_of(changes, [](const Change& c) {
+            return c.top == 4 && c.bottom == 5 && c.roles.isEmpty();
+        });
+        const bool sawTargetedUnchanged = std::ranges::any_of(changes, [](const Change& c) {
+            return c.top == 0 && c.bottom == 3 && !c.roles.isEmpty()
+                && c.roles.contains(ResultModel::NameHtmlRole) && c.roles.contains(ResultModel::NameMatchesRole)
+                && c.roles.contains(ResultModel::FolderMatchesRole) && !c.roles.contains(ResultModel::IconRole);
+        });
+        check(sawFullChanged && sawTargetedUnchanged,
+            u"ResultModel::assign separates changed rows from highlight-only unchanged rows"_s);
+
+        // Local yyyy-MM-dd HH:mm formatter parity with QDateTime::toLocalTime().
+        bool dateParity = true;
+        for (int i = 0; i < 4; ++i) {
+            const std::uint32_t ts = stamps[i];
+            const QString expected = knownTime(ts) == 0 ? QString()
+                : QDateTime::fromSecsSinceEpoch(ts).toLocalTime().toString(u"yyyy-MM-dd HH:mm"_s);
+            const QString got = model.data(model.index(i), ResultModel::ModifiedDateRole).toString();
+            if (got != expected)
+                dateParity = false;
+        }
+        check(dateParity, u"ResultModel ModifiedDateRole matches QDateTime local formatting"_s);
+
+        // Compiled highlight cache matches both NameHtmlRole / NameMatchesRole / FolderMatchesRole.
+        const QVariantList nameM = model.data(model.index(1), ResultModel::NameMatchesRole).toList();
+        const QString nameH = model.data(model.index(1), ResultModel::NameHtmlRole).toString();
+        check(nameM.size() == 2 && nameM[0].toInt() == 0 && nameM[1].toInt() == 6 && nameH.contains(u"<b>report</b>"_s),
+            u"ResultModel compiled highlights match expected spans"_s);
+
+        // Elide cache parity across ASCII, CJK, emoji surrogate pairs, HTML escaping, bold/non-bold, and narrow widths.
+        QFont f;
+        f.setPixelSize(14);
+        QFont boldFont = f;
+        boldFont.setBold(true);
+        const QColor col(u"#005FB8"_s);
+        const QString samples[] {
+            u"F:\\项目资料\\2026\\年度财务报告_<final>&\"v3\"_🔥_release.pdf"_s,
+            u"very_long_ascii_filename_for_elide_cache_verification_2026.tar.gz"_s,
+            u"short.txt"_s,
+        };
+        bool elideParity = true;
+        for (const QString& s : samples) {
+            const elide::Ranges r {{4, 6}, {16, 4}};
+            for (const qreal w : {-10.0, 0.0, 90.0, 180.0, 800.0}) {
+                for (const bool b : {true, false}) {
+                    elide::clearMetricsCache();
+                    const QString cold = elide::shortenedHtml(s, r, w, b ? f : boldFont, col, b);
+                    const QString warm = elide::shortenedHtml(s, r, w, b ? f : boldFont, col, b);
+                    if (cold != warm)
+                        elideParity = false;
+                }
+            }
+        }
+        check(elideParity, u"elide::shortenedHtml cached and uncached outputs are bit-identical"_s);
+
+        // Zero-allocation canRunAsAdministrator suffix parity.
+        const bool elevOk = shell::canRunAsAdministrator(u"C:\\Tools\\app.exe"_s)
+            && shell::canRunAsAdministrator(u"C:\\Tools\\run.CMD"_s)
+            && shell::canRunAsAdministrator(u"C:\\Tools\\script.ps1"_s)
+            && !shell::canRunAsAdministrator(u"C:\\Tools\\.exe"_s)
+            && !shell::canRunAsAdministrator(u"C:\\dir.exe\\readme.txt"_s)
+            && !shell::canRunAsAdministrator(u"C:\\Tools\\app.exex"_s);
+        check(elevOk, u"shell::canRunAsAdministrator matches executable suffixes without false positives"_s);
     }
     QFile report(output.filePath(u"preview-interactions.json"_s));
     if (!report.open(QIODevice::WriteOnly)) return false;

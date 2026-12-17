@@ -66,11 +66,13 @@ void CaptureScreen::setImage(const QImage& image)
 }
 
 void CaptureScreen::setState(const QRect& hover, const QRect& selection, bool dimmed, bool adjusting, bool magnifierShown,
-    bool home, const QRect& annotationArea)
+    bool home, const QRect& annotationArea, bool hoverImmediate)
 {
-    if (hover == m_hover && selection == m_selection && dimmed == m_dimmed && adjusting == m_adjusting
+    const bool flushHold = hoverImmediate && m_hoverMotion.holding() && hover == m_hover;
+    if (!flushHold && hover == m_hover && selection == m_selection && dimmed == m_dimmed && adjusting == m_adjusting
         && magnifierShown == m_magnifierShown && home == m_home && annotationArea == m_annotationArea)
         return;
+    const bool hoverChanged = hover != m_hover || flushHold;
     m_hover = hover;
     m_selection = selection;
     m_home = home;
@@ -78,7 +80,31 @@ void CaptureScreen::setState(const QRect& hover, const QRect& selection, bool di
     m_dimmed = dimmed;
     m_adjusting = adjusting;
     m_magnifierShown = magnifierShown;
+    bool visualChanged = false;
+    if (hoverChanged)
+        visualChanged = m_hoverMotion.setTarget(hover, hoverImmediate);
     emit changed();
+    if (visualChanged)
+        emit hoverVisualChanged();
+}
+
+void CaptureScreen::setHoverSpeed(HoverSpeed speed)
+{
+    if (m_hoverMotion.setSpeed(speed))
+        emit hoverVisualChanged();
+}
+
+void CaptureScreen::stepHoverAnimation(double dtSeconds)
+{
+    // Cap a single frame step so a cold-frame hiccup does not skip the motion.
+    if (m_hoverMotion.advance(std::clamp(dtSeconds, 0.0, 0.05)))
+        emit hoverVisualChanged();
+}
+
+void CaptureScreen::snapHoverAnimation()
+{
+    if (m_hoverMotion.snapToLatest())
+        emit hoverVisualChanged();
 }
 
 void CaptureScreen::setMagnifierShown(bool shown)
@@ -278,7 +304,7 @@ QStringList CaptureSession::keyHintRows() const
             rows.append(u"pin"_s);
         if (m_lineAvailable && m_annot.keys().has(KeyAction::Hang))
             rows.append(u"hang"_s);
-        rows.append({u"arrows"_s, u"size"_s});
+        rows.append({u"arrows"_s, u"expand"_s, u"size"_s});
         if (m_ocrAvailable)
             rows.append(u"ocr"_s);
         // A long screenshot scrolls one window; no row with both keys cleared (#455).
@@ -366,6 +392,15 @@ void CaptureSession::setWindowsOnly(bool on)
         updateHover(m_cursorScreen, m_cursorAt);
         publish();
     }
+}
+
+void CaptureSession::setHoverAnimation(HoverSpeed speed)
+{
+    if (std::exchange(m_hoverSpeed, speed) == speed)
+        return;
+    for (CaptureScreen* s : m_screens)
+        s->setHoverSpeed(speed);
+    emit hoverAnimationChanged();
 }
 
 void CaptureSession::setHistoryAvailable(bool on)
@@ -533,6 +568,8 @@ void CaptureSession::begin(std::vector<CaptureScreen*> screens, Windows windows)
     m_phase = Phase::Hover;
     m_releaseClock.invalidate();
     m_grewByClick = false;
+    m_wheelExpandSum = 0;
+    m_wheelExpandNotched = false;
     m_handTool = m_keepTool ? m_lastTool : -1;
     m_toolArmed = false;
     m_recalledSelection = -1;
@@ -557,6 +594,7 @@ void CaptureSession::begin(std::vector<CaptureScreen*> screens, Windows windows)
     m_pickedCode.clear();
     m_hintPolicy.begin(hintNow()); // afresh (rule 8); publish() below sets its stage
     for (CaptureScreen* s : m_screens) {
+        s->setHoverSpeed(m_hoverSpeed);
         s->setFlash({});
         s->setNotice({});
         s->setColorFormat(m_colorFormat);
@@ -577,6 +615,8 @@ void CaptureSession::replaceShot(Windows windows, int screen, const QRect& rect,
     setRatio({});
     m_recalledSelection = -1;
     m_pendingButton = Qt::NoButton;
+    m_wheelExpandSum = 0;
+    m_wheelExpandNotched = false;
     m_windows = std::move(windows);
     m_desktop.m_image = {}; // the monitors show other pictures now
     m_hoverAll = false;
@@ -706,6 +746,8 @@ void CaptureSession::end()
     m_selection = {};
     m_previous = {};
     m_phase = Phase::Hover;
+    m_wheelExpandSum = 0;
+    m_wheelExpandNotched = false;
     if (std::exchange(m_sizeEditing, false))
         emit sizeEditingChanged();
     setRatio({});
@@ -844,11 +886,13 @@ QSize CaptureSession::dragRatio(Qt::KeyboardModifiers modifiers, QSize withShift
     return modifiers & Qt::ShiftModifier ? withShift : QSize();
 }
 
-void CaptureSession::shiftChanged(bool down)
+void CaptureSession::modifierChanged(Qt::KeyboardModifier modifier, bool down)
 {
-    if ((m_phase != Phase::Dragging && m_phase != Phase::Adjusting) || !screenAt(m_moveScreen))
+    if (!screenAt(m_moveScreen))
         return;
-    pointerMove(m_moveScreen, m_moveAt, m_moveModifiers.setFlag(Qt::ShiftModifier, down));
+    if (m_phase != Phase::Adjusting && !(m_phase == Phase::Dragging && modifier == Qt::ShiftModifier))
+        return;
+    pointerMove(m_moveScreen, m_moveAt, m_moveModifiers.setFlag(modifier, down));
 }
 
 void CaptureSession::carryDrag(QPoint delta)
@@ -1076,7 +1120,7 @@ void CaptureSession::refreshMagnifier()
         s->setMagnifierShown(wanted && s->index() == m_cursorScreen);
 }
 
-void CaptureSession::publish()
+void CaptureSession::publish(bool hoverImmediate)
 {
     syncAnnotation();
     const bool pressedOverPrevious = m_phase == Phase::Pressed && m_previous.screen >= 0;
@@ -1103,7 +1147,7 @@ void CaptureSession::publish()
             selection = shown.rect;
         }
         s->setState(hover, selection, m_active, adjusting, magnifier && s->index() == m_cursorScreen, s->index() == home,
-            desktopAnnotations ? m_desktop.bounds().translated(desktopHere) : QRect());
+            desktopAnnotations ? m_desktop.bounds().translated(desktopHere) : QRect(), hoverImmediate);
     }
     refreshKeyHints();
 }
@@ -1190,17 +1234,21 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
         const CaptureScreen* start = screenAt(m_startScreen);
         const CaptureScreen* desktop = screenAt(kDesktop);
         // Shift held: the shape it had when the edge or corner was taken hold of.
+        // Alt held: symmetric around the selection's middle (#763).
+        const bool symmetric = modifiers & Qt::AltModifier;
         const QSize ratio = dragRatio(modifiers, m_startRect.size());
+        const auto adjust = [&](const QRect& from, const QRect& bounds) {
+            return symmetric ? dragHandleSymmetric(from, m_handle, delta, ratio, bounds)
+                             : keepRatio(dragHandle(from, m_handle, delta, bounds), from, m_handle, ratio, bounds);
+        };
         Pick next;
         if (!desktop || hasAnnotations()) {
             // Annotations stay on the picture they were drawn on: the selection too.
-            const QRect bounds = start->bounds();
-            next = {m_startScreen, keepRatio(dragHandle(m_startRect, m_handle, delta, bounds), m_startRect, m_handle, ratio, bounds)};
+            next = {m_startScreen, adjust(m_startRect, start->bounds())};
         } else {
             // An edge or the whole selection may go onto another monitor (#409).
             const QRect from = m_startRect.translated(start->origin() - desktop->origin());
-            const QRect bounds = desktop->bounds();
-            next = fromDesktop(keepRatio(dragHandle(from, m_handle, delta, bounds), from, m_handle, ratio, bounds));
+            next = fromDesktop(adjust(from, desktop->bounds()));
             if (homeOf(next.screen, next.rect) < 0)
                 break; // all of it between monitors, on none: it stays where it was
         }
@@ -1223,7 +1271,7 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
     updateCursor(screen, p);
     if (moved)
         m_hintPolicy.input(hintNow()); // publish() below shows that
-    publish();
+    publish(m_phase != Phase::Hover && m_phase != Phase::Pressed);
 }
 
 void CaptureSession::pointerPress(int screen, QPoint p, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
@@ -1581,17 +1629,44 @@ void CaptureSession::wheel(int screen, QPoint p, int steps)
     publish();
 }
 
-void CaptureSession::wheelAngle(int screen, QPoint p, int angleDelta, qint64 nowMs)
+void CaptureSession::wheelAngle(int screen, QPoint p, int angleDelta, qint64 nowMs, Qt::KeyboardModifiers modifiers)
 {
     if (!m_active || angleDelta == 0)
         return;
     m_shiftAlone = false;
     hintInput();
-    if (m_annot.active() && inSpace(screen, m_annotScreen) && m_annotScreen == m_selection.screen
-        && (m_phase == Phase::Selected || m_phase == Phase::Annotating) && m_annot.wheel(angleDelta, nowMs)) {
+    if (!(modifiers & Qt::AltModifier) && m_annot.active() && inSpace(screen, m_annotScreen)
+        && m_annotScreen == m_selection.screen && (m_phase == Phase::Selected || m_phase == Phase::Annotating)
+        && m_annot.wheel(angleDelta, nowMs)) {
+        m_wheelExpandSum = 0;
+        m_wheelExpandNotched = false;
         publish();
         return;
     }
+    if (m_phase == Phase::Selected && !m_sizeEditing && !quickPicking()
+        && !(m_annot.active() && (m_annot.editingText() || m_annot.editingNumber()))) {
+        constexpr int kNotch = 120;
+        constexpr qint64 kNotchMs = 60;
+        constexpr int kMaxNotches = 6;
+        if (m_wheelExpandSum != 0 && (angleDelta > 0) != (m_wheelExpandSum > 0))
+            m_wheelExpandSum = 0; // turned the other way: start again
+        m_wheelExpandSum += angleDelta;
+        if (std::abs(m_wheelExpandSum) < kNotch)
+            return;
+        const int direction = m_wheelExpandSum > 0 ? 1 : -1;
+        const bool whole = angleDelta % kNotch == 0;
+        const int count = whole ? std::min(std::abs(m_wheelExpandSum) / kNotch, kMaxNotches) : 1;
+        m_wheelExpandSum = 0;
+        if (!whole && m_wheelExpandNotched && nowMs - m_wheelExpandLastMs < kNotchMs)
+            return;
+        m_wheelExpandNotched = true;
+        m_wheelExpandLastMs = nowMs;
+        const int step = (modifiers & Qt::ControlModifier) ? 1 : (modifiers & Qt::ShiftModifier) ? 10 : 4;
+        expandSelection(direction * count * step);
+        return;
+    }
+    m_wheelExpandSum = 0;
+    m_wheelExpandNotched = false;
     wheel(screen, p, angleDelta > 0 ? 1 : -1);
 }
 
@@ -1607,7 +1682,9 @@ bool CaptureSession::key(int key, Qt::KeyboardModifiers modifiers)
     // Nor is one held for a drag (the selection's square or kept shape, a shape's own).
     m_shiftAlone = key == Qt::Key_Shift && !busy && !(modifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
     if (key == Qt::Key_Shift)
-        shiftChanged(true);
+        modifierChanged(Qt::ShiftModifier, true);
+    else if (key == Qt::Key_Alt)
+        modifierChanged(Qt::AltModifier, true);
     const bool plain = !(modifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
     // ? (the / key, with Shift or not) and F1: the key hints, at any time.
     // F1 is often another screenshot tool's hotkey, so ? is the one shown.
@@ -1844,6 +1921,24 @@ bool CaptureSession::key(int key, Qt::KeyboardModifiers modifiers)
         nudgeSelection(dx, dy, shift);
         return true;
     }
+    case Qt::Key_Plus:
+    case Qt::Key_Equal:
+    case Qt::Key_Minus:
+    case Qt::Key_Underscore: {
+        // Expand or shrink all four edges symmetrically (#763); works even with
+        // an annotation tool active (unless typing text or a number).
+        if (modifiers & (Qt::AltModifier | Qt::MetaModifier))
+            return false;
+        if (m_annot.active() && (m_annot.editingText() || m_annot.editingNumber()))
+            return false;
+        if (busy || m_sizeEditing || m_selection.screen < 0)
+            return false;
+        const int dir = (key == Qt::Key_Plus || key == Qt::Key_Equal) ? 1 : -1;
+        expandSelection(dir * (ctrl ? 1 : 4));
+        return true;
+    }
+    case Qt::Key_Alt:
+        return m_phase == Phase::Adjusting;
     default:
         return false;
     }
@@ -1888,6 +1983,29 @@ void CaptureSession::nudgeSelection(int dx, int dy, bool shift)
         const int step = shift ? 10 : 1;
         movePointer(dx * step, dy * step);
     }
+}
+
+bool CaptureSession::expandSelection(int delta)
+{
+    if (!m_active || m_phase != Phase::Selected || m_sizeEditing || delta == 0 || quickPicking())
+        return false;
+    CaptureScreen* s = screenAt(m_selection.screen);
+    if (!s)
+        return false;
+    const QRect expanded = expandRect(m_selection.rect, delta, m_ratio, s->bounds());
+    if (expanded == m_selection.rect)
+        return false;
+    const Pick next = settled({m_selection.screen, expanded});
+    if (homeOf(next.screen, next.rect) < 0)
+        return false;
+    m_recalledSelection = -1; // no longer the exact region R brought back
+    m_grewByClick = false;
+    m_selection = next;
+    emit selectionChanged();
+    if (m_cursorScreen >= 0)
+        updateCursor(m_cursorScreen, m_cursorAt);
+    publish();
+    return true;
 }
 
 void CaptureSession::rememberSelection(const QRect& rect)
@@ -2311,12 +2429,17 @@ void CaptureSession::mouseLeft(int screen)
     publish();
 }
 
-void CaptureSession::wheeled(int screen, qreal x, qreal y, int angleDeltaY)
+void CaptureSession::wheeled(int screen, qreal x, qreal y, int angleDeltaY, int angleDeltaX, int modifiers)
 {
     const CaptureScreen* s = screenAt(screen);
-    if (!s || angleDeltaY == 0)
+    const Qt::KeyboardModifiers mods(modifiers);
+    // Qt turns Alt+wheel sideways (the vertical delta comes as angleDeltaX), and
+    // some drivers/devices do the same for Shift+wheel.
+    const int delta = angleDeltaY != 0 ? angleDeltaY
+        : (mods & (Qt::AltModifier | Qt::ShiftModifier)) ? angleDeltaX : 0;
+    if (!s || delta == 0)
         return;
-    wheelAngle(screen, QPoint(toPhysical(x, s->dpr()), toPhysical(y, s->dpr())), angleDeltaY, QDateTime::currentMSecsSinceEpoch());
+    wheelAngle(screen, QPoint(toPhysical(x, s->dpr()), toPhysical(y, s->dpr())), delta, QDateTime::currentMSecsSinceEpoch(), mods);
 }
 
 bool CaptureSession::keyPressed(int key, int modifiers, bool autoRepeat)
@@ -2336,9 +2459,13 @@ void CaptureSession::keyReleased(int key)
     if (m_active && key == Qt::Key_Space && std::exchange(m_spaceHeld, false) && m_phase == Phase::Dragging
         && screenAt(m_moveScreen))
         pointerMove(m_moveScreen, m_moveAt, m_moveModifiers); // stretching again from where the box is, at once
+    if (m_active && key == Qt::Key_Alt) {
+        modifierChanged(Qt::AltModifier, false);
+        return;
+    }
     if (!m_active || key != Qt::Key_Shift)
         return;
-    shiftChanged(false);
+    modifierChanged(Qt::ShiftModifier, false);
     if (!std::exchange(m_shiftAlone, false))
         return;
     CaptureScreen* s = colorScreen();

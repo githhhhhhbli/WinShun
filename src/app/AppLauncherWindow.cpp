@@ -16,6 +16,7 @@
 #include "KeyChord.h"
 #include "Launcher.h"
 #include "LauncherNavigation.h"
+#include "NameSearch.h"
 #include "MovedPlugins.h"
 #include "Placement.h"
 #include "SavedFile.h"
@@ -258,19 +259,21 @@ void App::finishOpeningWarmup(TriggerWindow window)
     // thread competed with the window's reveal and opening animation. Also
     // warm after 5+ min idle in case Windows aged out pages on its own.
     const bool isLauncher = window == TriggerWindow::Launcher;
+    const std::shared_ptr<FileIndex> index = m_index ? m_index->index() : nullptr;
     const bool longIdle = isLauncher && std::exchange(m_launcherWasLongIdle, false);
-    const bool shouldWarm = isLauncher && m_index && m_index->index()
+    const bool shouldWarmPages = isLauncher && index
         && ((m_idleTrim && m_idleTrim->takeTrimmed()) || longIdle);
+    const bool shouldWarmAccel = isLauncher && index && index->accelEligible() && !index->hasSearchAccel();
     // Its first opening since the memory was given back: what is in memory
     // now and was not kept came back for it, or for what ran meanwhile
     // (HotPages tells them apart). Snapshot BEFORE running deferred refreshes
-    // or index warming so search buffers do not bloat HotPages.
+    // or index warming so search buffers and SearchAccel do not bloat HotPages.
     const std::shared_ptr<HotPages>& own = window == TriggerWindow::Clipboard ? m_clipPages : m_launcherPages;
     if (m_recordPages && m_recordPages == own) {
         QPointer<App> self(this);
-        std::thread([self, isLauncher, shouldWarm, pages = std::exchange(m_recordPages, nullptr),
+        std::thread([self, isLauncher, shouldWarmPages, shouldWarmAccel, pages = std::exchange(m_recordPages, nullptr),
                         launcher = m_launcherPages, clipboard = m_clipPages, bar = m_barPages, use = m_usePages,
-                        index = m_index ? m_index->index() : nullptr] {
+                        index] {
             const PageSet resident = PageSet::resident();
             if (isLauncher && self)
                 QMetaObject::invokeMethod(self, &App::finishDeferredLauncherRefresh, Qt::QueuedConnection);
@@ -279,19 +282,25 @@ void App::finishOpeningWarmup(TriggerWindow window)
             // Windows is short of memory): in memory now, it would pass for
             // what the opening brought back, and stay at all times from then on.
             pages->learn(notKeptYet(resident, {launcher.get(), clipboard.get(), bar.get(), use.get()}, index));
-            if (shouldWarm && index) {
+            if ((shouldWarmPages || shouldWarmAccel) && index) {
                 const auto lock = index->longReadLock();
-                index->warm();
+                if (shouldWarmPages)
+                    index->warm();
+                if (shouldWarmAccel)
+                    warmSearchAccel(*index);
             }
         }).detach();
         return;
     }
     if (isLauncher)
         finishDeferredLauncherRefresh();
-    if (shouldWarm && m_index && m_index->index()) {
-        std::thread([index = m_index->index()] {
+    if ((shouldWarmPages || shouldWarmAccel) && index) {
+        std::thread([index, shouldWarmPages, shouldWarmAccel] {
             const auto lock = index->longReadLock();
-            index->warm();
+            if (shouldWarmPages)
+                index->warm();
+            if (shouldWarmAccel)
+                warmSearchAccel(*index);
         }).detach();
     }
 }
@@ -508,6 +517,7 @@ void App::showLauncher(const QString& asked, const std::optional<taskbar::Spot>&
     reconcileScreenScale("launcher");
     // Opened for nothing in particular just after a copy (GitHub #171): the
     // copy is what is searched, selected so that typing replaces it.
+    const bool openAsPanel = asPanel || (!avoid && !inBox && !spot && m_settings.openMode != u"box");
     const bool mayFill = asked.isEmpty() && !avoid && !asPanel && !(m_launcher->pinned() && launcherShown());
     const QString query = mayFill ? copiedJustNow() : asked;
     const bool filled = asked.isEmpty() && !query.isEmpty();
@@ -563,8 +573,8 @@ void App::showLauncher(const QString& asked, const std::optional<taskbar::Spot>&
     }
     if (m_launcher->pinned() && launcherShown()) {
         m_index->shares().lookedAt(); // a WebDAV server stopped meanwhile shows as offline (GitHub #114)
-        if (asPanel)
-            setPanel(true, true);
+        if (openAsPanel && !m_launcher->panel())
+            setPanel(true, false);
         // Pinned and up already, without the focus (or under another topmost
         // window): to the front where it stands, the words as they are. Not
         // placed again: that would take a window dragged aside back to its
@@ -611,8 +621,19 @@ void App::showLauncher(const QString& asked, const std::optional<taskbar::Spot>&
         m_searchBox->setText({.active = m_launcherOverBox});
     else if (m_searchBox && wasClosing && wasInBox) // the field has not changed, nor said so again
         m_searchBox->setText(m_fieldShown);
-    if (asPanel)
-        setPanel(true, true); // lay out the full panel before its first visible frame
+    // On the monitor asked for, else the one under the mouse (both the search
+    // box and the search panel, GitHub #759).
+    QScreen* targetScreen = on ? on : QGuiApplication::screenAt(QCursor::pos());
+    targetScreen = targetScreen ? targetScreen : QGuiApplication::primaryScreen();
+    if (openAsPanel) {
+        if (m_launcher->panel()) {
+            // Reopened while still in panel mode (e.g. during slide-out): follow the cursor's screen too.
+            if (!m_window->isVisible() || m_prewarming.load() || wasClosing)
+                m_placement->placePanelOn(targetScreen);
+        } else {
+            setPanel(true, true, targetScreen); // lay out the full panel before its first visible frame
+        }
+    }
     if (m_launcher->panel()) {
         // Up as the panel (asked for again while it is): as it is.
     } else if (spot) {
@@ -620,8 +641,7 @@ void App::showLauncher(const QString& asked, const std::optional<taskbar::Spot>&
     } else {
         // On the monitor asked for, else the one under the mouse; where the
         // user last put it (see Placement).
-        QScreen* screen = on ? on : QGuiApplication::screenAt(QCursor::pos());
-        screen = screen ? screen : QGuiApplication::primaryScreen();
+        QScreen* screen = targetScreen;
         RECT bounds {};
         const auto native = [](const RECT& r) { return QRect(r.left, r.top, r.right - r.left, r.bottom - r.top); };
         if (avoid && ::GetWindowRect(avoid, &bounds)) {
@@ -1408,7 +1428,7 @@ void App::launcherPinnedChanged()
     m_launcher->setPureSearch(m_settings.pureSearch);
 }
 
-void App::setPanel(bool on, bool opening)
+void App::setPanel(bool on, bool opening, QScreen* target)
 {
     if (!m_window || on == m_launcher->panel())
         return;
@@ -1445,7 +1465,7 @@ void App::setPanel(bool on, bool opening)
         m_launcher->setPanel(true); // Main.qml lets go of the window's size and lays the panel out
         applySearchShadow(); // the standard one before adding WS_THICKFRAME so style flags settle in one direction
         m_frame->setResizable(true);
-        m_placement->enterPanel(m_window->screen()); // one move and resize: the panel's size at its spot
+        m_placement->enterPanel(target ? target : m_window->screen()); // one move and resize: the panel's size at its spot
         if (seen)
             armPanelUncloak();
         return;

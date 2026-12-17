@@ -929,6 +929,10 @@
         <translation>Переместить область, с Shift — изменить размер</translation>
     </message>
     <message>
+        <source>四边外扩 / 内缩选区</source>
+        <translation>Расширить / сжать со всех сторон</translation>
+    </message>
+    <message>
         <source>长截图 / 录屏</source>
         <translation>Длинный снимок / запись экрана</translation>
     </message>
@@ -1016,8 +1020,12 @@
         <translation>Готово: пин показывает отредактированную картинку</translation>
     </message>
     <message>
-        <source>框选前扩大 / 缩小框选范围；有工具或选中对象时改粗细</source>
-        <translation>Увеличивает / уменьшает область выделения до выбора; меняет толщину, если активен инструмент или выделен объект</translation>
+        <source>框选前切换识别范围；框选后四边同步扩缩 4 像素（Ctrl 1 像素、Shift 10 像素）；有工具或选中对象时改粗细，Alt+滚轮仍扩缩选区</source>
+        <translation>До выбора: переключить распознаваемую область; после: расширить / сжать со всех сторон на 4 пикс. (Ctrl — 1, Shift — 10); при активном инструменте или выбранном объекте меняет размер, а Alt+колесо по-прежнему меняет область</translation>
+    </message>
+    <message>
+        <source>框选后四边同步外扩 / 内缩 4 像素，Ctrl 1 像素（开着标注工具时也有效）</source>
+        <translation>После выбора: расширить / сжать область со всех сторон на 4 пикс., с Ctrl — на 1 пикс. (работает и при активном инструменте)</translation>
     </message>
     <message>
         <source>框选前开关“只检测窗口”：只框整个窗口，不框里面的按钮等界面元素；下次截图沿用</source>
@@ -1034,6 +1042,14 @@
     <message>
         <source>框选时拖出正方形；拖选区的边或角时保持原来的比例</source>
         <translation>Рисует область: квадрат; перетаскивание края или угла: сохраняет форму</translation>
+    </message>
+    <message>
+        <source>拖选区的边或角时按住 Alt</source>
+        <translation>Зажимать Alt при перетаскивании края или угла</translation>
+    </message>
+    <message>
+        <source>以选区中心对称缩放，配合 Shift 同时保持比例</source>
+        <translation>Симметричное изменение размера от центра; с Shift — с сохранением пропорций</translation>
     </message>
     <message>
         <source>框选时按住空格</source>
@@ -1525,6 +1541,35 @@
     <message>
         <source>识别窗口里的元素</source>
         <translation>Найти элементы внутри окон</translation>
+    </message>
+    <message>
+        <source>选框切换过渡动画</source>
+        <translation>Анимация перехода рамки</translation>
+    </message>
+    <message>
+        <source>框选前鼠标在窗口和界面元素之间移动时，选框平滑缩放过渡，快速划过元素间隙时不闪烁。系统关闭“动画效果”时自动停用。</source>
+        <translation>Плавно масштабирует рамку при перемещении курсора между окнами и элементами интерфейса до выделения, устраняя мерцание на узких промежутках. Автоматически отключается, если в Windows выключены эффекты анимации.</translation>
+    </message>
+    <message>
+        <source>动画;过渡;缩放;闪烁;速率;速度;丝滑;PixPin;hover;animation;transition</source>
+        <translation>анимация;переход;масштаб;мерцание;скорость;плавность;PixPin;hover;animation;transition</translation>
+    </message>
+    <message>
+        <source>关闭</source>
+        <comment>hover animation</comment>
+        <translation>Выкл.</translation>
+    </message>
+    <message>
+        <source>快</source>
+        <translation>Быстро</translation>
+    </message>
+    <message>
+        <source>标准</source>
+        <translation>Обычно</translation>
+    </message>
+    <message>
+        <source>柔和</source>
+        <translation>Плавно</translation>
     </message>
     <message>
         <source>挂到晾衣绳</source>

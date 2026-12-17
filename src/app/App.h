@@ -245,7 +245,7 @@ public:
     // its spot (or over the taskbar it came from). Opening anew is always
     // the box: the panel is a mode its user asks for. Hidden as the panel,
     // it goes back quietly.
-    void setPanel(bool on, bool opening = false);
+    void setPanel(bool on, bool opening = false, QScreen* target = nullptr);
     void togglePanel();
     void expandOnAgain(); // the footer's 启用: the shortcut pressed again expands, kept in the settings
     // Launcher::pinned changed. Pinned over Win顺's box on the taskbar, the
@@ -304,6 +304,7 @@ private:
     bool createClipWindow();
     QQuickWindow* createPreviewWindow(); // FilePreview's, the first time it is wanted
     QQuickWindow* createQuickLookWindow(); // 空格预览's, likewise
+    void exportDiagnostics(std::function<void(const QString& error)> done = {});
     QQuickWindow* makePreviewWindow(
         FilePreview& preview, QuickLook* quickLook, std::unique_ptr<WindowFrame>& frame, const QString& sizeGroup);
     bool openWebSearch(const QString& query); // false when the optional provider is unavailable
@@ -1027,6 +1028,8 @@ private:
     QElapsedTimer m_pinnedLostToBox;
     PinnedStacking m_pinnedStacking; // pinned: standing back for what it just opened, or not
     bool m_keptPinned = false; // Settings::keepPinned as last applied (applySettings)
+    std::optional<Settings> m_appliedSettings; // last settings snapshot applied by applySettings()
+    bool m_appliedPluginHost = false; // whether m_pluginHost existed during the last applySettings()
     QPointer<QQuickItem> m_searchField; // the launcher's (SearchBar.qml): the input method asks it where the caret is
     taskbar::SearchBox::Text m_fieldShown; // what it last reported (mirrorField), for the box
     bool m_deliverTyping = false; // the launcher was asked for by typing in the Start menu or in Explorer
