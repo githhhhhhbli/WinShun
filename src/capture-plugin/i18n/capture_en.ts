@@ -352,6 +352,26 @@
         <translation>Rounded corners</translation>
     </message>
     <message>
+        <source>光标</source>
+        <translation>Cursor</translation>
+    </message>
+    <message>
+        <source>光标：这次截图没有捕获到光标</source>
+        <translation>Cursor: no mouse cursor was captured in this shot</translation>
+    </message>
+    <message>
+        <source>光标：当前包含光标，再点一下隐藏（只管这次截图）</source>
+        <translation>Cursor: shown in this shot; click to hide (for this capture only)</translation>
+    </message>
+    <message>
+        <source>光标：当前不含光标，点一下显示截屏时的光标（只管这次截图）</source>
+        <translation>Cursor: hidden in this shot; click to show the captured cursor (for this capture only)</translation>
+    </message>
+    <message>
+        <source>显示 / 隐藏画面里的鼠标光标（只管这次截图）</source>
+        <translation>Show / hide the mouse cursor in this capture (for this capture only)</translation>
+    </message>
+    <message>
         <source>圆角 %1 像素：再点一下换下一档，右键改回直角</source>
         <translation>Corners rounded by %1 px: click again for the next step, right-click for square corners</translation>
     </message>
@@ -1044,6 +1064,14 @@
         <translation>Drawing the area: a square; dragging its edge or corner: keeps its shape</translation>
     </message>
     <message>
+        <source>选区外 Shift+点击</source>
+        <translation>Shift+click outside selection</translation>
+    </message>
+    <message>
+        <source>把光标下的界面元素并入当前选区（连续点选多个相邻项）</source>
+        <translation>Merge the UI element under the cursor into the selection (click consecutive sibling items)</translation>
+    </message>
+    <message>
         <source>拖选区的边或角时按住 Alt</source>
         <translation>Hold Alt while dragging an edge or corner</translation>
     </message>
@@ -1429,6 +1457,54 @@
     <message>
         <source>使用系统默认</source>
         <translation>Use system default</translation>
+    </message>
+    <message>
+        <source>截图文件命名格式</source>
+        <translation>Screenshot filename format</translation>
+    </message>
+    <message>
+        <source>自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
+        <translation>Default name for auto-save and Save As; leave blank for the default. Click a tag below to insert a placeholder</translation>
+    </message>
+    <message>
+        <source>文件名</source>
+        <translation>filename</translation>
+    </message>
+    <message>
+        <source>命名</source>
+        <translation>naming</translation>
+    </message>
+    <message>
+        <source>模板</source>
+        <translation>template</translation>
+    </message>
+    <message>
+        <source>正则</source>
+        <translation>pattern</translation>
+    </message>
+    <message>
+        <source>预览：%1</source>
+        <translation>Preview: %1</translation>
+    </message>
+    <message>
+        <source>日期</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>紧凑日期</source>
+        <translation>Compact date</translation>
+    </message>
+    <message>
+        <source>时间</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>尺寸</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>当前程序</source>
+        <translation>Active app</translation>
     </message>
     <message>
         <source>录屏保存文件夹</source>
@@ -2131,6 +2207,10 @@
     <message>
         <source>圆角</source>
         <translation>Rounded corners</translation>
+    </message>
+    <message>
+        <source>光标</source>
+        <translation>Cursor</translation>
     </message>
     <message>
         <source>撤销</source>
@@ -3425,6 +3505,10 @@ The unfinished recording is kept at: %1</translation>
     <message>
         <source>挂到晾衣绳</source>
         <translation>Hang on clothesline</translation>
+    </message>
+    <message>
+        <source>显示光标</source>
+        <translation>Show cursor</translation>
     </message>
     <message>
         <source>关闭贴图</source>

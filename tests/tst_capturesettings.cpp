@@ -5,6 +5,7 @@
 
 #include "CaptureSettings.h"
 #include "FeatureWords.h"
+#include "FileNameTemplate.h"
 #include "GameGuard.h"
 #include "KeyPresses.h"
 #include "OcrBubbleWatch.h"
@@ -914,7 +915,7 @@ private slots:
                              u"eraser"_s, u"undo"_s, u"redo"_s, u"round"_s, u"pin"_s, u"hang"_s, u"save"_s, u"cancel"_s,
                              u"copy"_s}));
         QCOMPARE(own[1], (QStringList {u"line"_s, u"marker"_s, u"spotlight"_s, u"ocr"_s, u"table"_s, u"formula"_s,
-                             u"translate"_s, u"qr"_s, u"long"_s, u"record"_s, u"delay"_s, u"help"_s}));
+                             u"translate"_s, u"qr"_s, u"long"_s, u"record"_s, u"delay"_s, u"cursor"_s, u"help"_s}));
         QCOMPARE(toolbar::rowsFrom({}), own);
         QCOMPARE(CaptureOptions::normalizedToolbarOrder({}), QString());
         QCOMPARE(CaptureOptions::normalizedToolbarOrder(toolbar::joined(own)), QString()); // its own order: nothing to keep
@@ -954,6 +955,12 @@ private slots:
         before[0].removeAll(u"mosaic"_s);
         before[1].prepend(u"mosaic"_s);
         QCOMPARE(toolbar::rowsFrom(toolbar::joined(before))[1].first(2), (QStringList {u"mosaic"_s, u"eraser"_s}));
+        // One saved before the cursor toggle (#758): it comes after 延时, in the row that one is in.
+        toolbar::Rows beforeCursor = own;
+        beforeCursor[1].removeAll(u"cursor"_s);
+        beforeCursor[1].removeAll(u"delay"_s);
+        beforeCursor[0].prepend(u"delay"_s);
+        QCOMPARE(toolbar::rowsFrom(toolbar::joined(beforeCursor))[0].first(2), (QStringList {u"delay"_s, u"cursor"_s}));
         // Where the user put it since is where it stays.
         toolbar::Rows apart = own;
         apart[1].removeAll(u"table"_s);
@@ -1340,6 +1347,52 @@ private slots:
             ini.setValue(u"Capture/HoverAnimation"_s, u"warp"_s);
         }
         QCOMPARE(CaptureOptions::load(file).hoverAnimation, u"normal"_s);
+    }
+
+    // GitHub #778: custom screenshot filename template formatting, sanitization and persistence.
+    void saveNameFormatAndTemplate()
+    {
+        using ws::capture::formatScreenshotStem;
+        using ws::capture::uniqueScreenshotFileName;
+        const QDateTime when(QDate(2026, 10, 19), QTime(9, 5, 7));
+
+        // Default when empty
+        QCOMPARE(formatScreenshotStem({}, {when, QSize(800, 600), u"Chrome"_s}), u"WinShun_20261019_090507"_s);
+        // All placeholders expanded cleanly
+        QCOMPARE(formatScreenshotStem(u"shot_{yyyy}-{MM}-{dd}_{HH}{mm}{ss}_{w}x{h}_{app}"_s,
+                     {when, QSize(1920, 1080), u"WeChat"_s}),
+            u"shot_2026-10-19_090507_1920x1080_WeChat"_s);
+        QCOMPARE(formatScreenshotStem(u"{yy}{MM}{dd}_{HHmmss}.png"_s, {when, {}, {}}), u"261019_090507"_s);
+        // Empty optional tokens collapse adjacent separators cleanly
+        QCOMPARE(formatScreenshotStem(u"WinShun_{app}_{yyyyMMdd}_{HHmmss}"_s, {when, {}, {}}),
+            u"WinShun_20261019_090507"_s);
+        QCOMPARE(formatScreenshotStem(u"{app}_{yyyyMMdd}"_s, {when, {}, {}}), u"20261019"_s);
+        QCOMPARE(formatScreenshotStem(u"WinShun_{w}x{h}_{HHmmss}"_s, {when, {}, {}}), u"WinShun_090507"_s);
+        // Forbidden Windows chars sanitized; reserved DOS names prefixed; all-dots falls back
+        QCOMPARE(formatScreenshotStem(u"a<b>c:d/e\\f|g?h*i"_s, {when, {}, {}}), u"a_b_c_d_e_f_g_h_i"_s);
+        QCOMPARE(formatScreenshotStem(u"CON"_s, {when, {}, {}}), u"WinShun_CON"_s);
+        QCOMPARE(formatScreenshotStem(u"nul.txt"_s, {when, {}, {}}), u"WinShun_nul.txt"_s);
+        QCOMPARE(formatScreenshotStem(u"..."_s, {when, {}, {}}), u"WinShun_20261019_090507"_s);
+        // Collision suffix preserves custom stem
+        const QStringList taken {u"cap_Chrome_20261019.png"_s};
+        QCOMPARE(uniqueScreenshotFileName(u"cap_{app}_{yyyyMMdd}"_s, {when, QSize(100, 100), u"Chrome"_s},
+                     [&](const QString& n) { return taken.contains(n); }),
+            u"cap_Chrome_20261019_1.png"_s);
+
+        // INI round-trip & preview
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(u"capture.ini"_s);
+        QCOMPARE(CaptureOptions::load(file).saveNameFormat, QString());
+
+        ws::captureplugin::CaptureSettings settings(file);
+        QCOMPARE(settings.captureSaveNameFormat(), QString());
+        QVERIFY(settings.previewSaveName(u"bug_{w}x{h}_{app}"_s).endsWith(u"bug_1920x1080_Chrome.png"_s));
+
+        QSignalSpy changed(&settings, &ws::captureplugin::CaptureSettings::changed);
+        settings.setCaptureSaveNameFormat(u"  proj_{yyyy}-{MM}-{dd}_{HHmmss}  "_s);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(CaptureOptions::load(file).saveNameFormat, u"proj_{yyyy}-{MM}-{dd}_{HHmmss}"_s);
     }
 };
 

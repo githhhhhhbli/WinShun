@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -60,6 +61,8 @@ public:
     virtual void went(std::size_t count) = 0;
 };
 
+// Executable basename of the process owning `target` (empty if unreadable).
+std::wstring programNameOf(HWND target);
 // Presses the paste keys of `target`: Ctrl+V, or Shift+Insert in the
 // terminals that do not take Ctrl+V (Git Bash's mintty, PuTTY); past `guard`,
 // if there is one (pastekeys::sequence).
@@ -73,7 +76,8 @@ struct Result {
 };
 using InputSender = decltype(&::SendInput);
 Result sendPasteKeys(HWND target, Guard* guard = nullptr, InputSender send = &::SendInput,
-    std::optional<DWORD> expectedClipboard = std::nullopt);
+    std::optional<DWORD> expectedClipboard = std::nullopt,
+    std::span<const std::wstring> shiftInsertApps = {});
 
 // Hard cap on simulated keyboard typing so accidentally triggering it on a huge
 // log or document never locks up input delivery.

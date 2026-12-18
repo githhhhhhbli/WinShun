@@ -352,6 +352,26 @@
         <translation>Скругление углов</translation>
     </message>
     <message>
+        <source>光标</source>
+        <translation>Курсор</translation>
+    </message>
+    <message>
+        <source>光标：这次截图没有捕获到光标</source>
+        <translation>Курсор: на этом снимке курсор не захвачен</translation>
+    </message>
+    <message>
+        <source>光标：当前包含光标，再点一下隐藏（只管这次截图）</source>
+        <translation>Курсор: показан на снимке; нажмите, чтобы скрыть (только для этого снимка)</translation>
+    </message>
+    <message>
+        <source>光标：当前不含光标，点一下显示截屏时的光标（只管这次截图）</source>
+        <translation>Курсор: скрыт; нажмите, чтобы показать курсор на снимке (только для этого снимка)</translation>
+    </message>
+    <message>
+        <source>显示 / 隐藏画面里的鼠标光标（只管这次截图）</source>
+        <translation>Показать / скрыть курсор мыши на снимке (только для этого снимка)</translation>
+    </message>
+    <message>
         <source>圆角 %1 像素：再点一下换下一档，右键改回直角</source>
         <translation>Радиус %1 пикс. Нажмите ещё раз, чтобы увеличить, или правой кнопкой, чтобы убрать скругление</translation>
     </message>
@@ -1044,6 +1064,14 @@
         <translation>Рисует область: квадрат; перетаскивание края или угла: сохраняет форму</translation>
     </message>
     <message>
+        <source>选区外 Shift+点击</source>
+        <translation>Shift+клик вне области</translation>
+    </message>
+    <message>
+        <source>把光标下的界面元素并入当前选区（连续点选多个相邻项）</source>
+        <translation>Добавить элемент под курсором к выделению (выбор нескольких соседних элементов подряд)</translation>
+    </message>
+    <message>
         <source>拖选区的边或角时按住 Alt</source>
         <translation>Зажимать Alt при перетаскивании края или угла</translation>
     </message>
@@ -1429,6 +1457,54 @@
     <message>
         <source>使用系统默认</source>
         <translation>Использовать настройки системы</translation>
+    </message>
+    <message>
+        <source>截图文件命名格式</source>
+        <translation>Формат имени файла скриншота</translation>
+    </message>
+    <message>
+        <source>自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
+        <translation>Имя по умолчанию для автосохранения и «Сохранить как»; пусто — стандартный формат. Нажмите тег ниже, чтобы вставить заполнитель</translation>
+    </message>
+    <message>
+        <source>文件名</source>
+        <translation>имя файла</translation>
+    </message>
+    <message>
+        <source>命名</source>
+        <translation>именование</translation>
+    </message>
+    <message>
+        <source>模板</source>
+        <translation>шаблон</translation>
+    </message>
+    <message>
+        <source>正则</source>
+        <translation>маска</translation>
+    </message>
+    <message>
+        <source>预览：%1</source>
+        <translation>Предпросмотр: %1</translation>
+    </message>
+    <message>
+        <source>日期</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <source>紧凑日期</source>
+        <translation>Краткая дата</translation>
+    </message>
+    <message>
+        <source>时间</source>
+        <translation>Время</translation>
+    </message>
+    <message>
+        <source>尺寸</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <source>当前程序</source>
+        <translation>Приложение</translation>
     </message>
     <message>
         <source>录屏保存文件夹</source>
@@ -2131,6 +2207,10 @@
     <message>
         <source>圆角</source>
         <translation>Скругление углов</translation>
+    </message>
+    <message>
+        <source>光标</source>
+        <translation>Курсор</translation>
     </message>
     <message>
         <source>撤销</source>
@@ -3425,6 +3505,10 @@
     <message>
         <source>挂到晾衣绳</source>
         <translation>Повесить на штану для белья</translation>
+    </message>
+    <message>
+        <source>显示光标</source>
+        <translation>Показать курсор</translation>
     </message>
     <message>
         <source>关闭贴图</source>

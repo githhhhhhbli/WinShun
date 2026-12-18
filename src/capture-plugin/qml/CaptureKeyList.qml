@@ -62,6 +62,7 @@ QtObject {
         "Tab", qsTr("框选前开关“只检测窗口”：只框整个窗口，不框里面的按钮等界面元素；下次截图沿用"),
         qsTranslate("AnnotateToolbar", "方向键"), qsTranslate("AnnotateToolbar", "挪动选中的对象；否则移动选区 1 个物理像素，Shift 调整选区大小；未框选时微调光标"),
         qsTr("拖动时按住 Shift"), qsTr("框选时拖出正方形；拖选区的边或角时保持原来的比例"),
+        qsTr("选区外 Shift+点击"), qsTr("把光标下的界面元素并入当前选区（连续点选多个相邻项）"),
         qsTr("拖选区的边或角时按住 Alt"), qsTr("以选区中心对称缩放，配合 Shift 同时保持比例"),
         qsTr("框选时按住空格"), qsTr("选框保持大小，跟着鼠标走；松开空格，接着从新位置拉大小"),
         "F", qsTr("框选前按预设尺寸或比例框选；框选后输入尺寸、锁定比例、选预设"),
@@ -78,6 +79,8 @@ QtObject {
                  ? [annot.longKeyText, qsTranslate("AnnotateToolbar", "长截图：选区里的内容一边滚动一边截")] : [],
              annot && annot.recordKeyText.length > 0
                  ? [annot.recordKeyText, qsTranslate("AnnotateToolbar", "区域录屏：把选区里的操作录成 MP4 或 GIF")] : [],
+             annot && annot.cursorKeyText.length > 0
+                 ? [annot.cursorKeyText, qsTranslate("AnnotateToolbar", "显示 / 隐藏画面里的鼠标光标（只管这次截图）")] : [],
              ["Esc", qsTr("写完文字、放下工具、放弃标注；都没有就关闭截图"),
               qsTr("右键"), qsTr("和 Esc 一样退一步，只是选好的区域先退回重新框选")])
     readonly property var editorRows: [

@@ -927,8 +927,8 @@
         <translation>Which hover tips to show</translation>
     </message>
     <message>
-        <source>记住窗口大小</source>
-        <translation>Remember window sizes</translation>
+        <source>记住辅助窗口大小</source>
+        <translation>Remember tool window sizes</translation>
     </message>
     <message>
         <source>设置页滚轮触边翻页</source>
@@ -1493,6 +1493,10 @@
     <message>
         <source>粘贴到以管理员身份运行的程序</source>
         <translation>Paste into programs run as administrator</translation>
+    </message>
+    <message>
+        <source>用 Shift+Insert 粘贴的程序</source>
+        <translation>Programs pasted with Shift+Insert</translation>
     </message>
     <message>
         <source>最多保留</source>
@@ -7472,6 +7476,10 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Collapse to the search box</translation>
     </message>
     <message>
+        <source>最小化（Esc 可关闭）</source>
+        <translation>Minimize (Esc to close)</translation>
+    </message>
+    <message>
         <source>展开为搜索面板；呼出键再按一次也能展开（设置 › 快捷键）</source>
         <translation>Expand to the search panel; pressing the shortcut again does it too (Settings › Shortcuts)</translation>
     </message>
@@ -9182,8 +9190,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>File manager for opening folders</translation>
     </message>
     <message>
-        <source>文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Q-Dir;QDir;自定义;其他;Tessoa;custom</source>
-        <translation>file manager;explorer;file browser;default file manager;open folder;open file location;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Q-Dir;QDir;custom;other;Tessoa</translation>
+        <source>文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Rustyfiles;Q-Dir;QDir;自定义;其他;Tessoa;custom</source>
+        <translation>file manager;explorer;file browser;default file manager;open folder;open file location;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Rustyfiles;Q-Dir;QDir;custom;other;Tessoa</translation>
     </message>
     <message>
         <source>Ctrl+G 转到文件管理器的文件夹</source>
@@ -9490,8 +9498,13 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Keep for</translation>
     </message>
     <message>
-        <source>过期;天数;自动删除</source>
-        <translation>expire;days;delete by itself</translation>
+        <source>过期;天数;自动删除;自定义;一直保留</source>
+        <translation>expire;days;delete by itself;custom;keep forever</translation>
+    </message>
+    <message>
+        <source>天</source>
+        <comment>clipboard days</comment>
+        <translation>days</translation>
     </message>
     <message numerus="yes">
         <source>%n 天</source>
@@ -11391,20 +11404,20 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Text size and row height of the search box, search panel, Settings, clipboard and dialog bar; also switchable with Ctrl++ / Ctrl+- / Ctrl+0. Dense is one small line per result</translation>
     </message>
     <message>
-        <source>记住窗口大小</source>
-        <translation>Remember window sizes</translation>
+        <source>记住辅助窗口大小</source>
+        <translation>Remember tool window sizes</translation>
     </message>
     <message>
         <source>设置、截图设置和图片文字搜索窗口按你上次拖出的大小打开，上次最大化的仍然最大化。关掉后每次启动都用默认大小，已记住的大小会清除</source>
         <translation>Settings, Screenshot settings and Image text search open at the size you last dragged them to, maximized if you left them so. Off: they open at their default size each time WinShun starts, and the sizes remembered are cleared</translation>
     </message>
     <message>
-        <source>双击这些窗口的边框，随时恢复默认大小</source>
-        <translation>Double-click the edge of one of these windows to give it its default size at any time</translation>
+        <source>双击这些窗口的边框，随时恢复默认大小；搜索框默认以小窗、面板或全屏打开，请在“结果列表 › 操作习惯 › 默认打开形态”里选择</source>
+        <translation>Double-click the edge of one of these windows to give it its default size at any time; to open the search box as the panel or full screen by default, choose Default open mode under Results › Behavior</translation>
     </message>
     <message>
-        <source>记住;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;remember;window size;size;maximize</source>
-        <translation>remember;window size;size;maximize;default size;settings window;restore</translation>
+        <source>记住;记住窗口大小;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;搜索面板;remember;window size;size;maximize</source>
+        <translation>remember;window size;size;maximize;default size;settings window;restore;search panel</translation>
     </message>
     <message>
         <source>设置页滚轮触边翻页</source>
@@ -12511,8 +12524,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>{path} in the command is replaced with the full path (automatically quoted)</translation>
     </message>
     <message>
-        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander 和 Arke</source>
-        <translation>Custom file managers cannot report the currently displayed folder: Ctrl+G in dialogs and search suggestions only support File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander and Arke</translation>
+        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
+        <translation>Custom file managers cannot report the currently displayed folder: Ctrl+G in dialogs and search suggestions only support File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander, Arke, Tessoa and Rustyfiles</translation>
     </message>
     <message>
         <source>文件列表有焦点时直接打字即可用 Win顺 搜索</source>
@@ -12713,6 +12726,22 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>Win顺 以普通权限运行，Windows 不让它向管理员程序发按键。开启后，选中的内容先放上剪贴板，再由索引服务在那个窗口里按一次 Ctrl+V（终端里是 Shift+Insert）；它只按这一组键，只对正在最前面的管理员窗口。没有安装索引服务时，仍然要自己按 Ctrl+V</source>
         <translation>WinShun runs with normal rights, and Windows keeps it from sending keys to a program run as administrator. On, the entry goes onto the clipboard and the index service presses Ctrl+V once in that window (Shift+Insert in terminals); it presses that one chord only, and only in the administrator window in front. Without the index service you still press Ctrl+V yourself</translation>
+    </message>
+    <message>
+        <source>用 Shift+Insert 粘贴的程序</source>
+        <translation>Programs pasted with Shift+Insert</translation>
+    </message>
+    <message>
+        <source>终端;Shift+Insert;Ctrl+V;乱码;Xshell;MoTTY;MobaXterm;PuTTY;SSH;terminal</source>
+        <translation>terminal;Shift+Insert;Ctrl+V;garbled;Xshell;MoTTY;MobaXterm;PuTTY;SSH</translation>
+    </message>
+    <message>
+        <source>已内置支持 Xshell、MobaXterm / MoTTY、PuTTY、mintty 等终端；其他在粘贴时出现乱码的终端可添在这里</source>
+        <translation>Xshell, MobaXterm / MoTTY, PuTTY, mintty and similar terminals already use Shift+Insert; add other terminals that garble Ctrl+V pastes here</translation>
+    </message>
+    <message>
+        <source>输入程序文件名，例如 Xshell.exe</source>
+        <translation>Program file name, e.g. Xshell.exe</translation>
     </message>
     <message>
         <source>按住快捷键里的 Ctrl、Alt、Shift 或 Win，每再按一下就往下选一条，松开就粘贴；按住约一秒再松开，粘贴第一条；按住时按 Esc 不粘贴。开启后按住再按快捷键不再关闭窗口</source>

@@ -1168,7 +1168,7 @@ void Settings::load()
     dialogBarExcludedApps = readOrDefault(s, u"Launcher/DialogBarExcludedApps"_s, d.dialogBarExcludedApps);
     fileManager = readOrDefault(s, u"Launcher/FileManager"_s, d.fileManager).trimmed().toLower();
     if (fileManager != u"totalcmd" && fileManager != u"dopus" && fileManager != u"xyplorer" && fileManager != u"pulse"
-        && fileManager != u"onecommander" && fileManager != u"arke" && fileManager != u"custom")
+        && fileManager != u"onecommander" && fileManager != u"arke" && fileManager != u"rustyfiles" && fileManager != u"custom")
         fileManager = d.fileManager;
     fileManagerOpenCommand = readOrDefault(s, u"Launcher/FileManagerOpenCommand"_s, d.fileManagerOpenCommand).trimmed();
     fileManagerRevealCommand = readOrDefault(s, u"Launcher/FileManagerRevealCommand"_s, d.fileManagerRevealCommand).trimmed();
@@ -1611,6 +1611,7 @@ void Settings::load()
     clipboardHoverPreview = readOrDefault(s, u"Clipboard/HoverPreview"_s, d.clipboardHoverPreview);
     clipboardRowButtons = readOrDefault(s, u"Clipboard/RowButtons"_s, d.clipboardRowButtons);
     clipboardExcludedApps = readOrDefault(s, u"Clipboard/ExcludedApps"_s, d.clipboardExcludedApps);
+    clipboardShiftInsertApps = readOrDefault(s, u"Clipboard/ShiftInsertApps"_s, d.clipboardShiftInsertApps);
     clipboardNumberKeys = readOrDefault(s, u"Clipboard/NumberKeys"_s, d.clipboardNumberKeys).trimmed().toLower();
     if (clipboardNumberKeys != u"ctrl" && clipboardNumberKeys != u"off")
         clipboardNumberKeys = d.clipboardNumberKeys;
@@ -2059,6 +2060,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Clipboard/HoverPreview"_s, clipboardHoverPreview);
     s.setValue(u"Clipboard/RowButtons"_s, clipboardRowButtons);
     s.setValue(u"Clipboard/ExcludedApps"_s, clipboardExcludedApps);
+    s.setValue(u"Clipboard/ShiftInsertApps"_s, clipboardShiftInsertApps);
     s.setValue(u"Clipboard/NumberKeys"_s, clipboardNumberKeys);
     s.setValue(u"Clipboard/QuickPaste"_s, clipboardQuickPaste);
     for (const clipkeys::ActionInfo& a : clipkeys::kActions) {

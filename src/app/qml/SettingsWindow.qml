@@ -638,6 +638,7 @@ Window {
         case "pulse": return "Pulse"
         case "onecommander": return "OneCommander"
         case "arke": return "Arke"
+        case "rustyfiles": return "Rustyfiles"
         case "custom": return qsTr("其他（自定义）")
         default: return qsTr("资源管理器")
         }
@@ -4094,15 +4095,15 @@ Window {
                 }
 
                 SettingRow { // GitHub #401
-                    title: qsTr("记住窗口大小")
+                    title: qsTr("记住辅助窗口大小")
                     description: qsTr("设置、截图设置和图片文字搜索窗口按你上次拖出的大小打开，上次最大化的仍然最大化。关掉后每次启动都用默认大小，已记住的大小会清除")
-                    tip: qsTr("双击这些窗口的边框，随时恢复默认大小")
-                    keywords: qsTr("记住;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;remember;window size;size;maximize").split(";")
+                    tip: qsTr("双击这些窗口的边框，随时恢复默认大小；搜索框默认以小窗、面板或全屏打开，请在“结果列表 › 操作习惯 › 默认打开形态”里选择")
+                    keywords: qsTr("记住;记住窗口大小;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;搜索面板;remember;window size;size;maximize").split(";")
                     ToggleSwitch {
                         objectName: "rememberWindowSizeToggle"
                         dpr: window.dpr
                         checked: window.editor.rememberWindowSize
-                        Accessible.name: qsTr("记住窗口大小")
+                        Accessible.name: qsTr("记住辅助窗口大小")
                         onToggled: (on) => window.editor.rememberWindowSize = on
                     }
                 }
@@ -6400,26 +6401,6 @@ Window {
                 }
 
                 SettingRow {
-                    title: qsTr("点击结果")
-                    keywords: qsTr("单击;双击;点击;鼠标;误触;打开;选中;预览;看内容;click;double;preview").split(";")
-                    description: !window.editor.doubleClickToOpen
-                                 ? qsTr("单击就打开；也可以单击只选中，双击或按 Enter 才打开，结果多时不怕点错")
-                                 : window.editor.clickPreviews
-                                   ? qsTr("单击选中并预览，不用打开就能看内容；双击或按 Enter 打开")
-                                   : qsTr("单击只选中（高亮），双击或按 Enter 才打开，结果多时不怕点错")
-
-                    ScopeTabs {
-                        objectName: "clickActionChoice"
-                        labels: [qsTr("单击打开"), qsTr("双击打开"), qsTr("单击预览")]
-                        current: !window.editor.doubleClickToOpen ? 0 : window.editor.clickPreviews ? 2 : 1
-                        onActivated: (index) => {
-                            window.editor.clickPreviews = index === 2
-                            window.editor.doubleClickToOpen = index !== 0
-                        }
-                    }
-                }
-
-                SettingRow {
                     objectName: "defaultSystemMenuRow"
                     title: qsTr("默认使用系统右键菜单")
                     keywords: qsTr("右键;系统菜单;右键菜单;比较文件;更多选项;Shift;context menu;shell").split(";")
@@ -6594,6 +6575,26 @@ Window {
                         labels: [qsTr("位置菜单"), qsTr("靠上"), qsTr("居中"), qsTr("上次拖动位置")]
                         current: Math.max(0, choices.indexOf(window.editor.logoRightClick))
                         onActivated: (index) => window.editor.logoRightClick = choices[index]
+                    }
+                }
+
+                SettingRow {
+                    title: qsTr("点击结果")
+                    keywords: qsTr("单击;双击;点击;鼠标;误触;打开;选中;预览;看内容;click;double;preview").split(";")
+                    description: !window.editor.doubleClickToOpen
+                                 ? qsTr("单击就打开；也可以单击只选中，双击或按 Enter 才打开，结果多时不怕点错")
+                                 : window.editor.clickPreviews
+                                   ? qsTr("单击选中并预览，不用打开就能看内容；双击或按 Enter 打开")
+                                   : qsTr("单击只选中（高亮），双击或按 Enter 才打开，结果多时不怕点错")
+
+                    ScopeTabs {
+                        objectName: "clickActionChoice"
+                        labels: [qsTr("单击打开"), qsTr("双击打开"), qsTr("单击预览")]
+                        current: !window.editor.doubleClickToOpen ? 0 : window.editor.clickPreviews ? 2 : 1
+                        onActivated: (index) => {
+                            window.editor.clickPreviews = index === 2
+                            window.editor.doubleClickToOpen = index !== 0
+                        }
                     }
                 }
 
@@ -7571,7 +7572,7 @@ Window {
                 SettingRow {
                     shown: window.editor.fileManagers.length > 1
                     title: qsTr("用哪个文件管理器打开文件夹")
-                    keywords: qsTr("文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Q-Dir;QDir;自定义;其他;Tessoa;custom").split(";")
+                    keywords: qsTr("文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Rustyfiles;Q-Dir;QDir;自定义;其他;Tessoa;custom").split(";")
                     description: qsTr("打开文件夹、打开文件所在位置时用它；没装的不列")
                     unlocks: [customManagerRow]
 
@@ -7599,7 +7600,7 @@ Window {
                     title: qsTr("其他文件管理器的命令")
                     keywords: qsTr("文件管理器;自定义;命令;命令行;其他;Tessoa;custom;command").split(";")
                     description: qsTr("命令里的 {path} 会替换为完整路径（自动加引号）")
-                    tip: qsTr("自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander 和 Arke")
+                    tip: qsTr("自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles")
                     values: [window.editor.fileManagerOpenCommand, window.editor.fileManagerRevealCommand]
 
                     body: [
@@ -9457,6 +9458,50 @@ Window {
                         onToggled: (on) => window.editor.clipboardPasteElevated = on
                     }
                 }
+
+                SettingRow {
+                    id: clipboardShiftInsertRow
+                    title: qsTr("用 Shift+Insert 粘贴的程序")
+                    keywords: qsTr("终端;Shift+Insert;Ctrl+V;乱码;Xshell;MoTTY;MobaXterm;PuTTY;SSH;terminal").split(";")
+                    values: window.editor.clipboardShiftInsertApps
+                    description: qsTr("已内置支持 Xshell、MobaXterm / MoTTY、PuTTY、mintty 等终端；其他在粘贴时出现乱码的终端可添在这里")
+
+                    body: [
+                        Flow {
+                            width: parent.width
+                            spacing: 6
+
+                            Repeater {
+                                model: window.editor.clipboardShiftInsertApps
+
+                                delegate: Chip {
+                                    required property int index
+                                    required property string modelData
+                                    text: modelData
+                                    marked: clipboardShiftInsertRow.valueFound(modelData)
+                                    onRemoveClicked: window.editor.removeClipboardShiftInsertApp(index)
+                                }
+                            }
+                        },
+                        Row {
+                            spacing: 8
+
+                            InputBox {
+                                dpr: window.dpr
+                                id: shiftInsertAppInput
+                                width: 240
+                                placeholder: qsTr("输入程序文件名，例如 Xshell.exe")
+                                onAccepted: if (window.editor.addClipboardShiftInsertApp(text)) clear()
+                            }
+                            FlatButton {
+                                dpr: window.dpr
+                                text: qsTr("添加")
+                                enabled: shiftInsertAppInput.text.trim().length > 0
+                                onClicked: if (window.editor.addClipboardShiftInsertApp(shiftInsertAppInput.text)) shiftInsertAppInput.clear()
+                            }
+                        }
+                    ]
+                }
             }
 
             SettingsSection {
@@ -9839,14 +9884,54 @@ Window {
                 }
 
                 SettingRow {
+                    id: clipDaysRow
+
+                    // Four choices, or any number of days typed in (GitHub #772); 0 = no limit.
+                    readonly property var presets: [7, 30, 90, 0]
+                    readonly property int maxDays: window.editor.clipboardMaxDays
+                    readonly property string typedText: presets.includes(maxDays) ? "" : String(maxDays)
+
                     title: qsTr("保留时间")
-                    keywords: qsTr("过期;天数;自动删除").split(";")
+                    keywords: qsTr("过期;天数;自动删除;自定义;一直保留").split(";")
                     description: qsTr("这么久没用过的自动删除，分组里的除外")
 
-                    ScopeTabs {
-                        labels: [qsTr("%n 天", "", 7), qsTr("%n 天", "", 30), qsTr("%n 天", "", 90), qsTr("一直保留")]
-                        current: [7, 30, 90, 0].indexOf(window.editor.clipboardMaxDays)
-                        onActivated: (index) => window.editor.clipboardMaxDays = [7, 30, 90, 0][index]
+                    body: Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        ScopeTabs {
+                            labels: [qsTr("%n 天", "", 7), qsTr("%n 天", "", 30), qsTr("%n 天", "", 90), qsTr("一直保留")]
+                            current: clipDaysRow.presets.indexOf(clipDaysRow.maxDays)
+                            onActivated: (index) => window.editor.clipboardMaxDays = clipDaysRow.presets[index]
+                        }
+                        Row {
+                            spacing: 8
+                            height: clipDaysInput.implicitHeight
+
+                            InputBox {
+                                id: clipDaysInput
+                                objectName: "clipDaysInput"
+                                dpr: window.dpr
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 80
+                                horizontalAlignment: TextInput.AlignHCenter
+                                placeholder: qsTr("自定义")
+                                text: clipDaysRow.typedText
+                                validator: RegularExpressionValidator { regularExpression: /\s*\d{0,4}\s*/ }
+                                onEditingFinished: {
+                                    const n = parseInt(text, 10)
+                                    if (n > 0)
+                                        window.editor.clipboardMaxDays = Math.min(3650, Math.max(1, n))
+                                    text = Qt.binding(() => clipDaysRow.typedText)
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: qsTr("天", "clipboard days")
+                                color: Theme.subtext
+                                font.pixelSize: Theme.fontBody
+                            }
+                        }
                     }
                 }
 

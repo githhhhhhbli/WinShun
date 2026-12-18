@@ -927,7 +927,7 @@
         <translation>Какие подсказки показывать</translation>
     </message>
     <message>
-        <source>记住窗口大小</source>
+        <source>记住辅助窗口大小</source>
         <translation>Запоминать размер окон</translation>
     </message>
     <message>
@@ -1493,6 +1493,10 @@
     <message>
         <source>粘贴到以管理员身份运行的程序</source>
         <translation>Вставка в программы от имени администратора</translation>
+    </message>
+    <message>
+        <source>用 Shift+Insert 粘贴的程序</source>
+        <translation>Программы со вставкой через Shift+Insert</translation>
     </message>
     <message>
         <source>最多保留</source>
@@ -7486,6 +7490,10 @@
         <translation>Свернуть до поискового поля</translation>
     </message>
     <message>
+        <source>最小化（Esc 可关闭）</source>
+        <translation>Свернуть (Esc — закрыть)</translation>
+    </message>
+    <message>
         <source>展开为搜索面板；呼出键再按一次也能展开（设置 › 快捷键）</source>
         <translation>Развернуть в панель поиска; то же делает повторное нажатие горячей клавиши (Настройки › Горячие клавиши)</translation>
     </message>
@@ -9207,8 +9215,8 @@
         <translation>Файловый менеджер для открытия папок</translation>
     </message>
     <message>
-        <source>文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Q-Dir;QDir;自定义;其他;Tessoa;custom</source>
-        <translation>файловый менеджер;проводник;проводник файлов;по умолчанию;открыть папку;открыть расположение;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Q-Dir;QDir;пользовательский;другие;Tessoa</translation>
+        <source>文件管理器;资源管理器;文件浏览器;默认文件管理器;打开文件夹;打开所在位置;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Rustyfiles;Q-Dir;QDir;自定义;其他;Tessoa;custom</source>
+        <translation>файловый менеджер;проводник;проводник файлов;по умолчанию;открыть папку;открыть расположение;Total Commander;Directory Opus;TC;Opus;XYplorer;Pulse;OneCommander;Arke;Rustyfiles;Q-Dir;QDir;пользовательский;другие;Tessoa</translation>
     </message>
     <message>
         <source>Ctrl+G 转到文件管理器的文件夹</source>
@@ -9515,8 +9523,13 @@
         <translation>Хранить в течение</translation>
     </message>
     <message>
-        <source>过期;天数;自动删除</source>
-        <translation>истекать;дни;самоликвидация</translation>
+        <source>过期;天数;自动删除;自定义;一直保留</source>
+        <translation>истекать;дни;самоликвидация;своё значение;хранить всегда</translation>
+    </message>
+    <message>
+        <source>天</source>
+        <comment>clipboard days</comment>
+        <translation>дн.</translation>
     </message>
     <message numerus="yes">
         <source>%n 天</source>
@@ -11417,20 +11430,20 @@
         <translation>Размер текста и высота строк в поиске, настройках и истории буфера обмена. Для быстрого переключения нажимайте Ctrl++, Ctrl+- или Ctrl+0. В плотном режиме каждый результат занимает одну строку.</translation>
     </message>
     <message>
-        <source>记住窗口大小</source>
-        <translation>Запоминать размеры окна</translation>
+        <source>记住辅助窗口大小</source>
+        <translation>Запоминать размеры вспомогательных окон</translation>
     </message>
     <message>
         <source>设置、截图设置和图片文字搜索窗口按你上次拖出的大小打开，上次最大化的仍然最大化。关掉后每次启动都用默认大小，已记住的大小会清除</source>
         <translation>Настройки, настройки скриншота и окно поиска текста на картинках открываются в том размере, который вы последний раз перетащили, — если вы оставляли их развернутыми на весь экран, они останутся развернутыми. Закрыв их, вы сбрасываете запомненные размеры, и при следующем запуске WinShun они откроются со стандартными размерами</translation>
     </message>
     <message>
-        <source>双击这些窗口的边框，随时恢复默认大小</source>
-        <translation>Дважды щёлкните по краю окна, чтобы вернуть исходный размер</translation>
+        <source>双击这些窗口的边框，随时恢复默认大小；搜索框默认以小窗、面板或全屏打开，请在“结果列表 › 操作习惯 › 默认打开形态”里选择</source>
+        <translation>Дважды щёлкните по краю окна, чтобы вернуть исходный размер; чтобы сразу открывать панель поиска или полный экран, выберите режим в «Результаты › Поведение › Вид при открытии»</translation>
     </message>
     <message>
-        <source>记住;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;remember;window size;size;maximize</source>
-        <translation>remember;размер окна;размер;максимизация;стандартный размер;настройки окна;восстановление</translation>
+        <source>记住;记住窗口大小;窗口大小;尺寸;大小;最大化;默认大小;设置窗口;搜索面板;remember;window size;size;maximize</source>
+        <translation>remember;размер окна;размер;максимизация;стандартный размер;настройки окна;восстановление;панель поиска</translation>
     </message>
     <message>
         <source>设置页滚轮触边翻页</source>
@@ -12539,8 +12552,8 @@
         <translation>{path} в команде заменяется на полный путь (автоматически добавляются кавычки)</translation>
     </message>
     <message>
-        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander 和 Arke</source>
-        <translation>Кастомные файловые менеджеры не могут сообщать о текущей отображаемой папке: Ctrl+G в диалогах и подсказки поиска поддерживают только File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander и Arke</translation>
+        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
+        <translation>Кастомные файловые менеджеры не могут сообщать о текущей отображаемой папке: Ctrl+G в диалогах и подсказки поиска поддерживают только File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander, Arke, Tessoa и Rustyfiles</translation>
     </message>
     <message>
         <source>文件列表有焦点时直接打字即可用 Win顺 搜索</source>
@@ -12741,6 +12754,22 @@
     <message>
         <source>Win顺 以普通权限运行，Windows 不让它向管理员程序发按键。开启后，选中的内容先放上剪贴板，再由索引服务在那个窗口里按一次 Ctrl+V（终端里是 Shift+Insert）；它只按这一组键，只对正在最前面的管理员窗口。没有安装索引服务时，仍然要自己按 Ctrl+V</source>
         <translation>WinShun работает с обычными правами, Windows не позволяет ему отправлять клавиши в программу, запущенную от имени администратора. При включении выбранный контент сначала помещается в буфер обмена, а затем индексная служба нажимает Ctrl+V в этом окне (Shift+Insert в терминалях); нажимается только эта комбинация клавиш, и только в активном окне администратора. Без установленной индексной службы все равно нужно нажимать Ctrl+V вручную</translation>
+    </message>
+    <message>
+        <source>用 Shift+Insert 粘贴的程序</source>
+        <translation>Программы со вставкой через Shift+Insert</translation>
+    </message>
+    <message>
+        <source>终端;Shift+Insert;Ctrl+V;乱码;Xshell;MoTTY;MobaXterm;PuTTY;SSH;terminal</source>
+        <translation>терминал;Shift+Insert;Ctrl+V;кракозябры;Xshell;MoTTY;MobaXterm;PuTTY;SSH;terminal</translation>
+    </message>
+    <message>
+        <source>已内置支持 Xshell、MobaXterm / MoTTY、PuTTY、mintty 等终端；其他在粘贴时出现乱码的终端可添在这里</source>
+        <translation>Xshell, MobaXterm / MoTTY, PuTTY, mintty и похожие терминалы уже используют Shift+Insert; добавьте сюда другие терминалы, где Ctrl+V вставляет с искажениями</translation>
+    </message>
+    <message>
+        <source>输入程序文件名，例如 Xshell.exe</source>
+        <translation>Имя файла программы, напр. Xshell.exe</translation>
     </message>
     <message>
         <source>按住快捷键里的 Ctrl、Alt、Shift 或 Win，每再按一下就往下选一条，松开就粘贴；按住约一秒再松开，粘贴第一条；按住时按 Esc 不粘贴。开启后按住再按快捷键不再关闭窗口</source>

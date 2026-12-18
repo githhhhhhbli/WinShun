@@ -325,7 +325,8 @@ Clipboard::Clipboard(ClipStore* store, ClipboardWatcher* watcher, QObject* paren
         }
         m_pasting = false;
         if (front) {
-            const auto result = paste::sendPasteKeys(m_pasteWindow, guard.get(), &::SendInput, m_pasteSequence);
+            const auto result = paste::sendPasteKeys(
+                m_pasteWindow, guard.get(), &::SendInput, m_pasteSequence, m_shiftInsertApps);
             if (result.error == ERROR_REVISION_MISMATCH) {
                 cancelOverwrittenPaste(::GetClipboardSequenceNumber());
                 return;
@@ -1281,8 +1282,10 @@ void Clipboard::pasteThroughService(HWND target)
         m_elevatedPasteWorker = std::make_unique<ComWorker>(ComWorker::Apartment::MultiThreaded);
     // Still pasting until it answers: the helper is started and waited for.
     const DWORD expected = m_pasteSequence;
-    m_elevatedPasteWorker->post([this, target, expected] {
-        const servicepaste::Result result = servicepaste::paste(target, expected);
+    const bool shiftInsert = !m_shiftInsertApps.empty()
+        && pastekeys::forTarget({}, paste::programNameOf(target), m_shiftInsertApps) == pastekeys::Keys::ShiftInsert;
+    m_elevatedPasteWorker->post([this, target, expected, shiftInsert] {
+        const servicepaste::Result result = servicepaste::paste(target, expected, shiftInsert);
         QMetaObject::invokeMethod(
             this,
             [this, result] {
@@ -1325,6 +1328,17 @@ void Clipboard::cancelOverwrittenPaste(DWORD current)
 void Clipboard::setPasteElevated(bool on)
 {
     m_pasteElevated = on;
+}
+
+void Clipboard::setShiftInsertApps(const QStringList& apps)
+{
+    m_shiftInsertApps.clear();
+    m_shiftInsertApps.reserve(static_cast<std::size_t>(apps.size()));
+    for (const QString& app : apps) {
+        const QString trimmed = app.trimmed();
+        if (!trimmed.isEmpty())
+            m_shiftInsertApps.push_back(trimmed.toStdWString());
+    }
 }
 
 void Clipboard::failPaste(const QString& message)

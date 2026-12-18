@@ -51,7 +51,7 @@ namespace ws::capture {
 // beside it, of the same name (GitHub #133).
 void saveImage(std::jthread& thread, QObject* context, const QImage& image, const QString& path,
     std::function<void(const QString& path, const QString& error)> done, const QString& folder = {},
-    std::shared_ptr<const HdrPixels> hdr = {});
+    std::shared_ptr<const HdrPixels> hdr = {}, const QString& nameFormat = {}, const QString& sourceApp = {});
 
 // Output format preselected in the native Save As dialog (the user can still
 // switch to any other listed format in the dialog's type dropdown).
@@ -59,13 +59,15 @@ enum class SaveFormat { Png, Pdf, Jpeg, Bmp, Tiff };
 
 // Native Save As dialog offering PNG, PDF, JPEG, BMP, and TIFF.
 // `suggestedBaseName` is an optional stem (without extension); when empty, a
-// timestamped screenshot name (WinShun_yyyyMMdd_HHmmss) is generated.
+// timestamped screenshot name (from `nameFormat`, default WinShun_yyyyMMdd_HHmmss) is generated.
 QString choosePictureSavePath(HWND owner, const QString& title, SaveFormat defaultFormat = SaveFormat::Png,
-    const QString& suggestedBaseName = {});
+    const QString& suggestedBaseName = {}, const QString& nameFormat = {}, QSize imageSize = {},
+    const QString& sourceApp = {});
 
 // Native Save As for a screenshot window. Empty means cancelled.
 QString chooseScreenshotSavePath(QQuickWindow* owner, SaveFormat defaultFormat = SaveFormat::Png,
-    const QString& suggestedBaseName = {});
+    const QString& suggestedBaseName = {}, const QString& nameFormat = {}, QSize imageSize = {},
+    const QString& sourceApp = {});
 
 // The screen capture: the grabber thread and per-monitor overlay windows (CaptureOverlay.qml)
 // are made on first use, or ahead of it out of sight (prewarm), then kept
@@ -115,6 +117,7 @@ public:
         std::function<void(const QString&)> lastToolChanged;
         std::function<void(const QString&)> copyColor; // C: "#RRGGBB"
         std::function<QString()> saveFolder;
+        std::function<QString()> saveNameFormat;
         std::function<void(const QString& path, const QString& error)> saved; // Ctrl+S
         std::function<void()> ended; // the overlays are gone and the memory let go of
         // 识别文字: the picture, the scale of the monitor it was on, where it
@@ -381,7 +384,8 @@ private:
     LongCapture& longCapture(); // made the first time
     void tickCountdown();
     void fireCountdown();
-    void drawCursorInShots(); // [Capture] IncludeCursor
+    void captureCursorPatches(); // reversible ~4-16 KB patch per intersecting monitor (#758)
+    void setCursorShown(bool on);
     void askUia(std::size_t window, QPoint point); // the hover is in top-level window `window`
     void uiaAnswered(const UiaProbe::Answer& answer);
     // CaptureSession::Windows::elements, from the picture shown on the monitor there.
@@ -428,6 +432,12 @@ private:
     CaptureSession m_session;
     std::vector<Overlay> m_overlays;
     std::vector<Grabber::Shot> m_shots;
+    struct CursorEntry {
+        HMONITOR monitor = nullptr;
+        CursorPatch patch;
+    };
+    std::vector<CursorEntry> m_cursorPatches;
+    bool m_cursorInShot = false; // current capture's state; starts from m_includeCursor
     WindowSnapshot m_snapshot;
     State m_state = State::Idle;
     QElapsedTimer m_clock; // since the hotkey
@@ -487,6 +497,7 @@ private:
     // unavailable, falls back to taking it out of full screen (fullScreenTick)
     // and putting it back once the overlays are gone (putBackTick).
     HWND m_fullScreen = nullptr;
+    QString m_sourceApp; // foreground process stem when start() froze the screens, for {app} (#778)
     bool m_usingSurface = false; // mirroring through WinShunService --capture-surface
     bool m_exitFullScreenOnHide = false; // a Band-1 result (pin/OCR/long/record) needs Band 8 exited
     bool m_fullScreenSent = false; // Win+Shift+Enter sent, once the hotkey's keys were up
