@@ -5654,52 +5654,12 @@ Window {
                             color: Theme.danger
                             font.pixelSize: Theme.fontCaption
                         },
-                        Column {
-                            width: parent.width
-                            spacing: 2
-
-                            Repeater {
-                                model: window.editor.contentFolders
-
-                                delegate: RowLayout {
-                                    id: contentPathRow
-                                    required property int index
-                                    required property string modelData
-
-                                    width: parent.width
-                                    spacing: 8
-
-                                    Glyph {
-                                        glyph: "\uE8B7"
-                                        size: 18
-                                    }
-                                    Text {
-                                        id: contentPathLabel
-                                        Layout.fillWidth: true
-                                        text: contentPathRow.modelData
-                                        textFormat: Text.PlainText
-                                        color: contentFoldersRow.valueFound(text) ? Theme.accent : Theme.text
-                                        font.pixelSize: Theme.fontBody
-                                        elide: Text.ElideMiddle
-
-                                        HoverHandler { id: contentPathHover }
-                                        HoverTip {
-                                            target: contentPathHover.hovered && contentPathLabel.truncated ? contentPathLabel : null
-                                            text: contentPathLabel.text
-                                        }
-                                    }
-                                    FlatButton {
-                                        dpr: window.dpr
-                                        objectName: "removeContentFolder-" + contentPathRow.index
-                                        flat: true
-                                        text: qsTr("移除")
-                                        Accessible.name: qsTr("移除 %1").arg(contentPathRow.modelData)
-                                        onClicked: {
-                                            contentFoldersRow.problem = ""
-                                            window.editor.removeContentFolder(contentPathRow.index)
-                                        }
-                                    }
-                                }
+                        FolderRows {
+                            row: contentFoldersRow
+                            folders: window.editor.contentFolders
+                            onRemoveClicked: (index) => {
+                                contentFoldersRow.problem = ""
+                                window.editor.removeContentFolder(index)
                             }
                         }
                     ]
@@ -5973,7 +5933,7 @@ Window {
                 page: window.resultsPage
                 tab: 0
                 width: parent.width
-                title: qsTr("排序与类型优先级")
+                title: qsTr("排序与优先级")
                 glyph: "\uE8CB"
 
                 SettingRow {
@@ -6036,6 +5996,47 @@ Window {
                             onEditingFinished: {
                                 window.editor.preferredTypes = text
                                 text = Qt.binding(() => window.editor.preferredTypes) // as kept: "EXE,.bat" shows "exe; bat"
+                            }
+                        }
+                    ]
+                }
+
+                SettingRow { // GitHub #784
+                    id: preferredFoldersRow
+                    property string problem: ""
+
+                    objectName: "preferredFoldersRow"
+                    title: qsTr("优先显示的文件夹")
+                    keywords: qsTr("收藏;常用;优先;排在前面;目录;路径;folder;Listary").split(";")
+                    values: window.editor.preferredFolders
+                    tip: qsTr("按“最匹配”排序时生效，搜索框和“打开/另存为”窗口里都一样。名字和输入的一模一样的，和以前搜同样的字打开过的，仍在最前面。在某个文件夹窗口里打字时，先列那个文件夹里的，再列这些文件夹里的")
+                    description: qsTr("搜到的文件里，这些文件夹（包括子文件夹）里的排在前面")
+                    bodyShown: window.editor.preferredFolders.length > 0 || problem.length > 0
+
+                    FlatButton {
+                        dpr: window.dpr
+                        text: qsTr("选择文件夹…")
+                        onClicked: preferredFoldersRow.problem = window.editor.addPreferredFolder()
+                    }
+
+                    body: [
+                        Text {
+                            visible: preferredFoldersRow.problem.length > 0
+                            width: parent.width
+                            text: preferredFoldersRow.problem
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            color: Theme.danger
+                            font.pixelSize: Theme.fontCaption
+                        },
+                        FolderRows {
+                            row: preferredFoldersRow
+                            folders: window.editor.preferredFolders
+                            idle: window.editor.idlePreferredFolders
+                            idleNote: qsTr("不在索引里，暂时不起作用：文件夹不存在、被排除了，或它所在的磁盘没有收录")
+                            onRemoveClicked: (index) => {
+                                preferredFoldersRow.problem = ""
+                                window.editor.removePreferredFolder(index)
                             }
                         }
                     ]
@@ -8868,6 +8869,23 @@ Window {
                         dpr: window.dpr
                         checked: window.editor.clipboardDuplicates
                         onToggled: (on) => window.editor.clipboardDuplicates = on
+                    }
+                }
+
+                SettingRow { // GitHub #789
+                    objectName: "clipboardPrivateWindowsRow"
+                    title: qsTr("记录浏览器无痕窗口里的复制")
+                    keywords: qsTr("无痕;隐私;隐身;无痕模式;隐私窗口;浏览器;Chrome;Edge;InPrivate;incognito;private").split(";")
+                    description: window.editor.clipboardPrivateWindows
+                                 ? qsTr("Chrome、Edge 等浏览器的无痕窗口里复制的内容也记进历史；密码管理器里的密码仍然不记")
+                                 : qsTr("现在不记，和 Win+V 一样；打开后，密码管理器里的密码仍然不记")
+                    tip: qsTr("Firefox 的隐私窗口除外：它的复制和密码在剪贴板上一模一样，分不出来，所以一直不记")
+
+                    ToggleSwitch {
+                        objectName: "clipboardPrivateWindowsSwitch"
+                        dpr: window.dpr
+                        checked: window.editor.clipboardPrivateWindows
+                        onToggled: (on) => window.editor.clipboardPrivateWindows = on
                     }
                 }
 

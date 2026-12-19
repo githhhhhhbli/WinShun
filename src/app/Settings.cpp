@@ -1,6 +1,7 @@
 #include "Settings.h"
 #include "AppCatalog.h"
 #include "DoubleTapAction.h"
+#include "HeldFile.h"
 #include "TrayAction.h"
 #include "UiSize.h"
 #include "WebSearchConfig.h"
@@ -1061,6 +1062,8 @@ Settings Settings::defaults()
 
 bool Settings::hasClipboardSettings()
 {
+    if (fileHeld(QDir::toNativeSeparators(filePath()).toStdWString(), std::chrono::seconds(3)))
+        return true; // not known yet: nothing to tell of as new
     QSettings s(QSettings::IniFormat, QSettings::UserScope, u"WinShun"_s, u"WinShun"_s);
     return s.contains(u"Clipboard/Enabled"_s);
 }
@@ -1096,8 +1099,18 @@ bool Settings::fileHotkeyTaken(const QString& key, int except) const
 void Settings::load()
 {
     ini::flush(filePath(), std::chrono::seconds(3)); // what save() asked for, read back
+    const bool held = fileHeld(QDir::toNativeSeparators(filePath()).toStdWString(), std::chrono::seconds(3));
     QSettings s(QSettings::IniFormat, QSettings::UserScope, u"WinShun"_s, u"WinShun"_s);
     const Settings d = defaults();
+    if (held || s.status() == QSettings::AccessError) {
+        // Not one key asked of it: those missing are written back with their
+        // defaults (readOrDefault), and all of them are missing now.
+        qWarning("WinShun: another program holds the settings file, not read yet; nothing is saved over it");
+        *this = d;
+        unread = true;
+        return;
+    }
+    unread = false;
     // Before anything below writes to it: nothing in it, a new install.
     const bool firstRun = s.allKeys().isEmpty();
     onboardingComplete = readOrDefault(s, u"Setup/Completed"_s, !firstRun);
@@ -1274,6 +1287,7 @@ void Settings::load()
         : d.preferredTypes;
     if (preferredTypes == d.preferredTypes)
         s.remove(kPreferredTypesKey); // as the first build with it wrote it
+    preferredFolders = readOrDefault(s, u"Results/PreferredFolders"_s, d.preferredFolders);
     showModified = readOrDefault(s, u"Results/ShowModified"_s, d.showModified);
     showModifiedTime = readOrDefault(s, u"Results/ShowModifiedTime"_s, d.showModifiedTime);
     showFileSize = readOrDefault(s, u"Results/ShowFileSize"_s, d.showFileSize);
@@ -1563,6 +1577,7 @@ void Settings::load()
     if (clipboardMissingFiles != u"hide" && clipboardMissingFiles != u"clean")
         clipboardMissingFiles = d.clipboardMissingFiles;
     clipboardImages = readOrDefault(s, u"Clipboard/Images"_s, d.clipboardImages);
+    clipboardPrivateWindows = readOrDefault(s, u"Clipboard/PrivateWindows"_s, d.clipboardPrivateWindows);
     clipboardCopySound = readOrDefault(s, u"Clipboard/CopySound"_s, d.clipboardCopySound);
     // Clipboard/Images used to gate Win顺 screenshots too; an upgrade with it off keeps them off.
     const QString screenshotDefault = clipboardImages ? d.clipboardScreenshots : u"off"_s;
@@ -1771,12 +1786,14 @@ void Settings::load()
 
 void Settings::save() const
 {
+    if (unread)
+        return;
     ini::write(filePath(), [settings = *this](QSettings& s) { settings.writeTo(s); });
 }
 
 bool Settings::saveChecked() const
 {
-    return ini::writeAndWait(filePath(), [settings = *this](QSettings& s) { settings.writeTo(s); }, std::chrono::seconds(3));
+    return !unread && ini::writeAndWait(filePath(), [settings = *this](QSettings& s) { settings.writeTo(s); }, std::chrono::seconds(3));
 }
 
 // On the writer thread (ini::write), with a copy of the settings.
@@ -1879,6 +1896,7 @@ void Settings::writeTo(QSettings& s) const
         s.remove(kPreferredTypesKey);
     else
         s.setValue(kPreferredTypesKey, preferredTypes);
+    s.setValue(u"Results/PreferredFolders"_s, preferredFolders);
     s.setValue(u"Results/ShowModified"_s, showModified);
     s.setValue(u"Results/ShowModifiedTime"_s, showModifiedTime);
     s.setValue(u"Results/ShowFileSize"_s, showFileSize);
@@ -2032,6 +2050,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Clipboard/MaxDays"_s, clipboardMaxDays);
     s.setValue(u"Clipboard/MissingFiles"_s, clipboardMissingFiles);
     s.setValue(u"Clipboard/Images"_s, clipboardImages);
+    s.setValue(u"Clipboard/PrivateWindows"_s, clipboardPrivateWindows);
     s.setValue(u"Clipboard/CopySound"_s, clipboardCopySound);
     s.setValue(u"Clipboard/Screenshots"_s, clipboardScreenshots);
     s.setValue(u"Clipboard/ClickAction"_s, clipboardClickAction);

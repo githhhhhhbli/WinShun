@@ -1,6 +1,7 @@
 #include "CaptureSettings.h"
 
 #include "FileNameTemplate.h"
+#include "HeldFile.h"
 #include "HoverMotion.h"
 #include "RecordingFolder.h"
 #include "ToolbarLayout.h"
@@ -9,8 +10,10 @@
 #include "platform/Shell.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QTimer>
 #include <QWindow>
 
 #include <algorithm>
@@ -155,12 +158,17 @@ QStringList CaptureOptions::normalizedSmartWords(const QString& text)
     return words;
 }
 
-CaptureOptions CaptureOptions::load(const QString& file)
+CaptureOptions CaptureOptions::load(const QString& file, std::chrono::milliseconds patience)
 {
     const CaptureOptions d;
     CaptureOptions o;
     ini::flush(file, std::chrono::seconds(3)); // what save() asked for, read back
+    const bool held = fileHeld(QDir::toNativeSeparators(file).toStdWString(), patience);
     QSettings s(file, QSettings::IniFormat);
+    if (held || s.status() == QSettings::AccessError) {
+        o.unread = true; // and not one key asked of it: readOrDefault writes back those missing, which all are now
+        return o;
+    }
     o.hotkey = readOrDefault(s, u"Capture/Hotkey"_s, d.hotkey).trimmed();
     o.printScreen = readOrDefault(s, u"Capture/PrintScreen"_s, d.printScreen);
     o.guardedKeys = s.contains(u"Capture/GuardedKeys"_s)
@@ -172,7 +180,7 @@ CaptureOptions CaptureOptions::load(const QString& file)
     o.gridLines = readOrDefault(s, u"Capture/GridLines"_s, d.gridLines);
     o.windowAction = normalizedWholeAction(readOrDefault(s, u"Capture/WindowAction"_s, d.windowAction));
     o.screenAction = normalizedWholeAction(readOrDefault(s, u"Capture/ScreenAction"_s, d.screenAction));
-    o.lastTool = readOrDefault(s, u"Capture/LastTool"_s, d.lastTool).trimmed();
+    o.lastTools = listOrText(s, u"Capture/LastTool"_s, {}).split(u',', Qt::SkipEmptyParts); // one name before #790
     o.magnifier = readOrDefault(s, u"Capture/Magnifier"_s, d.magnifier);
     o.keyHints = readOrDefault(s, u"Capture/KeyHints"_s, d.keyHints);
     o.ocrBubble = readOrDefault(s, u"Capture/OcrBubble"_s, d.ocrBubble);
@@ -205,6 +213,7 @@ CaptureOptions CaptureOptions::load(const QString& file)
     o.mouseForward = mouse(u"Capture/MouseForward"_s, d.mouseForward, false);
     o.toolbarHidden = normalizedToolbarHidden(listOrText(s, u"Capture/ToolbarHidden"_s, d.toolbarHidden));
     o.toolbarOrder = normalizedToolbarOrder(listOrText(s, u"Capture/ToolbarOrder"_s, d.toolbarOrder));
+    o.toolbarFamilies = readOrDefault(s, u"Capture/ToolbarFamilies"_s, d.toolbarFamilies);
     o.annotateStyles = readOrDefault(s, u"Capture/AnnotateStyles"_s, d.annotateStyles).trimmed();
     o.smartPrescan = readOrDefault(s, u"Capture/SmartPrescan"_s, d.smartPrescan);
     o.smartIpMac = readOrDefault(s, u"Capture/SmartIpMac"_s, d.smartIpMac);
@@ -298,7 +307,8 @@ CaptureOptions CaptureOptions::load(const QString& file)
 // (Win顺 writes capture.ini too, and the welcome screen does).
 void CaptureOptions::save(const QString& file) const
 {
-    ini::write(file, [options = *this](QSettings& s) { options.writeTo(s); });
+    if (!unread)
+        ini::write(file, [options = *this](QSettings& s) { options.writeTo(s); });
 }
 
 void CaptureOptions::writeTo(QSettings& s) const
@@ -313,7 +323,7 @@ void CaptureOptions::writeTo(QSettings& s) const
     s.setValue(u"Capture/GridLines"_s, gridLines);
     s.setValue(u"Capture/WindowAction"_s, windowAction);
     s.setValue(u"Capture/ScreenAction"_s, screenAction);
-    s.setValue(u"Capture/LastTool"_s, lastTool);
+    s.setValue(u"Capture/LastTool"_s, lastTools.join(u','));
     s.setValue(u"Capture/Magnifier"_s, magnifier);
     s.setValue(u"Capture/KeyHints"_s, keyHints);
     s.setValue(u"Capture/OcrBubble"_s, ocrBubble);
@@ -338,6 +348,7 @@ void CaptureOptions::writeTo(QSettings& s) const
     s.setValue(u"Capture/MouseForward"_s, mouseForward);
     s.setValue(u"Capture/ToolbarHidden"_s, toolbarHidden);
     s.setValue(u"Capture/ToolbarOrder"_s, toolbarOrder);
+    s.setValue(u"Capture/ToolbarFamilies"_s, toolbarFamilies);
     s.setValue(u"Capture/AnnotateStyles"_s, annotateStyles);
     s.setValue(u"Capture/SmartPrescan"_s, smartPrescan);
     s.setValue(u"Capture/SmartIpMac"_s, smartIpMac);
@@ -400,6 +411,23 @@ CaptureSettings::CaptureSettings(QString file, QObject* parent)
     , m_file(std::move(file))
     , m_options(CaptureOptions::load(m_file))
 {
+    if (m_options.unread) {
+        qWarning("Screen capture: another program holds the settings file, not read yet; nothing is saved over it");
+        readAgain();
+    }
+}
+
+void CaptureSettings::readAgain()
+{
+    QTimer::singleShot(std::chrono::seconds(1), this, [this] {
+        const CaptureOptions fresh = CaptureOptions::load(m_file, {});
+        if (fresh.unread) {
+            readAgain();
+            return;
+        }
+        m_options = fresh;
+        emit changed();
+    });
 }
 
 void CaptureSettings::update(const std::function<void(CaptureOptions&)>& change)

@@ -465,6 +465,11 @@ QPoint placeLongCapturePanel(const QRect& selection, QSize panel, const QRect& s
     return place.topLeft;
 }
 
+int selectionLine(double dpr)
+{
+    return std::max(2, static_cast<int>(std::lround(1.5 * dpr)));
+}
+
 std::array<QRect, 4> longCaptureBorder(const QRect& selection, const QRect& screen, int thickness)
 {
     if (selection.isEmpty() || screen.isEmpty())
@@ -852,6 +857,12 @@ QPoint placeBeside(const QRect& anchor, QSize box, const QRect& area, int gap)
         return QPoint(x, anchor.top() - gap - box.height());
     return QPoint(clampStart(area.left() + (area.width() - box.width()) / 2, box.width(), area.left(), areaRight),
         clampStart(area.top() + (area.height() - box.height()) / 2, box.height(), area.top(), areaBottom));
+}
+
+QPoint placeOver(const QRect& anchor, QSize box, QPoint corner, const QRect& area)
+{
+    return QPoint(clampStart(anchor.left() - corner.x(), box.width(), area.left(), area.left() + area.width()),
+        clampStart(anchor.top() - corner.y(), box.height(), area.top(), area.top() + area.height()));
 }
 
 // ---- the Start menu ---------------------------------------------------------------

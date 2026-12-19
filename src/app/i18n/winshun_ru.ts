@@ -1135,6 +1135,10 @@
         <translation>Приоритетные типы файлов</translation>
     </message>
     <message>
+        <source>优先显示的文件夹</source>
+        <translation>Приоритетные папки</translation>
+    </message>
+    <message>
         <source>不输入时显示</source>
         <translation>Если ничего не введено, показывать</translation>
     </message>
@@ -1469,6 +1473,10 @@
     <message>
         <source>显示搜索框</source>
         <translation>Показывать строку поиска</translation>
+    </message>
+    <message>
+        <source>记录浏览器无痕窗口里的复制</source>
+        <translation>Сохранять копии из приватных окон браузера</translation>
     </message>
     <message>
         <source>不记录这些程序复制的内容</source>
@@ -3962,6 +3970,17 @@
     <message>
         <source>收起%1</source>
         <translation>Свернуть %1</translation>
+    </message>
+</context>
+<context>
+    <name>FolderRows</name>
+    <message>
+        <source>移除</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>移除 %1</source>
+        <translation>Удалить %1</translation>
     </message>
 </context>
 <context>
@@ -9576,6 +9595,26 @@
         <translation>Авто-очистка</translation>
     </message>
     <message>
+        <source>记录浏览器无痕窗口里的复制</source>
+        <translation>Сохранять копии из приватных окон браузера</translation>
+    </message>
+    <message>
+        <source>无痕;隐私;隐身;无痕模式;隐私窗口;浏览器;Chrome;Edge;InPrivate;incognito;private</source>
+        <translation>приватное окно;инкогнито;InPrivate;браузер;Chrome;Edge;incognito;private</translation>
+    </message>
+    <message>
+        <source>Chrome、Edge 等浏览器的无痕窗口里复制的内容也记进历史；密码管理器里的密码仍然不记</source>
+        <translation>Скопированное в приватных окнах Chrome, Edge и подобных браузеров тоже попадает в историю; пароли из менеджеров паролей по-прежнему не сохраняются</translation>
+    </message>
+    <message>
+        <source>现在不记，和 Win+V 一样；打开后，密码管理器里的密码仍然不记</source>
+        <translation>Сейчас не сохраняются, как и в Win+V; после включения пароли из менеджеров паролей по-прежнему не сохраняются</translation>
+    </message>
+    <message>
+        <source>Firefox 的隐私窗口除外：它的复制和密码在剪贴板上一模一样，分不出来，所以一直不记</source>
+        <translation>Кроме приватных окон Firefox: скопированное в них неотличимо от пароля, поэтому оно не сохраняется никогда</translation>
+    </message>
+    <message>
         <source>不记录这些程序复制的内容</source>
         <translation>Не сохранять копии из этих программ</translation>
     </message>
@@ -10062,6 +10101,26 @@
     <message>
         <source>名字差不多时，这些类型排在前面，比如 curl.exe 排在同名文件夹前</source>
         <translation>Когда имена совпадают примерно, эти типы идут первыми: curl.exe перед папкой с именем curl</translation>
+    </message>
+    <message>
+        <source>优先显示的文件夹</source>
+        <translation>Приоритетные папки</translation>
+    </message>
+    <message>
+        <source>收藏;常用;优先;排在前面;目录;路径;folder;Listary</source>
+        <translation>избранное;частые;приоритет;первыми;папка;каталог;путь;folder;Listary</translation>
+    </message>
+    <message>
+        <source>按“最匹配”排序时生效，搜索框和“打开/另存为”窗口里都一样。名字和输入的一模一样的，和以前搜同样的字打开过的，仍在最前面。在某个文件夹窗口里打字时，先列那个文件夹里的，再列这些文件夹里的</source>
+        <translation>Действует при сортировке по совпадению — и в строке поиска, и рядом с окнами «Открыть» и «Сохранить». Имена, точно совпадающие с запросом, и то, что вы уже открывали по такому же запросу, остаются первыми. При вводе в окне папки сначала идёт содержимое этой папки, затем — этих</translation>
+    </message>
+    <message>
+        <source>搜到的文件里，这些文件夹（包括子文件夹）里的排在前面</source>
+        <translation>Среди найденных файлов первыми идут те, что в этих папках (включая вложенные)</translation>
+    </message>
+    <message>
+        <source>不在索引里，暂时不起作用：文件夹不存在、被排除了，或它所在的磁盘没有收录</source>
+        <translation>Нет в индексе, поэтому пока не действует: папка не существует, исключена или её диск не индексируется</translation>
     </message>
     <message>
         <source>按“最匹配”排序时生效，例如搜 curl 时 curl.exe 排在文件夹 curl 和 curl.h 前面。用分号或逗号隔开，留空就不优先</source>
@@ -12416,8 +12475,8 @@
         <translation>Двигатель индексации и служба</translation>
     </message>
     <message>
-        <source>排序与类型优先级</source>
-        <translation>Сортировка и приоритет типов</translation>
+        <source>排序与优先级</source>
+        <translation>Сортировка и приоритет</translation>
     </message>
     <message>
         <source>附加搜索源与匹配模式</source>
@@ -18285,6 +18344,10 @@
         <translation>Еще…</translation>
     </message>
     <message>
+        <source>按住 Ctrl+Shift 点，以管理员身份打开</source>
+        <translation>Ctrl+Shift+щелчок: от имени администратора</translation>
+    </message>
+    <message>
         <source>在此打开命令提示符</source>
         <translation>Открыть командную строку здесь</translation>
     </message>
@@ -21711,6 +21774,10 @@
         <translation>Не удалось записать %1</translation>
     </message>
     <message>
+        <source>收藏或同步记录正被别的程序占用，稍后会自动再试</source>
+        <translation>Избранное или записи синхронизации заняты другой программой; скоро будет повторная попытка</translation>
+    </message>
+    <message>
         <source>收藏是更新版本的 Win顺 存的，这台电脑更新后才能同步</source>
         <translation>Избранное сохранено в более новой версии WinShun; обновите компьютер для синхронизации</translation>
     </message>
@@ -22403,6 +22470,14 @@
     <message>
         <source>已经添加过了</source>
         <translation>Уже добавлено</translation>
+    </message>
+    <message>
+        <source>选择优先显示的文件夹</source>
+        <translation>Выберите папку, которую показывать первой</translation>
+    </message>
+    <message>
+        <source>它在已经添加的 %1 里面，不用再加</source>
+        <translation>Она находится внутри уже добавленной папки %1, добавлять её не нужно</translation>
     </message>
     <message>
         <source>选择内容搜索文件夹</source>

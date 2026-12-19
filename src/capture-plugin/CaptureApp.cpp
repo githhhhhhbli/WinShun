@@ -150,7 +150,7 @@ bool isDarkMode()
 }
 
 // Before create(): see-through where the window's background is, for the
-// Mica behind it (App's prepareBackdrop: the alpha stays in the format).
+// Mica behind it (win::keepAlpha: the alpha stays in the format).
 void prepareBackdrop(QQuickWindow* window)
 {
     if (!SystemTheme::backdropAvailable())
@@ -757,9 +757,9 @@ void CaptureApp::apply()
             if (json != m_settings.options().annotateStyles)
                 m_settings.update([&](CaptureOptions& next) { next.annotateStyles = json; });
         };
-        callbacks.lastTool = [this] { return m_settings.options().lastTool; };
-        callbacks.lastToolChanged = [this](const QString& name) {
-            m_settings.update([&](CaptureOptions& next) { next.lastTool = name; });
+        callbacks.lastTools = [this] { return m_settings.options().lastTools; };
+        callbacks.lastToolsChanged = [this](const QStringList& names) {
+            m_settings.update([&](CaptureOptions& next) { next.lastTools = names; });
         };
         callbacks.copyColor = [this](const QString& hex) { copyText(hex); };
         callbacks.saveFolder = [this] { return m_settings.options().saveFolder; };
@@ -948,6 +948,7 @@ void CaptureApp::apply()
     m_capture->setHiddenButtons(o.toolbarHidden.split(u',', Qt::SkipEmptyParts));
     m_capture->setLineAvailable(o.line);
     m_capture->setToolbarOrder(o.toolbarOrder);
+    m_capture->setButtonFamilies(o.toolbarFamilies);
     m_capture->setIncludeCursor(o.cursor);
     m_capture->setHdrFile(o.hdrFile);
     m_capture->setElementDetection(o.controlsUia);
@@ -1545,7 +1546,7 @@ void CaptureApp::showCaptureOcr(const QImage& image, double dpr, const QRect& wh
             m_ocrPlacePending = false;
             QTimer::singleShot(0, window, [this, window] { // after the window took its words' height
                 if (window->isVisible() && window->position() == m_ocrPlaced) {
-                    placeNear(window, m_ocrWhere);
+                    placeNear(window, m_ocrWhere, m_captureOcr->pictureSize());
                     m_ocrPlaced = window->position();
                 }
             });
@@ -1559,7 +1560,7 @@ void CaptureApp::showCaptureOcr(const QImage& image, double dpr, const QRect& wh
         captureOcr().showTexts(*texts, tr("二维码"), tr("选区里没有找到二维码。"));
     else
         captureOcr().read(image, dpr, translate, translation);
-    placeNear(m_ocrWindow, where);
+    placeNear(m_ocrWindow, where, m_captureOcr->pictureSize());
     m_ocrPlaced = m_ocrWindow->position();
     m_ocrWindow->show();
     m_ocrWindow->raise();
@@ -1568,7 +1569,10 @@ void CaptureApp::showCaptureOcr(const QImage& image, double dpr, const QRect& wh
 }
 
 // Beside the picture, on its monitor (physical pixels there, logical for Qt).
-void CaptureApp::placeNear(QQuickWindow* window, const QRect& where)
+// An OCR window with the picture over its words, as large as it is on the
+// screen: where the picture is, so that it stays there and its words come
+// under it (GitHub #779).
+void CaptureApp::placeNear(QQuickWindow* window, const QRect& where, QSize picture)
 {
     const RECT anchor {where.left(), where.top(), where.left() + where.width(), where.top() + where.height()};
     const HMONITOR monitor = ::MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST);
@@ -1582,10 +1586,12 @@ void CaptureApp::placeNear(QQuickWindow* window, const QRect& where)
     if (screen && ::GetMonitorInfoW(monitor, &info)) {
         const qreal ratio = screen->devicePixelRatio();
         const QRect work(info.rcWork.left, info.rcWork.top, info.rcWork.right - info.rcWork.left, info.rcWork.bottom - info.rcWork.top);
+        window->setScreen(screen); // first: what it measures depends on it
         const QSize box(qRound(window->width() * ratio), qRound(window->height() * ratio));
-        const QPoint at = capture::placeBeside(where, box, work, qRound(8 * ratio));
+        const QPointF corner = picture == where.size() ? window->property("pictureCorner").toPointF() : QPointF(-1, -1);
+        const QPoint at = corner.x() >= 0 ? capture::placeOver(where, box, (corner * ratio).toPoint(), work)
+                                          : capture::placeBeside(where, box, work, qRound(8 * ratio));
         const QPoint monitorOrigin(info.rcMonitor.left, info.rcMonitor.top);
-        window->setScreen(screen);
         window->setPosition(screen->geometry().topLeft() + (at - monitorOrigin) / ratio);
     }
 }
@@ -3230,9 +3236,7 @@ void CaptureApp::showSettings()
     // only brought back if minimized.
     if (!m_settingsWindow->isVisible())
         m_settingsSize->placeOn();
-    else if (m_settingsWindow->windowStates() & Qt::WindowMinimized)
-        m_settingsWindow->setWindowStates(m_settingsWindow->windowStates() & ~Qt::WindowMinimized);
-    m_settingsWindow->show();
+    win::showInItsState(m_settingsWindow);
     m_settingsWindow->raise();
     win::bringToFront(m_settingsWindow);
     m_settingsWindow->requestActivate();

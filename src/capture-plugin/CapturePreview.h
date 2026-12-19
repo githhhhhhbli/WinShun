@@ -9,7 +9,8 @@
 //     The real annotation model, canvas, handles and style panel over a
 //     synthetic document. --toolbar-drag: the capture toolbar's grip
 //     dragged over a made-up screen (--interactive: on the screen, for a
-//     real mouse).
+//     real mouse). --shift-aside: the toolbar and the size box out of the way
+//     of an element to add with Shift (GitHub #776).
 //     --brush: real overlay mouse routing, stabilized traces and pixel equality
 //     with the export compositor; --interactive accepts the real mouse instead.
 //     --brush-performance: visible 12-second, up-to-500-Hz stroke; records
@@ -48,10 +49,12 @@
 //     the panel that narrow.
 //
 //   WinShunCapture.exe --preview-long-capture <folder> --renderer d3d11 [--scale 1.5]
-//     [--up|--both|--auto|--interactive] [--copy|--save|--pin|--cancel] [--edge] [--fill] [--black-in-frames] [--bitblt] [--square] [--english] [--dark]
+//     [--up|--both|--auto|--interactive] [--copy|--save|--pin|--cancel] [--edge] [--fill] [--black-in-frames] [--bitblt] [--square] [--idle] [--again] [--english] [--dark]
 //     Generated scrolling content through the real Capture/LongCapture WGC
 //     path. Checks complete output, fixed bars, immediate finish and cleanup.
 //     Interactive mode accepts real wheel input; Enter finishes, Esc cancels.
+//     --idle: what a capture keeps for the next one is given back while this
+//     long capture runs; --again: also between one before it and this one.
 //     --fill: the selection as tall as the screen, the panel inside it at
 //     its top (GitHub #519); the page must come out whole all the same, also
 //     with --black-in-frames (our left-out windows drawn black in pictures,

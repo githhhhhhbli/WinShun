@@ -503,11 +503,11 @@ Capture::~Capture()
     destroyOverlays();
 }
 
-Grabber& Capture::grabber()
+const std::shared_ptr<Grabber>& Capture::grabber()
 {
     if (!m_grabber)
-        m_grabber = std::make_unique<Grabber>();
-    return *m_grabber;
+        m_grabber = std::make_shared<Grabber>();
+    return m_grabber;
 }
 
 void Capture::setKeepLast(bool on)
@@ -948,7 +948,7 @@ void Capture::start(QuickPurpose purpose)
         m_draftTimer.stop();
     }
     m_session.setStyles(annot::StyleMemory::fromJson(m_callbacks.annotateStyles ? m_callbacks.annotateStyles() : QString()));
-    m_session.setLastTool(m_callbacks.lastTool ? m_callbacks.lastTool() : QString());
+    m_session.setLastTools(m_callbacks.lastTools ? m_callbacks.lastTools() : QStringList());
     // Read before anything of ours shows: the Start menu, search or a shell
     // flyout in front stays in the picture (wanted), and is closed after.
     const HWND foreground = ::GetForegroundWindow();
@@ -981,7 +981,7 @@ void Capture::start(QuickPurpose purpose)
     m_fullScreen = nullptr;
     m_fullScreenSent = false;
     m_fullScreenMs = -1;
-    m_shots = grabber().grab(&m_grabReport, m_hdrFile);
+    m_shots = grabber()->grab(&m_grabReport, m_hdrFile);
     captureCursorPatches();
     m_grabMs = m_clock.elapsed();
     m_wgcShots = static_cast<int>(std::ranges::count_if(m_shots, [](const Grabber::Shot& shot) { return shot.wgc; }));
@@ -1632,7 +1632,7 @@ void Capture::recordCapture(CaptureSession::Action action, const QRect& rect)
         if ((device.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) && !cards.contains(name))
             cards.append(name);
     }
-    const bool software = QQuickWindow::graphicsApi() == QSGRendererInterface::Software;
+    const bool software = QQuickWindow::sceneGraphBackend() == "software"_L1; // graphicsApi() says Direct3D then too
     const QRect selected = !rect.isEmpty() ? rect : m_session.hasSelection() ? m_session.selectionRect() : QRect();
     QJsonObject details {{u"overlay_up_ms"_s, m_reported && m_upClock.isValid() ? m_clock.elapsed() - m_upClock.elapsed() : -1},
         {u"grab_ms"_s, m_grabMs}, {u"begun_ms"_s, m_beginMs}, {u"shown_ms"_s, m_showMs},
@@ -1983,8 +1983,8 @@ void Capture::finish(CaptureSession::Action action, int screen, const QRect& rec
     m_uiaChromiumSkipped.clear();
     if (m_session.stylesChanged() && m_callbacks.annotateStylesChanged)
         m_callbacks.annotateStylesChanged(m_session.styles().toJson());
-    if (m_callbacks.lastToolChanged && m_callbacks.lastTool && m_session.lastTool() != m_callbacks.lastTool())
-        m_callbacks.lastToolChanged(m_session.lastTool());
+    if (m_callbacks.lastToolsChanged && m_callbacks.lastTools && m_session.lastTools() != m_callbacks.lastTools())
+        m_callbacks.lastToolsChanged(m_session.lastTools());
     m_state = State::Closing;
     m_session.end();
     // Cloaked at once (gone from the screen), drawn once more without the
@@ -2308,7 +2308,7 @@ void Capture::findFlyout()
     QRect region;
     int grabs = 0;
     for (QRect last; clock.elapsed() < kFlyoutSettleMs; last = region) {
-        std::vector<Grabber::Shot> again = grabber().grab();
+        std::vector<Grabber::Shot> again = grabber()->grab();
         ++grabs;
         const auto after = std::ranges::find(again, m_flyoutMonitor, &Grabber::Shot::monitor);
         if (after == again.end())
@@ -2364,7 +2364,7 @@ void Capture::hideAll()
     if (const std::optional<LongRegion> region = std::exchange(m_longRegion, std::nullopt)) {
         if (m_callbacks.longStarting)
             m_callbacks.longStarting();
-        longCapture().start(region->rect, region->monitor, region->dpr);
+        longCapture().start(region->rect, region->monitor, region->dpr, grabber());
     }
 }
 
@@ -2421,7 +2421,7 @@ LongCapture& Capture::longCapture()
                 m_callbacks.ended();
         };
         hooks.graphicsReleased = m_callbacks.graphicsReleased;
-        m_long = std::make_unique<LongCapture>(m_engine, grabber(), std::move(hooks));
+        m_long = std::make_unique<LongCapture>(m_engine, std::move(hooks));
         m_long->setKeys(m_keys);
     }
     return *m_long;

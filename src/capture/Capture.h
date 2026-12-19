@@ -111,10 +111,10 @@ public:
         // read when a capture starts, written when one ends with a change.
         std::function<QString()> annotateStyles;
         std::function<void(const QString&)> annotateStylesChanged;
-        // The annotation tool last in hand ([Capture] LastTool, annot::kindName()):
-        // read when a capture starts, written when one ends with another.
-        std::function<QString()> lastTool;
-        std::function<void(const QString&)> lastToolChanged;
+        // The annotation tools last in hand ([Capture] LastTool, annot::kindName(),
+        // newest first): read when a capture starts, written when one ends with others.
+        std::function<QStringList()> lastTools;
+        std::function<void(const QStringList&)> lastToolsChanged;
         std::function<void(const QString&)> copyColor; // C: "#RRGGBB"
         std::function<QString()> saveFolder;
         std::function<QString()> saveNameFormat;
@@ -203,6 +203,7 @@ public:
     // The 晾衣绳 is on: 挂到晾衣绳 is offered (its button, its key, its hint).
     void setLineAvailable(bool on) { m_session.setLineAvailable(on); }
     void setToolbarOrder(const QString& order) { m_session.setToolbarOrder(order); }
+    void setButtonFamilies(bool together) { m_session.setButtonFamilies(together); }
     // The shortcut hints in a corner of the capture ([Capture] KeyHints).
     void setKeyHints(bool on) { m_session.setKeyHints(on); }
     void setKeys(const CaptureKeys& keys)
@@ -359,7 +360,7 @@ private:
     // those that read words.
     static std::optional<CaptureSession::Action> pictureAction(QuickPurpose purpose);
 
-    Grabber& grabber();
+    const std::shared_ptr<Grabber>& grabber();
     void buildOverlays(bool warmWithGrab = false);
     void destroyOverlays();
     void screensChanged(); // monitors came, went or changed: everything made again
@@ -417,7 +418,7 @@ private:
 
     QQmlEngine* m_engine;
     Callbacks m_callbacks;
-    std::unique_ptr<Grabber> m_grabber;
+    std::shared_ptr<Grabber> m_grabber; // let go of by releaseOverlayGraphics; a long capture keeps its own until it ends
     // After the grabber: its thread streams the frames, so it goes first.
     CaptureKeys m_keys;
     std::unique_ptr<LongCapture> m_long;

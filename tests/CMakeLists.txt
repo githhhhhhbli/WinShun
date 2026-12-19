@@ -161,6 +161,8 @@ winshun_app_test(tst_clipboardclear 90 --preview-results --clipboard-clear --ren
 winshun_test(tst_querysyntax LIBRARIES wscore)
 
 winshun_test(tst_fuzzymatch LIBRARIES wscore)
+# The types and folders listed first (Settings::preferredTypes, preferredFolders).
+winshun_test(tst_preferred LIBRARIES wscore)
 
 winshun_test(tst_panelcolumns SOURCES app/PanelColumns.cpp app/platform/IniStore.cpp INCLUDES app LIBRARIES wscore Qt6::Qml)
 
@@ -396,6 +398,9 @@ winshun_test(tst_capture SOURCES capture/CaptureSession.cpp capture/AnnotationMo
 
 # Space-hold-to-move gestures in CaptureSession (selection drag, resize, annotations).
 winshun_test(tst_capturespace SOURCES capture/CaptureSession.cpp capture/AnnotationModel.cpp LIBRARIES wscapture Qt6::Qml)
+
+# Elements added to the selection with Shift held, the toolbar out of their way (GitHub #776).
+winshun_test(tst_captureshift SOURCES capture/CaptureSession.cpp capture/AnnotationModel.cpp LIBRARIES wscapture Qt6::Qml)
 
 # The Band-2 UIAccess capture surface protocol and plugin-side bridge.
 winshun_test(tst_capturesurface
@@ -987,6 +992,7 @@ target_compile_definitions(tst_plugin PRIVATE
     WINSHUN_TEST_PLUGINS="${CMAKE_CURRENT_SOURCE_DIR}/plugins"
     WINSHUN_SOURCE_PLUGINS="${PROJECT_SOURCE_DIR}/plugins"
     WINSHUN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_compile_options(tst_plugin PRIVATE /bigobj) # as tst_core
 add_dependencies(tst_plugin WinShunPluginHost plugin_fake)
 
 # The Python SDK (src/plugins-sdk/winshun.py), driven over its pipes as Win顺

@@ -1,7 +1,6 @@
 #include "CaptureSession.h"
 #include "PictureElements.h"
 #include "RoundedCorners.h"
-#include "ToolbarLayout.h"
 
 #include <QColor>
 #include <QDateTime>
@@ -286,8 +285,15 @@ CaptureSession::CaptureSession(QObject* parent)
         if (m_annot.erasing())
             return; // no tool to keep for the next capture: the one before stays
         m_handTool = m_annot.tool();
-        if (m_handTool >= 0)
-            m_lastTool = m_handTool;
+        if (m_handTool < 0)
+            return;
+        m_lastTool = m_handTool;
+        const QString name = annot::kindName(annot::tools()[m_handTool].kind);
+        if (m_lastTools.value(0) == name)
+            return;
+        m_lastTools.removeAll(name);
+        m_lastTools.prepend(name);
+        emit lastToolsChanged();
     });
     // panelChanged: the tool's width or colour, which its tip at the pointer shows (GitHub #461).
     for (const auto change : {&AnnotationModel::toolChanged, &AnnotationModel::gestureChanged,
@@ -477,21 +483,21 @@ bool CaptureSession::stylesChanged() const
     return m_stylesChanged || (m_annot.active() && m_annot.stylesChanged());
 }
 
-void CaptureSession::setLastTool(const QString& name)
+void CaptureSession::setLastTools(const QStringList& names)
 {
+    const QList<annot::ToolInfo>& tools = annot::tools();
+    QStringList known;
     m_lastTool = -1;
-    const auto kind = annot::kindFromName(name);
-    const QList<annot::ToolInfo>& tools = annot::tools();
-    for (int i = 0; kind && i < int(tools.size()); ++i) {
-        if (tools[i].kind == *kind)
-            m_lastTool = i;
+    for (const QString& name : names) {
+        const auto tool = std::ranges::find_if(tools, [&](const annot::ToolInfo& info) { return annot::kindName(info.kind) == name; });
+        if (tool == tools.end() || known.contains(name))
+            continue;
+        if (known.isEmpty())
+            m_lastTool = int(tool - tools.begin());
+        known.append(name);
     }
-}
-
-QString CaptureSession::lastTool() const
-{
-    const QList<annot::ToolInfo>& tools = annot::tools();
-    return m_lastTool >= 0 && m_lastTool < int(tools.size()) ? annot::kindName(tools[m_lastTool].kind) : QString();
+    if (std::exchange(m_lastTools, known) != known)
+        emit lastToolsChanged();
 }
 
 void CaptureSession::setToolHintSeen(bool seen)
@@ -541,7 +547,9 @@ void CaptureSession::syncAnnotation()
         }
         if (m_annot.active())
             m_annot.setSelection(m_selection.rect);
-    } else if (m_annot.active() && !m_parked && !m_annot.hasItems()) {
+    } else if (m_annot.active() && !m_parked && !m_annot.hasItems() && !(m_phase == Phase::Pressed && m_previous.screen >= 0)) {
+        // (A press beside the selection may be a click that only makes it
+        // larger: the tool in hand would be put down by it, #776.)
         retireAnnotation();
     }
     // The codes in it are looked for once it holds still; a region picked for one purpose has no use for them.
@@ -621,6 +629,8 @@ void CaptureSession::begin(std::vector<CaptureScreen*> screens, Windows windows)
     m_adjustShift = {};
     m_cursorScreen = -1;
     m_cursorCovered = false;
+    m_plainScreen = -1;
+    setToolsAside(false);
     m_shiftAlone = false;
     m_hoverScreen = -1;
     m_chain.clear();
@@ -749,19 +759,33 @@ void CaptureSession::setHiddenButtons(const QStringList& ids)
     m_hiddenButtons = ids;
     qInfo() << "Screen capture: toolbar buttons left off:" << ids;
     emit hiddenButtonsChanged();
+    refreshToolbarRows();
 }
 
-QStringList CaptureSession::toolbarRowsOf(const QString& order)
+QStringList CaptureSession::toolbarRowsOf(const toolbar::Rows& buttons)
 {
     QStringList rows;
-    for (const QStringList& row : toolbar::rowsFrom(order))
+    for (const QStringList& row : buttons)
         rows.append(row.join(u','));
     return rows;
 }
 
 void CaptureSession::setToolbarOrder(const QString& order)
 {
-    const QStringList rows = toolbarRowsOf(order);
+    m_toolbarOrder = order;
+    refreshToolbarRows();
+}
+
+void CaptureSession::setButtonFamilies(bool together)
+{
+    m_buttonFamilies = together;
+    refreshToolbarRows();
+}
+
+void CaptureSession::refreshToolbarRows()
+{
+    const toolbar::Rows buttons = toolbar::rowsFrom(m_toolbarOrder);
+    const QStringList rows = toolbarRowsOf(m_buttonFamilies ? toolbar::inFamilies(buttons, m_hiddenButtons) : buttons);
     if (m_toolbarRows == rows)
         return;
     m_toolbarRows = rows;
@@ -937,11 +961,50 @@ void CaptureSession::modifierChanged(Qt::KeyboardModifier modifier, bool down)
 {
     if (!screenAt(m_moveScreen))
         return;
+    if (m_phase == Phase::Pressed)
+        m_moveModifiers.setFlag(modifier, down); // for the release (pointerRelease)
     if (m_phase != Phase::Adjusting
         && !(m_phase == Phase::Dragging && modifier == Qt::ShiftModifier)
-        && !(m_phase == Phase::Selected && modifier == Qt::ShiftModifier))
+        && !(m_phase == Phase::Selected && modifier == Qt::ShiftModifier)) {
+        if (modifier == Qt::ShiftModifier && !down)
+            setToolsAside(false);
         return;
+    }
+    // The mouse did not move: where it was without Shift stays.
+    const int plainScreen = m_plainScreen;
+    const QPoint plainAt = m_plainAt;
     pointerMove(m_moveScreen, m_moveAt, m_moveModifiers.setFlag(modifier, down));
+    m_plainScreen = plainScreen;
+    m_plainAt = plainAt;
+}
+
+void CaptureSession::setToolsAside(bool aside)
+{
+    if (aside == m_toolsAside)
+        return;
+    m_toolsAside = aside;
+    emit toolsAsideChanged();
+}
+
+void CaptureSession::pointerOverTools(int screen, QPoint p, Qt::KeyboardModifiers modifiers)
+{
+    if (!m_active || m_toolsAside || !screenAt(screen))
+        return;
+    if (!modifiers.testFlag(Qt::ShiftModifier)) {
+        m_plainScreen = screen;
+        m_plainAt = p;
+        return;
+    }
+    if (screen == m_plainScreen && (p - m_plainAt).manhattanLength() < dragStart(screen))
+        return;
+    const bool covered = std::exchange(m_cursorCovered, false);
+    if (m_phase != Phase::Selected || !shiftPickingAt(screen, clampTo(screen, p), modifiers)) {
+        m_cursorCovered = covered; // no element to add here: the tools stay
+        return;
+    }
+    m_shiftAlone = false; // held to pick, not for the colour's next format
+    setToolsAside(true);
+    pointerMove(screen, p, modifiers);
 }
 
 bool CaptureSession::shiftPickingAt(int screen, QPoint p, Qt::KeyboardModifiers modifiers) const
@@ -1295,6 +1358,10 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
     m_moveScreen = screen;
     m_moveAt = p;
     m_moveModifiers = modifiers;
+    if (!modifiers.testFlag(Qt::ShiftModifier)) {
+        m_plainScreen = screen;
+        m_plainAt = p;
+    }
     m_cursorCovered = false;
     // Windows sends moves without a move too (a window shown, a timer):
     // only a real one counts as the user's input for the hints.
@@ -1319,6 +1386,15 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
             m_pressShift = false;
             m_phase = Phase::Selected;
             showNotice(tr("已有标注：拖边框调整选区，Esc 放弃标注"));
+            break;
+        }
+        if (m_previous.screen >= 0 && (m_annot.tool() >= 0 || m_annot.erasing())) {
+            // Something in hand to draw with, so a drawing begun beside the
+            // selection (Shift for a square), not a new selection in its place.
+            m_selection = std::exchange(m_previous, {});
+            m_pressShift = false;
+            m_phase = Phase::Selected;
+            showNotice(AnnotationModel::tr("只能在选区里画"));
             break;
         }
         m_phase = Phase::Dragging;
@@ -1405,6 +1481,8 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
     if (moved)
         m_hintPolicy.input(hintNow()); // publish() below shows that
     publish(m_phase != Phase::Hover && m_phase != Phase::Pressed && !shiftPicking());
+    if (!modifiers.testFlag(Qt::ShiftModifier))
+        setToolsAside(false); // last: the overlay says when they come back under the pointer (mouseLeft)
 }
 
 void CaptureSession::pointerPress(int screen, QPoint p, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
@@ -1588,10 +1666,13 @@ void CaptureSession::pointerRelease(int screen, QPoint p, Qt::MouseButton button
         if (m_previous.screen >= 0) {
             m_selection = std::exchange(m_previous, {});
             m_phase = Phase::Selected;
-            if (std::exchange(m_pressShift, false))
+            if (std::exchange(m_pressShift, false)) {
                 growToElement(m_pressScreen, m_pressAt);
-            else
+                // The next one is often right beside it, where the toolbar would go now.
+                setToolsAside(m_moveModifiers.testFlag(Qt::ShiftModifier));
+            } else {
                 growTo(m_pressScreen, m_pressAt);
+            }
             break;
         }
         dropParked();
@@ -2662,9 +2743,17 @@ void CaptureSession::mouseLeft(int screen)
     // With a button held the picture keeps the mouse (and its moves) beyond its edges.
     if (!m_active || screen != m_cursorScreen || (m_phase != Phase::Hover && m_phase != Phase::Selected))
         return;
+    if (m_toolsAside)
+        return; // onto tools that are gone by now: Qt tells them of the pointer before it tells the picture
     m_cursorCovered = true;
     m_annot.pointerAt(QPoint(-1, -1));
     publish();
+}
+
+void CaptureSession::mouseOverTools(int screen, qreal x, qreal y)
+{
+    if (const CaptureScreen* s = screenAt(screen))
+        pointerOverTools(screen, QPoint(toPhysical(x, s->dpr()), toPhysical(y, s->dpr())), QGuiApplication::keyboardModifiers());
 }
 
 void CaptureSession::wheeled(int screen, qreal x, qreal y, int angleDeltaY, int angleDeltaX, int modifiers)

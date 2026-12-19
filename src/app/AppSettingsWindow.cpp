@@ -2,6 +2,7 @@
 #include "App.h"
 #include "AppParts.h"
 #include "DoubleTapAction.h"
+#include "HeldFile.h"
 #include "UiSize.h"
 #include "AdminDialogHint.h"
 #include "AdminTapHint.h"
@@ -154,6 +155,10 @@ void App::reloadSettings()
     // it is written, and is read then. Not waited for here, on the GUI thread.
     if (ini::pending(file))
         return;
+    if (fileHeld(QDir::toNativeSeparators(file).toStdWString(), 0ms)) { // looked at again soon, not taken for an empty one
+        m_settingsReload.start();
+        return;
+    }
     Settings fresh;
     fresh.load();
     if (fresh == m_settings)
@@ -526,7 +531,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         editor->setSearchBoxForm(searchBoxFormName(m_searchBoxForm));
         editor->setClassicTaskbar(m_classicTaskbar);
 
-        prepareBackdrop(window); // once: the format is the window's for good
+        win::keepAlpha(window, true); // once: the format is the window's for good
         window->create();
         win::attachIdleGraphics(window, 3s); // return D3D11 staging/command buffers 3s after hide while keeping instant reopen
         window->installEventFilter(this); // pasting into its fields
@@ -601,7 +606,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         // Isolated runtime QA: on screen, never activated or brought to the
         // front (bringToFront may send an empty mouse event).
         m_settingsWindow->setProperty("_q_showWithoutActivating", true);
-        m_settingsWindow->show();
+        win::showInItsState(m_settingsWindow);
         return;
     }
     if (opening) {
@@ -610,7 +615,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         win::expectActivation(m_settingsWindow);
         win::setCloaked(m_settingsWindow, true); // until that frame
     }
-    m_settingsWindow->show();
+    win::showInItsState(m_settingsWindow);
     m_settingsWindow->raise();
     win::bringToFront(m_settingsWindow);
     m_settingsWindow->requestActivate();

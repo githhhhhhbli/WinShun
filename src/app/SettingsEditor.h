@@ -253,6 +253,9 @@ class SettingsEditor : public QObject {
     // Settings::fileExtensions does (dots, spaces, commas, any case).
     Q_PROPERTY(QString preferredTypes READ preferredTypes WRITE setPreferredTypes NOTIFY changed FINAL)
     Q_PROPERTY(bool preferredTypesDefault READ preferredTypesDefault NOTIFY changed FINAL)
+    Q_PROPERTY(QStringList preferredFolders READ preferredFolders NOTIFY changed FINAL)
+    // Those of them the index does not hold (gone, left out, on a disk not indexed): no use now.
+    Q_PROPERTY(QStringList idlePreferredFolders READ idlePreferredFolders NOTIFY idlePreferredFoldersChanged FINAL)
     Q_PROPERTY(bool showModified READ showModified WRITE setShowModified NOTIFY changed FINAL)
     Q_PROPERTY(bool showModifiedTime READ showModifiedTime WRITE setShowModifiedTime NOTIFY changed FINAL)
     Q_PROPERTY(bool showFileSize READ showFileSize WRITE setShowFileSize NOTIFY changed FINAL)
@@ -365,6 +368,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(int clipboardMaxDays READ clipboardMaxDays WRITE setClipboardMaxDays NOTIFY changed FINAL)
     Q_PROPERTY(QString clipboardMissingFiles READ clipboardMissingFiles WRITE setClipboardMissingFiles NOTIFY changed FINAL) // keep | hide | clean
     Q_PROPERTY(bool clipboardImages READ clipboardImages WRITE setClipboardImages NOTIFY changed FINAL)
+    Q_PROPERTY(bool clipboardPrivateWindows READ clipboardPrivateWindows WRITE setClipboardPrivateWindows NOTIFY changed FINAL)
     Q_PROPERTY(bool clipboardCopySound READ clipboardCopySound WRITE setClipboardCopySound NOTIFY changed FINAL)
     Q_PROPERTY(QString clipboardScreenshots READ clipboardScreenshots WRITE setClipboardScreenshots NOTIFY changed FINAL) // all | copied | off
     Q_PROPERTY(QString clipboardClickAction READ clipboardClickAction WRITE setClipboardClickAction NOTIFY changed FINAL) // none | select | copy | paste
@@ -1001,6 +1005,8 @@ public:
     void setClipboardMissingFiles(const QString& mode);
     bool clipboardImages() const { return m_settings.clipboardImages; }
     void setClipboardImages(bool on);
+    bool clipboardPrivateWindows() const { return m_settings.clipboardPrivateWindows; }
+    void setClipboardPrivateWindows(bool on);
     bool clipboardCopySound() const { return m_settings.clipboardCopySound; }
     void setClipboardCopySound(bool on);
     QString clipboardScreenshots() const { return m_settings.clipboardScreenshots; }
@@ -1086,6 +1092,11 @@ public:
     void setPreferredTypes(const QString& text);
     bool preferredTypesDefault() const { return m_settings.preferredTypes == Settings::defaultPreferredTypes(); }
     Q_INVOKABLE void resetPreferredTypes();
+    QStringList preferredFolders() const { return m_settings.preferredFolders; }
+    QStringList idlePreferredFolders() const { return m_idlePreferredFolders; }
+    void setIdlePreferredFolders(const QStringList& folders); // set by the app, which has the index
+    Q_INVOKABLE QString addPreferredFolder(); // asks for one; what is wrong with it, if anything
+    Q_INVOKABLE void removePreferredFolder(int index);
     bool showModified() const { return m_settings.showModified; }
     void setShowModified(bool on);
     bool showModifiedTime() const { return m_settings.showModifiedTime; }
@@ -1618,6 +1629,7 @@ signals:
     void foldersChanged();
     void drivesChanged();
     void folderVerifyRequested(const QString& path); // as IndexService has it (FolderStatus::path)
+    void idlePreferredFoldersChanged();
     void signInRequested(const QString& path); // a share, or "\\host"
     void signedIn(const QString& path, const QString& problem); // empty problem: connected
     void mcpStatusChanged();
@@ -1735,6 +1747,7 @@ private:
     QStringList m_wslStarting;
     QHash<QString, QString> m_wslStartProblems;
     std::vector<IndexService::FolderStatus> m_folderStatuses;
+    QStringList m_idlePreferredFolders;
     std::vector<Settings::KnownFolder> m_knownFolders; // read with the window, again as it opens (refreshKnownPlaces)
     QStringList m_foldersAnnounced; // as foldersChanged() last had them
     QList<NetworkShare> m_sharesAnnounced;

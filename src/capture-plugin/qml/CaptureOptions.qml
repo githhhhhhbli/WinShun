@@ -1088,7 +1088,7 @@ Column {
                             required property int index
                             readonly property var choices: modelData.withBack ? card.rightChoices : card.mouseChoices
                             readonly property string value: card.mouseValues[index]
-                            readonly property int current: choices.findIndex(c => c.value === value)
+                            readonly property int chosen: choices.findIndex(c => c.value === value)
 
                             title: modelData.title
 
@@ -1096,7 +1096,7 @@ Column {
                                 dpr: card.dpr
                                 id: pick
                                 implicitWidth: card.pickWidth
-                                text: mouseRow.current >= 0 ? mouseRow.choices[mouseRow.current].text : ""
+                                text: mouseRow.chosen >= 0 ? mouseRow.choices[mouseRow.chosen].text : ""
                                 trailingGlyph: String.fromCharCode(0xE70D) // ChevronDown
                                 onClicked: pickMenu.open = !pickMenu.open
                                 onVisibleChanged: if (!visible) pickMenu.open = false
@@ -1106,7 +1106,7 @@ Column {
                                     anchor: pick
                                     entries: mouseRow.choices.map((c, i) => ({
                                         text: c.text,
-                                        glyph: i === mouseRow.current ? String.fromCharCode(0xE73E) : "" // CheckMark
+                                        glyph: i === mouseRow.chosen ? String.fromCharCode(0xE73E) : "" // CheckMark
                                     }))
                                     onActivated: (i) => card.editor[mouseRow.modelData.prop] = mouseRow.choices[i].value
                                 }
@@ -1515,6 +1515,19 @@ Column {
                             hidden: card.hiddenButtons
                             onMoved: (order) => card.editor.captureToolbarOrder = order
                             onToggled: (id, shown) => card.setButtonShown(id, shown)
+                        }
+                    }
+                    SettingRow { // GitHub #790
+                        objectName: "captureToolbarFamiliesRow"
+                        title: qsTr("同类按钮合在一起")
+                        description: qsTr("矩形和椭圆、箭头和直线、画笔和荧光笔，以及识别文字、表格、公式、二维码，各合成一个按钮。鼠标停上去就展开，点哪个用哪个")
+                        tip: qsTr("直接点按钮就用它正显示的那个：画图工具显示上次用的，识别类显示上面排在最前的。快捷键不变")
+
+                        ToggleSwitch {
+                            objectName: "captureToolbarFamiliesSwitch"
+                            dpr: card.dpr
+                            checked: card.editor.captureToolbarFamilies
+                            onToggled: (on) => card.editor.captureToolbarFamilies = on
                         }
                     }
                 }

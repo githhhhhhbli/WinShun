@@ -318,7 +318,6 @@ private:
 
     void read()
     {
-        wsplugin::crashnote::guardThread();
         winshun::detail::LineReader reader(::GetStdHandle(STD_INPUT_HANDLE));
         std::string line;
         while (reader.next(line)) {
@@ -995,7 +994,6 @@ private:
 
     void indexLoop()
     {
-        wsplugin::crashnote::guardThread();
         std::string openedFor;
         int failures = 0;
         int threw = 0;
@@ -1085,7 +1083,7 @@ private:
             wsplugin::crashnote::doing("indexer: opening the stored vectors");
             if (!m_store->open(p.signature())) {
                 setPhase(Phase::Failed, zh("数据文件夹不能用", "The data folder cannot be used"));
-                rest(24h);
+                rest(10min);
                 return true;
             }
             openedFor = p.signature();
@@ -1454,6 +1452,5 @@ private:
 
 int main()
 {
-    wsplugin::crashnote::install(); // where it died, in plugins.log
     return semantic::Semantic().run();
 }

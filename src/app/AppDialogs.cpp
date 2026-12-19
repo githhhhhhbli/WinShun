@@ -318,6 +318,16 @@ QString copyOnlyHint(ServiceDialogNav::Reach reach)
 
 } // namespace
 
+void App::dropDialogBar()
+{
+    if (!m_dialogBar)
+        return;
+    delete m_barWindow;
+    m_dialogBar.reset();
+    tellTypingDialog();
+    updateCompanions();
+}
+
 void App::applyDialogs()
 {
     if (m_settings.dialogBar && !m_dialogBar) {
@@ -390,15 +400,13 @@ void App::applyDialogs()
                 m_settingsEditor->setHistoryCount(
                     static_cast<int>(m_history->items().size()) + m_launcher->queryHistoryCount());
         });
-    } else if (!m_settings.dialogBar && m_dialogBar) {
-        delete m_barWindow;
-        m_dialogBar.reset();
-        tellTypingDialog();
-        updateCompanions();
+    } else if (!m_settings.dialogBar) {
+        dropDialogBar();
     }
     if (m_dialogBar) {
         m_dialogBar->setRecordHistory(m_settings.recordHistory);
         m_dialogBar->setFuzzyMode(m_settings.fuzzyMode);
+        m_dialogBar->setPreferredFolders(m_settings.preferredFolders);
         m_dialogBar->setApps(m_apps.get());
         m_dialogBar->setExcludedFiles(m_settings.excludedTypes, m_settings.excludedFileNames);
         m_dialogBar->setKinds(m_settings.namedFileTypes(), m_settings.folderKeyword, m_settings.quickFilters);
@@ -539,7 +547,7 @@ bool App::createBarWindow()
     // Its list opens and changes length with the rows: on Windows 10 every
     // such resize flashed black for a frame, as the box typed open in a
     // folder did (GitHub #234), until the window had alpha as well.
-    prepareBackdrop(window);
+    win::keepAlpha(window);
     window->create();
     styleWindow(window);
     win::setDarkFrame(window, isDarkMode());

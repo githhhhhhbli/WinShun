@@ -248,27 +248,6 @@ bool isDarkMode()
     return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
 }
 
-void prepareBackdrop(QQuickWindow* window)
-{
-    // Without Mica too (Windows 10) wherever Direct3D draws: a swap chain
-    // without alpha is not scaled, and the frame in which its size and the
-    // window's differ (every time the window grows or shrinks) had the
-    // difference filled black: the box typed open in a folder flashed black
-    // under its rows (GitHub #234). With alpha it is a composition swap
-    // chain, stretched for that frame. The software renderer has none.
-    if (!SystemTheme::backdropAvailable() && QQuickWindow::graphicsApi() != QSGRendererInterface::Direct3D11)
-        return;
-    const auto keepAlpha = [window] {
-        QSurfaceFormat format = window->requestedFormat();
-        if (format.alphaBufferSize() < 8) {
-            format.setAlphaBufferSize(8);
-            window->setFormat(format);
-        }
-    };
-    keepAlpha();
-    QObject::connect(window, &QQuickWindow::colorChanged, window, keepAlpha);
-}
-
 QString statePath()
 {
     return Settings::dataDir() + u"\\state.ini"_s;
@@ -565,6 +544,8 @@ bool App::start(const StartOptions& options)
     // Updated from a version without the clipboard history: tell about it once.
     const bool clipboardIsNew = !firstRun && !Settings::hasClipboardSettings();
     m_settings.load();
+    if (m_settings.unread)
+        m_settingsReload.start(); // until it can be read: reloadSettings
     filemanager::setProgramMemory(statePath()); // a portable file manager seen running is known when closed too
     filemanager::setRustyfilesOff([app = QPointer(this)] { // on the file-manager workers
         QMetaObject::invokeMethod(qApp, [app] { if (app) app->rustyfilesStateOff(); }, Qt::QueuedConnection);
@@ -812,6 +793,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     connect(m_index.get(), &IndexService::stateChanged, this, &App::applyIndexFolder);
     connect(m_index.get(), &IndexService::sharesChanged, this, &App::refreshShareStatuses);
     connect(m_index.get(), &IndexService::foldersChanged, this, &App::refreshFolderStatuses);
+    connect(m_index.get(), &IndexService::stateChanged, this, &App::refreshPreferredFolders);
     // Shares that could not be reached are tried again when the network changes.
     m_network = std::make_unique<NetworkNotifier>([index = m_index.get()] { index->shares().networkChanged(); });
     m_idleTrim = std::make_unique<IdleTrim>([this]() -> const char* {
@@ -1225,6 +1207,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         const std::shared_ptr<const AppList> apps = m_apps->apps();
         return apps ? startMenuNameOf(*apps, programPath) : QString();
     };
+    clipCallbacks.isBrowser = &shell::isBrowser;
     clipCallbacks.reused = [this](qint64 id) { // pasted from the history: it moves up
         QMetaObject::invokeMethod(this, [this, id] {
             if (!m_settings.clipboard || !m_clipStore->isOpen())
@@ -1548,6 +1531,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
             applyClipboardHotkeys();
             applyTaskbarHotkeys();
             applyWinKeyedHotkeys(); // ours, as the user chose them, if Explorer left them
+            renewFolderWatch();
         });
     };
     callbacks.commandReceived = [this](const QString& command) { handleCommand(command); };
@@ -1815,7 +1799,7 @@ bool App::createWindow()
         format.setSwapInterval(0);
         m_window->setFormat(format);
     }
-    prepareBackdrop(m_window);
+    win::keepAlpha(m_window);
     m_window->create(); // native handle now, so DWM styling applies before the first show
     m_window->installEventFilter(this);
     diagnostics::watchWindow(m_window, u"launcher"_s);
@@ -1973,7 +1957,7 @@ bool App::createClipWindow()
     connect(window, &QQuickWindow::sceneGraphInitialized, this, [] {
         qos::keepCurrentThreadResponsive(); // QSGRenderThread: stay off EcoQoS after long idle
     }, Qt::DirectConnection);
-    prepareBackdrop(window);
+    win::keepAlpha(window);
     window->create();
     window->installEventFilter(this); // the Menu key, pasting into its search box
     styleWindow(window, SystemTheme::backdropAvailable());
@@ -2067,7 +2051,7 @@ QQuickWindow* App::createQuickGridWindow()
         delete object;
         return nullptr;
     }
-    prepareBackdrop(window);
+    win::keepAlpha(window);
     window->create();
     styleWindow(window, SystemTheme::backdropAvailable());
     win::setDarkFrame(window, isDarkMode());
@@ -2110,7 +2094,7 @@ QQuickWindow* App::makePreviewWindow(
         delete object;
         return nullptr;
     }
-    prepareBackdrop(window);
+    win::keepAlpha(window);
     window->create();
     styleWindow(window, SystemTheme::backdropAvailable());
     win::setDarkFrame(window, isDarkMode());
@@ -2602,7 +2586,7 @@ void App::applySettings(bool initial)
     const bool clipboardCoreChanged = globalHotkeysChanged
         || changed([](const Settings& s) {
             return std::tie(s.clipboard, s.clipboardMaxItems, s.clipboardMaxDays, s.clipboardKeepPlace,
-                s.clipboardDuplicates, s.clipboardMissingFiles, s.clipboardImages, s.clipboardExcludedApps,
+                s.clipboardDuplicates, s.clipboardMissingFiles, s.clipboardImages, s.clipboardPrivateWindows, s.clipboardExcludedApps,
                 s.clipboardDoubleTap, s.clipboardKeys);
         });
     const bool taskbarChanged = globalHotkeysChanged
@@ -2710,6 +2694,10 @@ void App::applySettings(bool initial)
     m_launcher->results()->setShowModifiedTime(m_settings.showModifiedTime);
     if (changed([](const Settings& s) { return s.preferredTypes; }))
         m_launcher->setPreferredTypes(m_settings.preferredTypes);
+    if (changed([](const Settings& s) { return s.preferredFolders; })) {
+        m_launcher->setPreferredFolders(m_settings.preferredFolders);
+        refreshPreferredFolders();
+    }
     m_launcher->setFolderKeyword(m_settings.folderKeyword);
     if (changed([](const Settings& s) { return std::tie(s.excludedTypes, s.excludedFileNames); }))
         m_launcher->setExcludedFiles(m_settings.excludedTypes, m_settings.excludedFileNames);

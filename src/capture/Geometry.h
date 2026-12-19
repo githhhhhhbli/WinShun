@@ -119,6 +119,10 @@ ToolbarPlace placeToolbar(const QRect& selection, QSize bar, const QRect& screen
 // stitch takes the top quarter of the frame from the first frame only,
 // taken before the panel shows (GitHub #519).
 QPoint placeLongCapturePanel(const QRect& selection, QSize panel, const QRect& screen, int gap);
+// How thick the line round a selection is, in screen pixels: a logical pixel
+// and a half, and never a single one, hard to see on a large or dense screen
+// (GitHub #592). CaptureOverlay.qml's `line` is the same.
+int selectionLine(double dpr);
 // Long capture's four click-through strips: outside the selection where
 // there is room, inside the screen edge when the selection touches it.
 std::array<QRect, 4> longCaptureBorder(const QRect& selection, const QRect& screen, int thickness);
@@ -238,6 +242,8 @@ inline constexpr int kRunningColumns = 24;
 // A window of `box` beside `anchor`: right of it, else left, else under,
 // else over, else inside the area's middle; always in `area`.
 QPoint placeBeside(const QRect& anchor, QSize box, const QRect& area, int gap);
+// A window of `box` with its point `corner` on `anchor`'s top left corner; always in `area`.
+QPoint placeOver(const QRect& anchor, QSize box, QPoint corner, const QRect& area);
 
 // ---- the Start menu (it is not among the windows EnumWindows lists) ---------
 

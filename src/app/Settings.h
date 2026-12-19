@@ -92,6 +92,9 @@ struct PluginConfig {
 // (%APPDATA%\WinShun\WinShun.ini). Missing keys are written back with
 // their defaults so every option is discoverable in the file.
 struct Settings {
+    // load() found the file held by another program (HeldFile.h): these are
+    // the defaults, and save() leaves the file alone until it was read.
+    bool unread = false;
     // Existing profiles and deliberately prepared profiles skip the welcome
     // screen. load() marks an empty profile incomplete before writing defaults.
     bool onboardingComplete = true;
@@ -307,6 +310,10 @@ struct Settings {
     // curl.exe before the folder curl and curl.h (PreferredTypes). Empty: none.
     QStringList preferredTypes;
     static QStringList defaultPreferredTypes(); // exe, bat, cmd, ps1, msi
+    // 优先显示的文件夹 (GitHub #784): ranked by match, what lies in these
+    // folders goes before what is found elsewhere, in the launcher and beside 打开/另存为 (SearchEngine::Request::preferredFolders). As
+    // chosen or written, %VARS% kept.
+    QStringList preferredFolders;
     bool showModified = true; // each file and folder found says when it was last written
     bool showModifiedTime = false; // include the time on older dates too
     bool showFileSize = false; // compact results too; size sorting always shows it (GitHub #80)
@@ -741,6 +748,9 @@ struct Settings {
     // left as they are, hidden from the list, or cleaned out (MissingFiles, GitHub #54)
     QString clipboardMissingFiles = QStringLiteral("keep");
     bool clipboardImages = true;
+    // What is copied in a browser's private window is kept too (GitHub #789).
+    // Off, as with Win+V: the browser asks for that by marking those copies.
+    bool clipboardPrivateWindows = false;
     bool clipboardCopySound = false; // a soft pop as something is copied (CopySound), while the history is on
     // Win顺 screenshots handed over via clipboard_add_image (winshun.capture):
     // "all" (copy, pin and save), "copied" (only screenshots explicitly copied),

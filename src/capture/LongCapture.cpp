@@ -153,11 +153,10 @@ public:
     // The window the temporary hotkeys go to.
     HWND keys() const { return m_strips[0]; }
 
-    // Round `region` (physical): 1 logical px of `edge`, then 1 px of half-white outside it.
+    // Round `region` (physical): selectionLine() of `edge`, then 1 px of half-white outside it.
     void show(const QRect& region, const QRect& screen, double dpr, QColor edge)
     {
-        const int g = std::max(1, qRound(dpr));
-        const int t = g + 1;
+        const int t = selectionLine(dpr) + 1;
         const auto strips = longCaptureBorder(region, screen, t);
         const uint32_t grey = 0xFF000000u | (uint32_t(edge.red()) << 16) | (uint32_t(edge.green()) << 8) | uint32_t(edge.blue());
         const uint32_t white = 0x99999999u; // premultiplied white at 0.6
@@ -242,6 +241,7 @@ private:
 // ---- what the engine thread and the GUI share ----------------------------------
 
 struct LongCapture::Run {
+    std::shared_ptr<Grabber> grabber;
     QRect region; // physical px, virtual desktop
     double dpr = 1;
     QString dump; // WINSHUN_SCROLL_DUMP: every frame stitched and what came of it, there
@@ -267,10 +267,9 @@ struct LongCapture::Update {
     QImage preview; // null: as it was
 };
 
-LongCapture::LongCapture(QQmlEngine* engine, Grabber& grabber, Hooks hooks, QObject* parent)
+LongCapture::LongCapture(QQmlEngine* engine, Hooks hooks, QObject* parent)
     : QObject(parent)
     , m_engine(engine)
-    , m_grabber(grabber)
     , m_hooks(std::move(hooks))
 {
     m_copiedTimer.setSingleShot(true);
@@ -559,7 +558,7 @@ void LongCapture::hotkeyPressed(int id)
     }
 }
 
-void LongCapture::start(const QRect& wanted, HMONITOR monitor, double dpr)
+void LongCapture::start(const QRect& wanted, HMONITOR monitor, double dpr, std::shared_ptr<Grabber> grabber)
 {
     if (m_run)
         return;
@@ -578,6 +577,7 @@ void LongCapture::start(const QRect& wanted, HMONITOR monitor, double dpr)
     if (m_previewWindow)
         panelShadowReach(m_previewWindow);
     m_run = std::make_unique<Run>();
+    m_run->grabber = std::move(grabber);
     m_run->region = region;
     m_run->dpr = dpr;
     if (const QString dump = qEnvironmentVariable("WINSHUN_SCROLL_DUMP"); !dump.isEmpty())
@@ -794,7 +794,7 @@ void LongCapture::engine(Run& r)
         const int ignoreRight = qRound(kOverlayLogical * r.dpr);
         const int cursorMoveThreshold = std::max(16, qRound(kUserCursorMoveLogical * r.dpr));
         bool sideways = r.horizontal;
-        ScrollGrabber grabber(m_grabber, r.region, ignoreRight, sideways);
+        ScrollGrabber grabber(*r.grabber, r.region, ignoreRight, sideways);
         auto input = std::make_unique<ScrollInput>(r.region, sideways);
         const bool elevated = input->content() && integrity::higherThanOurs(input->content());
         const bool pageScrollWheel = ScrollInput::pageScrollWheel();

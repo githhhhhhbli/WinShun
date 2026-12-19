@@ -1,6 +1,7 @@
 #include "Settings.h"
 #include "platform/IniStore.h"
 #include "DoubleTapAction.h"
+#include "FileHold.h"
 #include "TrayAction.h"
 #include "WebSearchConfig.h"
 #include "PreviewShortcut.h"
@@ -62,6 +63,36 @@ private slots:
         QCOMPARE(ws::Settings::resolveLanguage(u"unknown"_s), ws::Settings::resolveLanguage(u"system"_s));
     }
 
+    // Held by another program as it is read: not a new install, and what is
+    // saved later does not put the defaults over it.
+    void heldFileIsNotANewInstall()
+    {
+        QTemporaryDir profile;
+        ws::Settings::useProfile(profile.path());
+        ws::Settings settings;
+        settings.load();
+        settings.onboardingComplete = true;
+        settings.language = u"ru"_s;
+        settings.hotkey = u"Ctrl+Alt+Space"_s;
+        QVERIFY(settings.saveChecked());
+        QFile file(ws::Settings::filePath());
+        QVERIFY(file.open(QIODevice::Append) && file.write("\r\n[Other]\r\nkey=1\r\n") > 0); // Qt has not read this one yet, as at a start
+        file.close();
+        FileHold hold(ws::Settings::filePath());
+        QVERIFY(hold.held());
+        ws::Settings unread;
+        unread.load();
+        QVERIFY(unread.onboardingComplete); // no welcome window
+        hold.let();
+        unread.theme = u"dark"_s;
+        unread.save();
+        settled(ws::Settings::filePath());
+        ws::Settings after;
+        after.load();
+        QCOMPARE(after.language, u"ru"_s);
+        QCOMPARE(after.hotkey, u"Ctrl+Alt+Space"_s);
+    }
+
     void localContentFoldersPreference()
     {
         QTemporaryDir profile;
@@ -80,6 +111,28 @@ private slots:
         QVERIFY(restored.saveChecked());
         settings.load();
         QVERIFY(settings.contentFolders.isEmpty());
+    }
+
+    // 优先显示的文件夹 (GitHub #784): none as it comes, kept as written, and
+    // emptied for good.
+    void preferredFoldersPreference()
+    {
+        QTemporaryDir profile;
+        QVERIFY(profile.isValid());
+        ws::Settings::useProfile(profile.path());
+        ws::Settings settings;
+        settings.load();
+        QVERIFY(settings.preferredFolders.isEmpty());
+        const QStringList folders {u"D:\\项目甲,2026"_s, u"%USERPROFILE%\\Documents"_s};
+        settings.preferredFolders = folders;
+        QVERIFY(settings.saveChecked());
+        ws::Settings restored;
+        restored.load();
+        QCOMPARE(restored.preferredFolders, folders);
+        restored.preferredFolders.clear();
+        QVERIFY(restored.saveChecked());
+        settings.load();
+        QVERIFY(settings.preferredFolders.isEmpty());
     }
 
     void pureSearchPreference()
@@ -2879,6 +2932,7 @@ private slots:
         QVERIFY(!fresh.clipboardPreviewRestore); // the clipboard's closes with it (GitHub #174), unless turned on
         QVERIFY(fresh.clipboardLinkTitles); // a link's preview says what page it is (GitHub #573), unless turned off
         QVERIFY(!fresh.clipboardMaskSecrets); // a key copied is listed as any text (GitHub #590), unless turned on
+        QVERIFY(!fresh.clipboardPrivateWindows); // what is copied in a private window stays out (GitHub #789), unless turned on
         QVERIFY(fresh.searchWindows); // the open windows are listed (GitHub #591), unless turned off
         QCOMPARE(fresh.pluginMaxResident, 8); // GitHub #252
 
@@ -2899,6 +2953,7 @@ private slots:
             s.clipboardPreviewRestore = true;
             s.clipboardLinkTitles = false;
             s.clipboardMaskSecrets = true;
+            s.clipboardPrivateWindows = true;
             s.searchWindows = false;
             s.pluginMaxResident = 0; // no limit
             s.save();
@@ -2918,6 +2973,7 @@ private slots:
             QVERIFY(back.clipboardPreviewRestore);
             QVERIFY(!back.clipboardLinkTitles);
             QVERIFY(back.clipboardMaskSecrets);
+            QVERIFY(back.clipboardPrivateWindows);
             QVERIFY(!back.searchWindows);
             QCOMPARE(back.pluginMaxResident, 0);
         }

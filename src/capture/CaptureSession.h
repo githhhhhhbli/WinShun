@@ -7,6 +7,7 @@
 #include "HoverMotion.h"
 #include "KeyHintPolicy.h"
 #include "SizePresets.h"
+#include "ToolbarLayout.h"
 
 #include <QElapsedTimer>
 #include <QImage>
@@ -239,11 +240,19 @@ class CaptureSession : public QObject {
     Q_PROPERTY(QVariantList codeMarks READ codeMarks NOTIFY codeMarksChanged FINAL)
     // H hides the toolbar (the selection may sit under it).
     Q_PROPERTY(bool toolbarHidden READ toolbarHidden NOTIFY toolbarHiddenChanged FINAL)
+    // With Shift held to add an element to the selection (#776), the toolbar
+    // and the size box are out of the way: the element may lie under them.
+    // From the pointer coming onto one, or an element added, until Shift is let go.
+    Q_PROPERTY(bool toolsAside READ toolsAside NOTIFY toolsAsideChanged FINAL)
     // The buttons left off the toolbar (settings; ids as ToolbarLayout.h has
     // them, the tools' too): their keys still work.
     Q_PROPERTY(QStringList hiddenButtons READ hiddenButtons NOTIFY hiddenButtonsChanged FINAL)
     // The toolbar's two rows, each its buttons' ids in their order, "undo,redo,…" (settings, GitHub #579).
+    // With 同类按钮合在一起 on, those of a kind are one entry: "rect+ellipse" (toolbar::inFamilies, #790).
     Q_PROPERTY(QStringList toolbarRows READ toolbarRows NOTIFY toolbarRowsChanged FINAL)
+    // The tools last in hand, newest first, by their names (annot::kindName()):
+    // the button of several shows the one of them used last.
+    Q_PROPERTY(QStringList lastTools READ lastTools NOTIFY lastToolsChanged FINAL)
     // The hint about the tool keys has been shown (once per run).
     Q_PROPERTY(bool toolHintSeen READ toolHintSeen WRITE setToolHintSeen NOTIFY toolHintSeenChanged FINAL)
     Q_PROPERTY(int selectionHistoryCount READ selectionHistoryCount NOTIFY selectionHistoryChanged FINAL)
@@ -387,6 +396,7 @@ public:
     void setHiddenButtons(const QStringList& ids);
     QStringList toolbarRows() const { return m_toolbarRows; }
     void setToolbarOrder(const QString& order); // as the settings keep it (toolbar::normalizedOrder)
+    void setButtonFamilies(bool together); // those of a kind in one place (#790)
     bool active() const { return m_active; }
     bool hasSelection() const { return m_selection.screen >= 0; }
     int selectionScreen() const { return m_selection.screen; } // a monitor's index, or kDesktop
@@ -437,11 +447,11 @@ public:
         if (std::exchange(m_gridLines, on) != on)
             emit gridLinesChanged();
     }
-    // The tool last in hand, by its name in the settings (annot::kindName();
-    // empty: none yet). Kept whether the switch is on or not, so turning it
-    // on brings the tool the user had just now.
-    void setLastTool(const QString& name);
-    QString lastTool() const;
+    // The tools last in hand, newest first, by their names in the settings
+    // (annot::kindName(); empty: none yet). Kept whether the switch is on or
+    // not, so turning it on brings the tool the user had just now.
+    void setLastTools(const QStringList& names);
+    QStringList lastTools() const { return m_lastTools; }
     void setMagnifier(bool on) { m_magnifier = on; } // takes effect with the next publish()
     void setPinOnCopy(bool on) { m_pinOnCopy = on; }
     // One-shot picking (set before begin(), cleared on end()): a drag let go
@@ -522,6 +532,7 @@ public:
     annot::StyleMemory styles() const;
     bool stylesChanged() const;
     bool toolbarHidden() const { return m_toolbarHidden; }
+    bool toolsAside() const { return m_toolsAside; }
     bool toolHintSeen() const { return m_toolHintSeen; }
     void setToolHintSeen(bool seen);
 
@@ -553,6 +564,8 @@ public:
     Q_INVOKABLE void keepKeyHints(bool on);
 
     void pointerMove(int screen, QPoint p, Qt::KeyboardModifiers modifiers = {});
+    // Over the toolbar or the size box, which keep the picture from seeing it.
+    void pointerOverTools(int screen, QPoint p, Qt::KeyboardModifiers modifiers);
     void pointerPress(int screen, QPoint p, Qt::MouseButton button, Qt::KeyboardModifiers modifiers = {});
     void pointerRelease(int screen, QPoint p, Qt::MouseButton button);
     void doubleClick(int screen, QPoint p);
@@ -571,6 +584,7 @@ public:
     Q_INVOKABLE void mouseDoubleClicked(int screen, qreal x, qreal y);
     // The picture lost the mouse: the toolbar above it took it, or another monitor.
     Q_INVOKABLE void mouseLeft(int screen);
+    Q_INVOKABLE void mouseOverTools(int screen, qreal x, qreal y);
     Q_INVOKABLE void wheeled(int screen, qreal x, qreal y, int angleDeltaY, int angleDeltaX = 0, int modifiers = 0);
     Q_INVOKABLE bool keyPressed(int key, int modifiers, bool autoRepeat = false);
     Q_INVOKABLE void keyReleased(int key); // a Shift alone, let go of: the colour's next format
@@ -599,7 +613,9 @@ signals:
     void lineAvailableChanged();
     void hiddenButtonsChanged();
     void toolbarRowsChanged();
+    void lastToolsChanged();
     void toolbarHiddenChanged();
+    void toolsAsideChanged();
     void toolHintSeenChanged();
     void gridLinesChanged();
     void selectionHistoryChanged();
@@ -689,7 +705,8 @@ private:
     void back(bool leave = false);
     enum class MouseAct { None, Copy, Save, Pin, Ocr, Cancel, Back, OcrCopy, OcrSearch, OcrWeb, CopyPin, OcrTranslate, Hang };
     static MouseAct parseMouseAct(const QString& name, MouseAct fallback);
-    static QStringList toolbarRowsOf(const QString& order);
+    static QStringList toolbarRowsOf(const toolbar::Rows& buttons);
+    void refreshToolbarRows();
     bool buttonMayAct() const; // a mouse button's action from the settings may run now
     void mouseButton(Qt::MouseButton button, int screen, QPoint p); // right, middle, X1, X2
     void perform(MouseAct act);
@@ -700,6 +717,7 @@ private:
     void growToElement(int screen, QPoint p); // Shift+click beside the selection: union with the element under it (#776)
     bool shiftPickingAt(int screen, QPoint p, Qt::KeyboardModifiers modifiers) const;
     bool shiftPicking() const;
+    void setToolsAside(bool aside);
     void showNotice(const QString& text);
     // keyHints follows keyHintRows, keyHintsShown the policy (its stage, its
     // timers); told only when either changed.
@@ -719,11 +737,14 @@ private:
     bool m_ocrAvailable = false;
     bool m_lineAvailable = false;
     QStringList m_hiddenButtons;
-    QStringList m_toolbarRows = toolbarRowsOf({});
+    QStringList m_toolbarRows = toolbarRowsOf(toolbar::defaultRows());
+    QString m_toolbarOrder; // the settings'
+    bool m_buttonFamilies = false;
     bool m_copyOnSelect = false;
     bool m_keepTool = false;
     bool m_gridLines = false;
-    int m_lastTool = -1; // index into annot::tools(): the tool last in hand, in this capture or an earlier one
+    QStringList m_lastTools; // in this capture or an earlier one
+    int m_lastTool = -1; // the first of them, an index into annot::tools()
     int m_handTool = -1; // what a new selection of this capture starts with (m_keepTool)
     bool m_toolArmed = false; // the tool on is the one we put there, not yet changed by the user
     bool m_toolQuiet = false; // our own setTool() and the model's begin and end: not the user's choice
@@ -770,6 +791,12 @@ private:
     int m_moveScreen = -1;
     QPoint m_moveAt;
     Qt::KeyboardModifiers m_moveModifiers;
+    // Where the pointer last was without Shift, on the picture or on the tools
+    // over it: Shift pressed for a key (Shift+C) with the mouse at rest on the
+    // toolbar moves nothing out of the way.
+    int m_plainScreen = -1;
+    QPoint m_plainAt;
+    bool m_toolsAside = false;
     // Space is down in a drag (the mouse's release ends it, as does Space's own),
     // and where the pointer was at the last move of the drag, in the space of
     // the screen pressed (m_pressAt's).
