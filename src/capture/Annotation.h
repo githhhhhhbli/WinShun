@@ -57,7 +57,7 @@ enum class RedactShape : quint8 { Box, Brush };
 // Spotlight cutout shape: multiple spotlights union into one veil (discontinuous selection).
 // Freehand: any shape, the area inside an outline drawn by hand (isLasso()).
 enum class SpotlightShape : quint8 { Rect, Ellipse, Freehand };
-enum class LineMode : quint8 { Straight, Polyline, Bezier };
+enum class LineMode : quint8 { Straight, Polyline, Bezier, Spline };
 enum class LineStyle : quint8 { Solid, Dashed, Dotted };
 enum class MarkerMode : quint8 { Freehand, Line, Rectangle };
 QString lineModeName(LineMode mode);
@@ -95,6 +95,7 @@ struct Style {
     LineStyle lineStyle = LineStyle::Solid; // Rect, Ellipse, Line, Arrow
     int cornerRadius = 0; // Rect, Marker rectangle: corner radius, image px (0 = sharp corners)
     bool hollowArrow = false;
+    bool taperedArrow = false; // Arrow: tapered shaft from pointed tail to swept-back head (#783)
     bool endBars = false; // Line: a dimension line, a short bar across each end
     MarkerMode markerMode = MarkerMode::Freehand;
     int markerOpacity = 100; // Marker: opacity 10..100 %

@@ -62,7 +62,7 @@
 | | 功能 | 一句话说明 |
 |:-:|---|---|
 | 🔍 | [搜文件](docs/使用说明.md#搜文件) | 按名字、拼音、首字母找；本机磁盘、U 盘、NAS 和共享文件夹、WSL 都能搜 |
-| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | Word、Excel、PPT、PDF、WPS、epub 电子书和文本、代码，结果显示命中的那一行；表格文件提供列对齐原生态表格预览、智能固定表头与含表头无损复制；可以用正则表达式，也能直接写 `*.docx`、`ext:py` 指定只读哪类文件 |
+| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | Word、Excel、PPT、PDF、WPS、RTF、epub 电子书和文本、代码，结果显示命中的那一行；表格文件提供列对齐原生态表格预览、智能固定表头与含表头无损复制；可以用正则表达式，也能直接写 `*.docx`、`ext:py` 指定只读哪类文件 |
 | 🗂️ | [搜索面板](docs/使用说明.md#搜索面板筛选和排序) | `Ctrl+E` 展开（也可设为默认打开搜索面板或全屏面板）：按类型、时间、大小、位置、名称筛选，支持左右/上下分栏与专注预览，常用条件可存成一点就用的快捷筛选，按列排序，大图浏览 |
 | 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器和桌面选中文件按**空格**，不打开就能看图片、文档、PDF、视频，还能固定在旁边当预览窗格；搜索框里按 `Alt+P` |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；解压就用的便携软件也能加进来，应用可以起别名；可以加一个把应用排成图标网格的“应用”标签，还能切换已打开的窗口 |
@@ -207,6 +207,14 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.9**
+
+- 🎨 **截图标注新增渐宽箭头、逐点实时 S 形曲线与拖动按住空格整体移动**（#783、#785，截图与录屏 1.1.94）：支持直线 / 折线 / 曲线 / 空心渐宽箭头、单击逐点实时平滑弯折曲线，以及框选、调选区与画标注时按住空格整体挪动。
+- 📁 **搜索结果与预览支持 `desktop.ini` 自定义文件夹图标**（#780，只读提取不锁 DLL）；📌 **剪贴板关键词搜索自动置顶最多 3 条匹配固定项**（#781）；📄 **内容搜索原生支持 `.rtf` 并补齐旧版 `.doc` 多格式提取**（含 RTF / MHTML / Word XML / Word 6/95，按意思找 1.3.6）。
+- 🔄 **应用内更新新增实时插件同步进度与“先安装 Win顺”按钮**；🛡️ **集中修复静态审计 39 项确定性问题**（#786，同步更新 8 个官方插件）并加入写放大防护与异常 CPU / 写入自保护。
+
+详见 [0.99.9 发布说明](docs/release-notes/v0.99.9.md)。
+
 **0.99.0**
 
 - 🖼️ **截图自定义文件名模板、Shift+点击合并相邻元素与单次切换光标**（#778、#776、#758，截图与录屏 1.1.93）：支持占位符与实时预览、选区外按住 `Shift` 点击连续并入兄弟节点、工具条或 `Ctrl+M` 临时显隐本次光标。
@@ -229,15 +237,7 @@ winget install LingCore.WinShun
 - 🔄 **修复崩溃停用插件更新后不自动恢复**：更新插件后自动清除旧版崩溃停用状态并重启新版本。
 - 📦 离线插件库补齐“窗内定位”分类，发布脚本新增构建依赖完整性守卫。
 
-详见 [0.98.1 发布说明](docs/release-notes/v0.98.1.md)。
-
-**0.98.0**
-
-- 📊 **表格文件结构化预览**（搜索面板内容详情支持工作表切换与命中单元格高亮）；🖥️ 支持设置**默认打开形态**（小搜索框 / 搜索面板 / 全屏面板）与打开时清空搜索。
-- 🎯 **新增“窗内定位”插件**（经典列表/树直接打拼音定位，`Win+Alt+F` 搜全窗控件）；📄 文本/Markdown 预览支持 `Ctrl+A` 全选与**复制全部**（#755），单列视图支持左右键切文件（#762）。
-- ⚡ **搜索、240 Hz 滚动与设置页全面提速**；✨ 截图悬停框平滑过渡与防闪烁（#761）；🔍 支持 `desktop.ini` 文件夹显示名（#743）、剪贴板“仅选中”（#753）、预览失败一键导出诊断（#764）。
-
-详见 [0.98.0 发布说明](docs/release-notes/v0.98.0.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.98.1 发布说明](docs/release-notes/v0.98.1.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -353,7 +353,7 @@ No installer, or Scoop and WinGet? See [Download and install](#download-and-inst
 | | Feature | In one line |
 |:-:|---|---|
 | 🔍 | [File search](docs/features.en.md#file-search) | By name, pinyin or initials; local drives, USB drives, NAS and network shares, WSL |
-| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Word, Excel, PowerPoint, PDF, WPS, EPUB e-books, text and code, showing the matching line; spreadsheets open in a column-aligned native table preview with smart sticky headers and lossless TSV copy; regular expressions too, and `*.docx` or `ext:py` picks which files to read |
+| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Word, Excel, PowerPoint, PDF, WPS, RTF, EPUB e-books, text and code, showing the matching line; spreadsheets open in a column-aligned native table preview with smart sticky headers and lossless TSV copy; regular expressions too, and `*.docx` or `ext:py` picks which files to read |
 | 🗂️ | [Search panel](docs/features.en.md#file-search) | `Ctrl+E` expands it (or set panel / full-screen panel as the default open mode): filter by kind, date, size, folder and name, right/bottom split and focus preview, quick filters, sort by column, large icons |
 | 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer or on the desktop and press **Space** to see pictures, documents, PDFs and videos without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box |
 | 🚀 | [Apps and settings](docs/features.en.md#apps-and-settings) | Start menu apps and about 1,200 Windows settings pages; portable programs you only unzipped too, and apps under names of your own; an optional Apps tab shows the apps as a grid of icons and switches to open windows |
@@ -498,6 +498,14 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.9**
+
+- 🎨 **Tapered arrows, click-to-bend smooth spline curves & Space-to-reposition while dragging** (#783, #785; Screenshot and recording 1.1.94): tapered straight/polyline/curved/hollow arrows, click-by-click S/U-shaped smooth splines, and holding Space to move selections or in-progress annotations without resizing.
+- 📁 **Custom `desktop.ini` folder icons in search results & previews** (#780, read-only extraction); 📌 **promote up to 3 matching pinned items in clipboard keyword search** (#781); 📄 **native `.rtf` content search & broader legacy `.doc` extraction** (RTF / MHTML / Word XML / Word 6/95; Search by meaning 1.3.6).
+- 🔄 **Live plugin-sync progress & “Install WinShun now” button in the updater**; 🛡️ **fixed all 39 deterministic bugs from the v0.99.0 static audit** (#786, updating 8 official plugins) plus write-amplification and runaway CPU/IO self-protection.
+
+See the [0.99.9 release notes](docs/release-notes/v0.99.9.md).
+
 **0.99.0**
 
 - 🖼️ **Custom screenshot filename templates, `Shift`+click sibling element merging & per-capture cursor toggle** (#778, #776, #758; Screenshot and recording 1.1.93) with placeholder chips, live preview and `Ctrl+M` toggle.
@@ -520,15 +528,7 @@ See the [0.98.2 release notes](docs/release-notes/v0.98.2.md).
 - 🔄 **Updating a crash-disabled plugin now automatically clears its crash state and restarts it** without manual reload or restarting WinShun.
 - 📦 Added category metadata for “Find in window” in the offline plugin library and `.ninja_deps` integrity check in release builds.
 
-See the [0.98.1 release notes](docs/release-notes/v0.98.1.md).
-
-**0.98.0**
-
-- 📊 **Structured table preview** for spreadsheets and CSV in the Content pane; 🖥️ **default open mode** (Search box / Search panel / Fullscreen panel) and clear-on-open setting.
-- 🎯 **New “Find in window” plugin** (type pinyin in classic lists/trees or press `Win+Alt+F` to search any window's controls); 📄 **Ctrl+A select-all & Copy all** for text/Markdown previews (#755) and Left/Right file stepping in single-column views (#762).
-- ⚡ **AVX2 SIMD search, 240 Hz scroll fluency & lazy settings**; ✨ smooth capture hover transitions (#761); 🔍 `desktop.ini` folder display names (#743), clipboard “Select only” (#753), and one-click preview diagnostics export (#764).
-
-See the [0.98.0 release notes](docs/release-notes/v0.98.0.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.98.1 release notes](docs/release-notes/v0.98.1.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 

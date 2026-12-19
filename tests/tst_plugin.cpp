@@ -2941,6 +2941,43 @@ private slots:
         QCOMPARE(sink.count(), kMaxItems);
     }
 
+    // #786 #28: content-search deduplication normalizes '/' vs '\\' in open.target.
+    void mergeContentDedupNormalizesSeparators()
+    {
+        Fixture f;
+        Spec provider;
+        provider.id = u"test.ocr"_s;
+        provider.commandExtra = {{u"contentSearch"_s, true}};
+        QVERIFY(!f.install(provider).isEmpty());
+        const Catalog& catalog = f.host->catalog();
+        const QString command = catalog.find(provider.id)->manifest->commands.first().id;
+
+        SearchResult nativeRow = fileRow(u"report.pdf"_s);
+        nativeRow.path = u"C:\\Docs\\report.pdf"_s;
+        nativeRow.line = 1;
+
+        ListSink sink;
+        Merge merge(sink, catalog);
+        merge.begin(1, u"quarterly"_s, {}, {}, true);
+        sink.assign({nativeRow});
+        merge.namesShown();
+
+        Item dup;
+        dup.id = u"dup"_s;
+        dup.title = u"dup-report.pdf"_s;
+        dup.open.kind = Open::Kind::Path;
+        dup.open.target = u"C:/Docs/report.pdf"_s; // forward slashes vs native backslash
+
+        Item fresh;
+        fresh.id = u"fresh"_s;
+        fresh.title = u"other.pdf"_s;
+        fresh.open.kind = Open::Kind::Path;
+        fresh.open.target = u"C:/Docs/other.pdf"_s;
+
+        merge.results(1, provider.id, command, {dup, fresh}, false, true);
+        QCOMPARE(sink.names(), (QStringList {u"report.pdf"_s, u"other.pdf"_s}));
+    }
+
     void installPreservesNeighborAndDataFolders()
     {
         Fixture f;
@@ -3555,6 +3592,55 @@ private slots:
         c = install::inspect(f.dir.path() + u"/junk.zip"_s);
         QVERIFY(c.has_value() && !c->manifest);
         QVERIFY2(c->error.contains(u"zip"_s), qPrintable(c->error));
+    }
+
+    // #786 #32: reject zips whose declared uncompressed sizes exceed or overflow kMaxArchiveBytes.
+    void installRejectsOversizedZip()
+    {
+        Fixture f;
+        const auto patchCentralUncompSize = [](QByteArray& zip, const QByteArray& name, quint32 fakeSize) {
+            int pos = 0;
+            int patched = 0;
+            while ((pos = zip.indexOf("PK\x01\x02", pos)) >= 0) {
+                if (pos + 46 > zip.size())
+                    break;
+                const quint16 nameLen = static_cast<quint16>(static_cast<unsigned char>(zip[pos + 28])
+                    | (static_cast<unsigned char>(zip[pos + 29]) << 8));
+                if (pos + 46 + nameLen <= zip.size() && zip.mid(pos + 46, nameLen) == name) {
+                    zip[pos + 24] = static_cast<char>(fakeSize & 0xFF);
+                    zip[pos + 25] = static_cast<char>((fakeSize >> 8) & 0xFF);
+                    zip[pos + 26] = static_cast<char>((fakeSize >> 16) & 0xFF);
+                    zip[pos + 27] = static_cast<char>((fakeSize >> 24) & 0xFF);
+                    ++patched;
+                }
+                pos += 4;
+            }
+            return patched == 1;
+        };
+
+        const QByteArray compressible(256, 'A');
+        const QString singlePath = f.dir.path() + u"/single-big.zip"_s;
+        QVERIFY(writeZip(singlePath, {{u"plugin.json"_s, zeroManifest(u"test.big"_s, u"1.0.0"_s)}, {u"big.bin"_s, compressible}}));
+        QFile singleFile(singlePath);
+        QVERIFY(singleFile.open(QIODevice::ReadOnly));
+        QByteArray singleBytes = singleFile.readAll();
+        singleFile.close();
+        QVERIFY(patchCentralUncompSize(singleBytes, "big.bin", static_cast<quint32>(install::kMaxArchiveBytes + 1)));
+        const QString singleErr = install::unpackArchive(singleBytes, f.dir.path() + u"/out-single"_s);
+        QVERIFY2(singleErr.contains(u"超过"_s), qPrintable(singleErr));
+        QVERIFY(!QFileInfo::exists(f.dir.path() + u"/out-single/big.bin"_s));
+
+        const QString sumPath = f.dir.path() + u"/sum-big.zip"_s;
+        QVERIFY(writeZip(sumPath,
+            {{u"plugin.json"_s, zeroManifest(u"test.sum"_s, u"1.0.0"_s)}, {u"a.bin"_s, compressible}, {u"b.bin"_s, compressible}}));
+        QFile sumFile(sumPath);
+        QVERIFY(sumFile.open(QIODevice::ReadOnly));
+        QByteArray sumBytes = sumFile.readAll();
+        sumFile.close();
+        QVERIFY(patchCentralUncompSize(sumBytes, "a.bin", 160u << 20));
+        QVERIFY(patchCentralUncompSize(sumBytes, "b.bin", 160u << 20));
+        const QString sumErr = install::unpackArchive(sumBytes, f.dir.path() + u"/out-sum"_s);
+        QVERIFY2(sumErr.contains(u"超过"_s), qPrintable(sumErr));
     }
 
     // ---- the plugin library (Gallery.h) ------------------------------------------
@@ -4574,6 +4660,70 @@ private slots:
         QVERIFY(!got.list.body.isEmpty());
         got = up::fetchSigned(dir.path() + u"/missing.json"_s, {}, keys);
         QVERIFY(!got.trusted && got.list.body.isEmpty());
+    }
+
+    // A mirror returned a mismatched pair and GitHub is unreachable: the
+    // coherent copy on CNB still verifies without a second wasted timeout on
+    // the origin's .sig.
+    void fetchSignedFallsBackToCnbPair()
+    {
+        namespace up = ws::plugin::updates;
+        const QString source(gallery::kIndexUrl);
+        const QByteArray good = "{\"schema\":1,\"plugins\":[]}\n";
+        const QByteArray other = "{\"schema\":1,\"plugins\":[],\"generated\":\"2026-01-01T00:00:00Z\"}\n";
+        const QByteArray sigFile = sigFileOf({{u"test-key"_s, kVectorSignature}});
+        const QList<signing::PublicKey> keys {{u"test-key"_s, QByteArray::fromHex(kVectorKey)}};
+
+        int originCalls = 0;
+        int cnbCalls = 0;
+        const gallery::Fetcher web = [&](const QString& url, qint64, const gallery::Progress&) {
+            const bool sig = url.endsWith(u".sig"_s);
+            if (url.startsWith(u"https://github.com/"_s)) {
+                ++originCalls;
+                return gallery::Fetched {0, {}, 12002}; // timeout
+            }
+            if (url.startsWith(u"https://cnb.cool/"_s)) {
+                ++cnbCalls;
+                return gallery::Fetched {200, sig ? sigFile : good, 0};
+            }
+            return gallery::Fetched {200, sig ? sigFile : other, 0}; // stale mirror cache
+        };
+        const up::SignedList got = up::fetchSigned(source, web, keys);
+        QVERIFY2(got.trusted, qPrintable(got.why));
+        QCOMPARE(got.key, u"test-key"_s);
+        QCOMPARE(got.list.body, good);
+        QCOMPARE(originCalls, 1); // list failed on origin: .sig not asked there too
+        QCOMPARE(cnbCalls, 2); // matched list + .sig from CNB
+    }
+
+    // When mirrors and GitHub all time out, each unreachable host is only
+    // queried once (for index.json) and never a second time for index.json.sig
+    // before falling through to CNB.
+    void fetchSignedSkipsDeadHostsForSignature()
+    {
+        namespace up = ws::plugin::updates;
+        const QString source(gallery::kIndexUrl);
+        const QByteArray good = "{\"schema\":1,\"plugins\":[]}\n";
+        const QByteArray sigFile = sigFileOf({{u"test-key"_s, kVectorSignature}});
+        const QList<signing::PublicKey> keys {{u"test-key"_s, QByteArray::fromHex(kVectorKey)}};
+
+        QHash<QString, int> callsByHost;
+        int sigCallsOnDeadHosts = 0;
+        const gallery::Fetcher web = [&](const QString& url, qint64, const gallery::Progress&) {
+            const QString host = QUrl(url).host();
+            callsByHost[host]++;
+            if (url.startsWith(u"https://cnb.cool/"_s))
+                return gallery::Fetched {200, url.endsWith(u".sig"_s) ? sigFile : good, 0};
+            if (url.endsWith(u".sig"_s))
+                ++sigCallsOnDeadHosts;
+            return gallery::Fetched {0, {}, 12002};
+        };
+        const up::SignedList got = up::fetchSigned(source, web, keys);
+        QVERIFY2(got.trusted, qPrintable(got.why));
+        QCOMPARE(got.list.body, good);
+        QCOMPARE(sigCallsOnDeadHosts, 0);
+        QCOMPARE(callsByHost.value(u"github.com"_s), 1);
+        QCOMPARE(callsByHost.value(u"cnb.cool"_s), 2);
     }
 
     void uninstallRemovesEverything()

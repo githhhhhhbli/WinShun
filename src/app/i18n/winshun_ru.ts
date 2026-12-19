@@ -2260,12 +2260,20 @@
         <translation>Без цвета</translation>
     </message>
     <message>
-        <source>固定的排在最前（可拖动调整顺序）。点一下改为全部按时间</source>
-        <translation>Закрепленные в начале (можно перетаскивать). Нажмите для сортировки по времени</translation>
+        <source>取消固定排在最前</source>
+        <translation>Отключить закреплённые в начале</translation>
     </message>
     <message>
-        <source>全部按时间排列。点一下让固定的排在最前</source>
-        <translation>Сортировка по времени. Нажмите, чтобы закрепить важные в начале</translation>
+        <source>固定排在最前</source>
+        <translation>Закреплённые в начале</translation>
+    </message>
+    <message>
+        <source>固定的始终排在最前（可拖动调整顺序）。点一下改为平时按时间</source>
+        <translation>Закреплённые всегда в начале (можно перетаскивать). Нажмите для сортировки по времени без поиска</translation>
+    </message>
+    <message>
+        <source>平时按时间，搜索时固定优先。点一下让平时也固定排在最前</source>
+        <translation>Обычно по времени, при поиске закреплённые вверху. Нажмите, чтобы всегда держать их вверху</translation>
     </message>
     <message>
         <source>新建分组：放进分组的内容不会过期</source>
@@ -9415,8 +9423,8 @@
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;电子书;docx;xlsx</source>
-        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;электронная книга;книга;docx;xlsx</translation>
+        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;RTF;epub;电子书;docx;xlsx</source>
+        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;RTF;epub;электронная книга;книга;docx;xlsx</translation>
     </message>
     <message>
         <source>扩展名;后缀;文件类型;txt;md;extension</source>
@@ -10812,8 +10820,8 @@
         <translation>Лимит размера документов</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub 文件</source>
-        <translation>Word, Excel, PowerPoint, PDF, WPS и EPUB</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS、RTF 和 epub 文件</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS, RTF и EPUB</translation>
     </message>
     <message>
         <source>列表里没有这类文件</source>
@@ -10874,8 +10882,8 @@
         <translation>Windows, Program Files, AppData и прочее; много файлов замедляет поиск</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub，图片里的文字除外</source>
-        <translation>Word, Excel, PowerPoint, PDF, WPS и EPUB; текст на картинках не распознается</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS、RTF 和 epub，图片里的文字除外</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS, RTF и EPUB; текст на картинках не распознается</translation>
     </message>
     <message>
         <source>“固定”和分组里的不算，一直保留</source>
@@ -14177,8 +14185,16 @@
         <translation>Проверка пакета…</translation>
     </message>
     <message>
-        <source>正在下载插件的新版本，好了就安装，插件和 Win顺 一起换上…</source>
-        <translation>Скачивание новых версий плагинов; затем установка, чтобы плагины и WinShun обновились вместе…</translation>
+        <source>正在下载插件（%1 / %2）… %3 / %4 MB</source>
+        <translation>Скачивание плагина (%1 / %2)… %3 / %4 МБ</translation>
+    </message>
+    <message>
+        <source>正在下载插件的新版本（%1 / %2），好了就安装，插件和 Win顺 一起换上…</source>
+        <translation>Скачивание новых версий плагинов (%1 / %2); затем установка, чтобы плагины и WinShun обновились вместе…</translation>
+    </message>
+    <message>
+        <source>正在检查插件更新，好了就安装，插件和 Win顺 一起换上…</source>
+        <translation>Проверка обновлений плагинов; затем установка, чтобы плагины и WinShun обновились вместе…</translation>
     </message>
     <message>
         <source>Win顺 马上关闭，Scoop 在新打开的窗口里更新，完成后自动重新打开。</source>
@@ -14217,6 +14233,10 @@
         <translation>Отмена</translation>
     </message>
     <message>
+        <source>先安装 Win顺</source>
+        <translation>Установить сейчас</translation>
+    </message>
+    <message>
         <source>打开下载页</source>
         <translation>Открыть страницу загрузки</translation>
     </message>
@@ -14239,6 +14259,22 @@
     <message>
         <source>下载并安装</source>
         <translation>Скачать и установить</translation>
+    </message>
+    <message>
+        <source>正在下载…</source>
+        <translation>Скачивание…</translation>
+    </message>
+    <message>
+        <source>正在校验…</source>
+        <translation>Проверка…</translation>
+    </message>
+    <message>
+        <source>等待插件…</source>
+        <translation>Ожидание плагинов…</translation>
+    </message>
+    <message>
+        <source>正在安装…</source>
+        <translation>Установка…</translation>
     </message>
 </context>
 <context>
@@ -14643,6 +14679,34 @@
     <message>
         <source>Win顺已在后台运行</source>
         <translation>WinShun работает в фоновом режиме</translation>
+    </message>
+    <message>
+        <source>Win顺 检测到后台异常写盘</source>
+        <translation>WinShun обнаружил необычную фоновую запись на диск</translation>
+    </message>
+    <message>
+        <source>Win顺 检测到后台持续高占用</source>
+        <translation>WinShun обнаружил длительную высокую нагрузку на ЦП</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟写入了约 %2 MB，已自动暂停后台内容索引以保护硬盘。点这里导出诊断日志发给开发者排查。</source>
+        <translation>За последние %1 мин записано около %2 МБ. Фоновое индексирование содержимого автоматически приостановлено для защиты диска. Нажмите здесь, чтобы экспортировать диагностику для разработчика.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟写入了约 %2 MB，请点这里导出诊断日志发给开发者排查。</source>
+        <translation>За последние %1 мин записано около %2 МБ. Нажмите здесь, чтобы экспортировать диагностику для разработчика.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟持续占用约 %2 个核心，已自动暂停后台内容索引。点这里导出诊断日志发给开发者排查。</source>
+        <translation>За последние %1 мин постоянно использовалось около %2 ядер ЦП. Фоновое индексирование содержимого автоматически приостановлено. Нажмите здесь, чтобы экспортировать диагностику для разработчика.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟持续占用约 %2 个核心，请点这里导出诊断日志发给开发者排查。</source>
+        <translation>За последние %1 мин постоянно использовалось около %2 ядер ЦП. Нажмите здесь, чтобы экспортировать диагностику для разработчика.</translation>
+    </message>
+    <message>
+        <source>导出诊断失败</source>
+        <translation>Не удалось экспортировать диагностику</translation>
     </message>
     <message>
         <source>正在保存文件索引</source>
@@ -15825,6 +15889,22 @@
         <translation>Скачивание обновления %1%</translation>
     </message>
     <message>
+        <source>正在校验更新包</source>
+        <translation>Проверка пакета обновления</translation>
+    </message>
+    <message>
+        <source>正在下载顺带更新的插件</source>
+        <translation>Скачивание обновлений плагинов</translation>
+    </message>
+    <message>
+        <source>正在下载顺带更新的插件（%1 / %2）</source>
+        <translation>Скачивание обновлений плагинов (%1 / %2)</translation>
+    </message>
+    <message>
+        <source>正在安装更新</source>
+        <translation>Установка обновления</translation>
+    </message>
+    <message>
         <source>正在保存索引</source>
         <translation>Сохранение индекса</translation>
     </message>
@@ -16138,12 +16218,12 @@
         <translation>Скопировано. Это окно не вернулось на передний план, нажмите Ctrl+V там</translation>
     </message>
     <message>
-        <source>固定的内容排在最前</source>
-        <translation>Закрепленные элементы вверху</translation>
+        <source>固定的内容始终排在最前</source>
+        <translation>Закреплённые всегда вверху</translation>
     </message>
     <message>
-        <source>全部按时间排列，最新的在前</source>
-        <translation>Все по времени, сначала новые</translation>
+        <source>平时按时间排列，搜索时固定优先</source>
+        <translation>Обычно по времени, при поиске закреплённые вверху</translation>
     </message>
     <message>
         <source>全部</source>

@@ -37,6 +37,14 @@
         <translation>Контурная стрелка</translation>
     </message>
     <message>
+        <source>渐宽</source>
+        <translation>Сужение</translation>
+    </message>
+    <message>
+        <source>渐宽箭头：从细尾渐宽到箭头</source>
+        <translation>Заострённая стрелка: плавно расширяется к острию</translation>
+    </message>
+    <message>
         <source>尺寸线</source>
         <translation>Размер</translation>
     </message>
@@ -325,8 +333,8 @@
         <translation>Нажмите, чтобы добавить точки; двойной клик или Enter для завершения, стрелка идет на последнюю точку; Backspace для удаления точки</translation>
     </message>
     <message>
-        <source>拖出曲线，再拖动两个圆形控制点调整弧度</source>
-        <translation>Перетащите кривую, затем перетащите два круглых контрольных точки, чтобы настроить изгиб</translation>
+        <source>单击逐点画连续曲线（双击/回车结束），或直接拖动再调控制点</source>
+        <translation>Кликайте для добавления точек плавной кривой (двойной клик/Enter — завершить) или тяните для одиночной кривой с контрольными точками</translation>
     </message>
     <message>
         <source>拖动绘制直线，Shift 吸附角度</source>
@@ -1080,8 +1088,16 @@
         <translation>Симметричное изменение размера от центра; с Shift — с сохранением пропорций</translation>
     </message>
     <message>
-        <source>框选时按住空格</source>
-        <translation>Зажать пробел при выделении</translation>
+        <source>画标注 / 调大小时按住空格</source>
+        <translation>Зажать пробел при рисовании или изменении размера</translation>
+    </message>
+    <message>
+        <source>矩形、椭圆、箭头、直线、打码、聚光灯、序号、拖控制柄、裁剪或框选时保持大小跟着鼠标走，松开继续拉</source>
+        <translation>Перемещать за курсором с сохранением размера при рисовании прямоугольника, эллипса, стрелки, линии, мозаики, прожектора, номера, а также при перетаскивании маркеров, обрезке или рамочном выделении; отпустите, чтобы продолжить растягивать</translation>
+    </message>
+    <message>
+        <source>框选 / 调选区时按住空格</source>
+        <translation>Зажать пробел при выделении или изменении области</translation>
     </message>
     <message>
         <source>选框保持大小，跟着鼠标走；松开空格，接着从新位置拉大小</source>

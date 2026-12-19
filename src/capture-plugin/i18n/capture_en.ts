@@ -37,6 +37,14 @@
         <translation>Outline arrow</translation>
     </message>
     <message>
+        <source>渐宽</source>
+        <translation>Tapered</translation>
+    </message>
+    <message>
+        <source>渐宽箭头：从细尾渐宽到箭头</source>
+        <translation>Tapered arrow: widens smoothly toward the head</translation>
+    </message>
+    <message>
         <source>尺寸线</source>
         <translation>Dimension</translation>
     </message>
@@ -325,8 +333,8 @@
         <translation>Click to add points; double-click or Enter to finish, the head goes on the last point; Backspace to remove a point</translation>
     </message>
     <message>
-        <source>拖出曲线，再拖动两个圆形控制点调整弧度</source>
-        <translation>Drag a curve, then move its two round control points to adjust the bend</translation>
+        <source>单击逐点画连续曲线（双击/回车结束），或直接拖动再调控制点</source>
+        <translation>Click to add bend points for a smooth curve (double-click/Enter to finish), or drag to draw a single curve with control points</translation>
     </message>
     <message>
         <source>拖动绘制直线，Shift 吸附角度</source>
@@ -1080,8 +1088,16 @@
         <translation>Resize symmetrically about the centre; with Shift, keep the shape too</translation>
     </message>
     <message>
-        <source>框选时按住空格</source>
-        <translation>Hold Space while selecting</translation>
+        <source>画标注 / 调大小时按住空格</source>
+        <translation>Hold Space while drawing or resizing</translation>
+    </message>
+    <message>
+        <source>矩形、椭圆、箭头、直线、打码、聚光灯、序号、拖控制柄、裁剪或框选时保持大小跟着鼠标走，松开继续拉</source>
+        <translation>Keep the size and move with the pointer while drawing rectangles, ellipses, arrows, lines, redactions, spotlights or numbers, or while dragging handles, cropping or marquee-selecting; release to keep stretching</translation>
+    </message>
+    <message>
+        <source>框选 / 调选区时按住空格</source>
+        <translation>Hold Space while selecting or resizing the area</translation>
     </message>
     <message>
         <source>选框保持大小，跟着鼠标走；松开空格，接着从新位置拉大小</source>

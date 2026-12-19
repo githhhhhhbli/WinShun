@@ -1087,6 +1087,120 @@ private slots:
         QVERIFY(StyleMemory::fromJson(rig.calls.styles.last()).forTool(Kind::Arrow, 1).hollowArrow);
     }
 
+    void taperedArrowStyle()
+    {
+        Rig rig(QSize(400, 300), false);
+        QVERIFY(rig.editor.openHistory(7));
+        AnnotationModel* model = rig.editor.model();
+        model->setTool(rig.toolIndex(Kind::Arrow));
+        QVERIFY(model->panel().contains(u"taperedArrow"_s));
+        QVERIFY(!model->panel().value(u"taperedArrow"_s).toBool());
+        QVERIFY(model->panel().contains(u"lineStyle"_s));
+        model->setPanel({{u"taperedArrow"_s, true}, {u"width"_s, 10}});
+        QVERIFY(model->panel().value(u"taperedArrow"_s).toBool());
+        QVERIFY(!model->panel().contains(u"lineStyle"_s)); // dashed/dotted hidden while tapered
+        rig.drag(QPoint(30, 140), QPoint(350, 140));
+        QCOMPARE(model->document().items.size(), qsizetype(1));
+        const auto& doc = model->document();
+        QVERIFY(doc.items.first().style.taperedArrow);
+
+        // Selecting the arrow allows toggling taperedArrow with full undo/redo.
+        model->setTool(-1);
+        rig.click(QPoint(260, 140));
+        QVERIFY(model->panel().value(u"selected"_s).toBool());
+        model->setPanel({{u"taperedArrow"_s, false}});
+        QVERIFY(!doc.items.first().style.taperedArrow);
+        QVERIFY(model->panel().contains(u"lineStyle"_s));
+        model->undo();
+        QVERIFY(doc.items.first().style.taperedArrow);
+        model->redo();
+        QVERIFY(!doc.items.first().style.taperedArrow);
+        model->setPanel({{u"taperedArrow"_s, true}, {u"hollowArrow"_s, true}});
+        QVERIFY(doc.items.first().style.taperedArrow);
+        QVERIFY(doc.items.first().style.hollowArrow);
+        rig.editor.done();
+
+        QCOMPARE(rig.calls.copied.size(), qsizetype(1));
+        const QImage& painted = rig.calls.copied.first();
+        QCOMPARE(painted.pixel(315, 140), rig.base.pixel(315, 140)); // hollow tapered head interior open
+        const auto project = readProject(rig.calls.copiedProjects.first(), nullptr);
+        QVERIFY(project.has_value());
+        QVERIFY(project->doc.items.first().style.taperedArrow);
+        QVERIFY(project->doc.items.first().style.hollowArrow);
+        Compositor compositor;
+        QCOMPARE(differing(compositor.exportImage(project->doc, project->base, project->doc.crop), painted), 0);
+        QVERIFY(!rig.calls.styles.isEmpty());
+        QVERIFY(StyleMemory::fromJson(rig.calls.styles.last()).forTool(Kind::Arrow, 1).taperedArrow);
+    }
+
+    // Curve mode (#785): clicking on empty space builds a live multi-node S-curve
+    // spline until double-click/Enter, while dragging still draws a 4-point Bezier
+    // and clicking an existing shape still selects it.
+    void clickBuildsLiveSplineWhileDragKeepsBezier()
+    {
+        Rig rig(QSize(500, 360), false);
+        QVERIFY(rig.editor.openHistory(7));
+        AnnotationModel* model = rig.editor.model();
+        model->setTool(rig.toolIndex(Kind::Arrow));
+        model->setPanel({{u"lineMode"_s, u"bezier"_s}, {u"width"_s, 6}});
+        QVERIFY(!model->pathActive());
+
+        // Click-click-click-double-click builds a 4-node S-curve spline live.
+        rig.click(QPoint(50, 60));
+        QVERIFY(model->pathActive());
+        model->move(QPoint(120, 180), Qt::NoModifier);
+        QCOMPARE(model->document().items.size(), qsizetype(1));
+        QCOMPARE(model->document().items.first().style.lineMode, LineMode::Spline);
+        QCOMPARE(model->document().items.first().points.size(), qsizetype(2));
+
+        rig.click(QPoint(120, 180));
+        model->move(QPoint(260, 120), Qt::NoModifier);
+        QCOMPARE(model->document().items.first().points.size(), qsizetype(3));
+
+        rig.click(QPoint(260, 120));
+        model->move(QPoint(340, 260), Qt::NoModifier);
+        QCOMPARE(model->document().items.first().points.size(), qsizetype(4));
+
+        // Double-click (with 1 px jitter on second press) finishes without adding a stub.
+        rig.click(QPoint(340, 260));
+        rig.click(QPoint(341, 260));
+        QVERIFY(model->doubleClick(QPoint(341, 260)));
+        QVERIFY(!model->pathActive());
+        QCOMPARE(model->document().items.size(), qsizetype(1));
+        QCOMPARE(model->document().items.first().style.lineMode, LineMode::Spline);
+        QCOMPARE(model->document().items.first().points.size(), qsizetype(4));
+        // Style panel keeps 曲线 ("bezier") highlighted and remembers Bezier (not Spline).
+        QCOMPARE(model->panel().value(u"lineMode"_s).toString(), u"bezier"_s);
+        // Interior bend points expose circular control handles; endpoints are square.
+        const QVariantList handles = model->selection().first().toMap().value(u"handles"_s).toList();
+        QCOMPARE(handles.size(), 4);
+        QVERIFY(!handles[0].toMap().value(u"control"_s).toBool());
+        QVERIFY(handles[1].toMap().value(u"control"_s).toBool());
+        QVERIFY(handles[2].toMap().value(u"control"_s).toBool());
+        QVERIFY(!handles[3].toMap().value(u"control"_s).toBool());
+
+        // Dragging with the same 曲线 tool still draws a classic 4-point Bezier.
+        rig.drag(QPoint(60, 310), QPoint(360, 310));
+        QVERIFY(!model->pathActive());
+        QCOMPARE(model->document().items.size(), qsizetype(2));
+        QCOMPARE(model->document().items.last().style.lineMode, LineMode::Bezier);
+        QCOMPARE(model->document().items.last().points.size(), qsizetype(4));
+
+        // Clicking on the earlier spline while 曲线 is active selects it instead of starting a path.
+        rig.click(QPoint(120, 180));
+        QVERIFY(!model->pathActive());
+        QCOMPARE(model->selection().size(), 1);
+        QCOMPARE(model->selection().first().toMap().value(u"id"_s).toUInt(), model->document().items.first().id);
+
+        // Single undo removes the whole finished spline cleanly; redo restores it.
+        rig.editor.done();
+        const auto project = readProject(rig.calls.copiedProjects.first(), nullptr);
+        QVERIFY(project.has_value());
+        QCOMPARE(project->doc.items.first().style.lineMode, LineMode::Spline);
+        QCOMPARE(project->doc.items.last().style.lineMode, LineMode::Bezier);
+        QCOMPARE(StyleMemory::fromJson(rig.calls.styles.last()).forTool(Kind::Arrow, 1).lineMode, LineMode::Bezier);
+    }
+
     void stylesAreRememberedWhenClosing()
     {
         Rig rig;
@@ -1459,6 +1573,73 @@ private slots:
             QCOMPARE(pinSavedPath, u"C:\\work\\pin.png"_s);
             QVERIFY(!editor.isOpen());
         }
+    }
+
+    // Space pressed AFTER left button down carries the annotation being drawn
+    // instead of switching to hand-pan or triggering a PinEdit Space tap.
+    void spaceCarriesDrawnAnnotationWithoutPanning()
+    {
+        Rig rig(QSize(1200, 800), false);
+        QVERIFY(rig.editor.openImage(rig.base));
+        rig.editor.zoomTo(2.0); // zoomed in so canvas can pan
+        const QPointF origin = rig.editor.contentOrigin();
+        const int beforeCount = rig.editor.model()->itemCount();
+
+        // Start drawing a Rect in image coordinates, then hold Space to carry it.
+        rig.editor.model()->setTool(rig.toolIndex(Kind::Rect));
+        const QPointF p0 = rig.at(QPoint(400, 250));
+        const QPointF p1 = rig.at(QPoint(460, 295));
+        const QPointF p2 = rig.at(QPoint(480, 305)); // +20, +10 image px
+        const QPointF p3 = rig.at(QPoint(490, 315)); // +10, +10 image px more
+        rig.editor.mousePressed(p0.x(), p0.y(), Qt::LeftButton, 0);
+        rig.editor.mouseMoved(p1.x(), p1.y(), 0);
+        const QRect beforeCarry = annot::itemBox(rig.editor.model()->document().items.last());
+        rig.editor.spaceHeld(true);
+        QCOMPARE(rig.editor.cursorShape(), int(Qt::SizeAllCursor));
+        rig.editor.mouseMoved(p2.x(), p2.y(), 0);
+        QCOMPARE(rig.editor.contentOrigin(), origin); // canvas did NOT pan
+        QCOMPARE(annot::itemBox(rig.editor.model()->document().items.last()), beforeCarry.translated(20, 10));
+        rig.editor.spaceReleased();
+        QCOMPARE(rig.editor.cursorShape(), int(Qt::CrossCursor));
+        rig.editor.mouseMoved(p3.x(), p3.y(), 0); // resumes stretching by +10, +10 image px
+        rig.editor.mouseReleased(p3.x(), p3.y(), Qt::LeftButton);
+        QCOMPARE(rig.editor.model()->itemCount(), beforeCount + 1);
+        QCOMPARE(annot::itemBox(rig.editor.model()->document().items.last()),
+            QRect(beforeCarry.topLeft() + QPoint(20, 10), beforeCarry.size() + QSize(10, 10)));
+
+        // Pen stroke: Space pressed mid-stroke does not switch cursor to OpenHandCursor.
+        rig.editor.model()->setTool(rig.toolIndex(Kind::Pen));
+        rig.editor.mousePressed(200, 150, Qt::LeftButton, 0);
+        rig.editor.mouseMoved(240, 170, 0);
+        rig.editor.spaceHeld(true);
+        QVERIFY(rig.editor.cursorShape() != int(Qt::OpenHandCursor));
+        rig.editor.spaceReleased();
+        rig.editor.mouseReleased(240, 170, Qt::LeftButton);
+
+        // Pin editor with PinEdit = Space: carrying a Rect with Space never closes the pin.
+        CaptureKeys keys;
+        keys.set(KeyAction::PinEdit, QKeyCombination(Qt::Key_Space));
+        rig.editor.setKeys(keys);
+        CaptureEditor::PinTarget target;
+        target.image = noise(QSize(300, 200), 11);
+        target.picture = QRect(400, 300, 300, 200);
+        target.zoom = 1.0;
+        target.alive = [] { return true; };
+        target.setShown = [](bool) {};
+        target.replace = [](const QImage&, const QByteArray&) {};
+        QVERIFY(rig.editor.openPin(std::move(target)));
+        rig.editor.model()->setTool(rig.toolIndex(Kind::Rect));
+        const QPointF q0 = rig.at(QPoint(40, 40));
+        const QPointF q1 = rig.at(QPoint(100, 90));
+        const QPointF q2 = rig.at(QPoint(120, 105));
+        rig.editor.mousePressed(q0.x(), q0.y(), Qt::LeftButton, 0);
+        rig.editor.mouseMoved(q1.x(), q1.y(), 0);
+        rig.editor.spaceHeld(true);
+        rig.editor.mouseMoved(q2.x(), q2.y(), 0);
+        rig.editor.spaceReleased();
+        rig.editor.mouseReleased(q2.x(), q2.y(), Qt::LeftButton);
+        QVERIFY(rig.editor.isOpen()); // not dismissed as a PinEdit tap
+        QCOMPARE(annot::itemBox(rig.editor.model()->document().items.last()), QRect(60, 55, 61, 51));
     }
 };
 

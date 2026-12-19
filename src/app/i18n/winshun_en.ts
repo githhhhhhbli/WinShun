@@ -2256,12 +2256,20 @@
         <translation>No colour</translation>
     </message>
     <message>
-        <source>固定的排在最前（可拖动调整顺序）。点一下改为全部按时间</source>
-        <translation>Pinned items first (drag to reorder). Click to list everything by time</translation>
+        <source>取消固定排在最前</source>
+        <translation>Turn off pinned items first</translation>
     </message>
     <message>
-        <source>全部按时间排列。点一下让固定的排在最前</source>
-        <translation>Everything by time. Click to put pinned items first</translation>
+        <source>固定排在最前</source>
+        <translation>Put pinned items first</translation>
+    </message>
+    <message>
+        <source>固定的始终排在最前（可拖动调整顺序）。点一下改为平时按时间</source>
+        <translation>Pinned items always first (drag to reorder). Click to list by time when not searching</translation>
+    </message>
+    <message>
+        <source>平时按时间，搜索时固定优先。点一下让平时也固定排在最前</source>
+        <translation>By time normally; pinned items first in search. Click to always put pinned items first</translation>
     </message>
     <message>
         <source>新建分组：放进分组的内容不会过期</source>
@@ -9390,8 +9398,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Off</translation>
     </message>
     <message>
-        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;电子书;docx;xlsx</source>
-        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;epub;ebook;e-book;docx;xlsx</translation>
+        <source>Word;Excel;PowerPoint;PPT;PDF;WPS;RTF;epub;电子书;docx;xlsx</source>
+        <translation>Word;Excel;PowerPoint;PPT;PDF;WPS;RTF;epub;ebook;e-book;docx;xlsx</translation>
     </message>
     <message>
         <source>扩展名;后缀;文件类型;txt;md;extension</source>
@@ -10786,8 +10794,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Size limit for documents</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub 文件</source>
-        <translation>Word, Excel, PowerPoint, PDF, WPS and EPUB files</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS、RTF 和 epub 文件</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS, RTF and EPUB files</translation>
     </message>
     <message>
         <source>列表里没有这类文件</source>
@@ -10848,8 +10856,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Windows, Program Files, AppData and the like; so many files make searches slower</translation>
     </message>
     <message>
-        <source>Word、Excel、PowerPoint、PDF、WPS 和 epub，图片里的文字除外</source>
-        <translation>Word, Excel, PowerPoint, PDF, WPS and EPUB; text in pictures is not read</translation>
+        <source>Word、Excel、PowerPoint、PDF、WPS、RTF 和 epub，图片里的文字除外</source>
+        <translation>Word, Excel, PowerPoint, PDF, WPS, RTF and EPUB; text in pictures is not read</translation>
     </message>
     <message>
         <source>“固定”和分组里的不算，一直保留</source>
@@ -14149,8 +14157,16 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Checking the package…</translation>
     </message>
     <message>
-        <source>正在下载插件的新版本，好了就安装，插件和 Win顺 一起换上…</source>
-        <translation>Downloading the plugins&apos; new versions; then installing, so plugins and WinShun switch together…</translation>
+        <source>正在下载插件（%1 / %2）… %3 / %4 MB</source>
+        <translation>Downloading plugin (%1 / %2)… %3 / %4 MB</translation>
+    </message>
+    <message>
+        <source>正在下载插件的新版本（%1 / %2），好了就安装，插件和 Win顺 一起换上…</source>
+        <translation>Downloading new plugin versions (%1 / %2); then installing, so plugins and WinShun switch together…</translation>
+    </message>
+    <message>
+        <source>正在检查插件更新，好了就安装，插件和 Win顺 一起换上…</source>
+        <translation>Checking for plugin updates; then installing, so plugins and WinShun switch together…</translation>
     </message>
     <message>
         <source>Win顺 马上关闭，Scoop 在新打开的窗口里更新，完成后自动重新打开。</source>
@@ -14189,6 +14205,10 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Cancel</translation>
     </message>
     <message>
+        <source>先安装 Win顺</source>
+        <translation>Install WinShun now</translation>
+    </message>
+    <message>
         <source>打开下载页</source>
         <translation>Open the download page</translation>
     </message>
@@ -14211,6 +14231,22 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>下载并安装</source>
         <translation>Download and install</translation>
+    </message>
+    <message>
+        <source>正在下载…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
+        <source>正在校验…</source>
+        <translation>Checking…</translation>
+    </message>
+    <message>
+        <source>等待插件…</source>
+        <translation>Waiting for plugins…</translation>
+    </message>
+    <message>
+        <source>正在安装…</source>
+        <translation>Installing…</translation>
     </message>
 </context>
 <context>
@@ -14614,6 +14650,34 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>Win顺已在后台运行</source>
         <translation>WinShun is running in the background</translation>
+    </message>
+    <message>
+        <source>Win顺 检测到后台异常写盘</source>
+        <translation>WinShun detected unusual background disk writes</translation>
+    </message>
+    <message>
+        <source>Win顺 检测到后台持续高占用</source>
+        <translation>WinShun detected sustained high background CPU usage</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟写入了约 %2 MB，已自动暂停后台内容索引以保护硬盘。点这里导出诊断日志发给开发者排查。</source>
+        <translation>About %2 MB were written in the past %1 min. Background content indexing was paused automatically to protect your drive. Click here to export diagnostics for the developer.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟写入了约 %2 MB，请点这里导出诊断日志发给开发者排查。</source>
+        <translation>About %2 MB were written in the past %1 min. Click here to export diagnostics for the developer.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟持续占用约 %2 个核心，已自动暂停后台内容索引。点这里导出诊断日志发给开发者排查。</source>
+        <translation>Used about %2 CPU cores continuously for the past %1 min. Background content indexing was paused automatically. Click here to export diagnostics for the developer.</translation>
+    </message>
+    <message>
+        <source>过去 %1 分钟持续占用约 %2 个核心，请点这里导出诊断日志发给开发者排查。</source>
+        <translation>Used about %2 CPU cores continuously for the past %1 min. Click here to export diagnostics for the developer.</translation>
+    </message>
+    <message>
+        <source>导出诊断失败</source>
+        <translation>Could not export diagnostics</translation>
     </message>
     <message>
         <source>正在保存文件索引</source>
@@ -15785,6 +15849,22 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Downloading the update %1%</translation>
     </message>
     <message>
+        <source>正在校验更新包</source>
+        <translation>Checking the update package</translation>
+    </message>
+    <message>
+        <source>正在下载顺带更新的插件</source>
+        <translation>Downloading plugin updates</translation>
+    </message>
+    <message>
+        <source>正在下载顺带更新的插件（%1 / %2）</source>
+        <translation>Downloading plugin updates (%1 / %2)</translation>
+    </message>
+    <message>
+        <source>正在安装更新</source>
+        <translation>Installing the update</translation>
+    </message>
+    <message>
         <source>正在保存索引</source>
         <translation>Saving the index</translation>
     </message>
@@ -16091,12 +16171,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Copied. That window did not come back to the front: press Ctrl+V there</translation>
     </message>
     <message>
-        <source>固定的内容排在最前</source>
-        <translation>Pinned items first</translation>
+        <source>固定的内容始终排在最前</source>
+        <translation>Pinned items always first</translation>
     </message>
     <message>
-        <source>全部按时间排列，最新的在前</source>
-        <translation>Everything by time, newest first</translation>
+        <source>平时按时间排列，搜索时固定优先</source>
+        <translation>By time normally; pinned items first in search</translation>
     </message>
     <message>
         <source>全部</source>
