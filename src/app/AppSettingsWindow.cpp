@@ -300,6 +300,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
     const bool created = !m_settingsWindow;
     const bool opening = created || !m_settingsWindow->isVisible();
     if (opening) {
+        SystemTheme::refreshSeasonalDate();
         m_settingsOpenClock.start();
         ++m_settingsOpening.count;
         m_settingsOpening.reused = !created;

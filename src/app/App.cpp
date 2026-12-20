@@ -69,6 +69,7 @@
 #include "ShortcutAgain.h"
 #include "SettingsCommand.h"
 #include "SettingsEditor.h"
+#include "SeasonalTheme.h"
 #include "Switches.h"
 #include "SystemCatalog.h"
 #include "SystemTheme.h"
@@ -1027,6 +1028,24 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     connect(m_launcher.get(), &Launcher::editPictureRequested, this,
         [this](const QString& path) { pictureAction(u"edit"_s, 0, path, false); });
     connect(m_launcher.get(), &Launcher::settingsRequested, this, [this] { showSettings(); });
+    connect(m_launcher.get(), &Launcher::seasonalFullThemeAccepted, this, [this] {
+        const QString holiday = SystemTheme::seasonalHoliday();
+        const QString key = seasonal::holidayKey(holiday);
+        m_settings.seasonalFullTheme = true;
+        if (!key.isEmpty())
+            m_settings.seasonalPrompted = key;
+        m_settings.save();
+        applyAppearance();
+        if (m_settingsEditor)
+            m_settingsEditor->setSeasonalFullTheme(true);
+    });
+    connect(m_launcher.get(), &Launcher::seasonalPromptDismissed, this, [this] {
+        const QString holiday = SystemTheme::seasonalHoliday();
+        const QString key = seasonal::holidayKey(holiday);
+        if (!key.isEmpty())
+            m_settings.seasonalPrompted = key;
+        m_settings.save();
+    });
     connect(m_launcher.get(), &Launcher::shortcutSettingsRequested, this, &App::showShortcutSettings);
     connect(m_launcher.get(), &Launcher::uiSizeStepRequested, this, [this](int delta) { stepUiSize(delta, false); });
     // Only the chosen folders are indexed (GitHub #52): the notes under the results.
@@ -1508,10 +1527,9 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
             settingsHotkey();
         else if (id == kDropPieHotkeyId)
             dropPieForSelection();
-        else if (id >= kPreviewHotkeyId && id < kPreviewHotkeyId + 5) {
-            constexpr UINT kKeys[] {VK_ESCAPE, VK_DELETE, VK_F2, 'C', 'A'};
+        else if (id >= kPreviewHotkeyId && id < kPreviewHotkeyId + int(std::size(kPreviewHolds))) {
             if (m_quickLook)
-                m_quickLook->heldKey(kKeys[id - kPreviewHotkeyId]);
+                m_quickLook->heldKey(kPreviewHolds[id - kPreviewHotkeyId].vk);
         } else if (id != kDialogJumpHotkeyId) {
             beginTrigger(TriggerSource::Hotkey, pressedAt);
             toggleLauncher(true, pressedAt);
@@ -2351,6 +2369,8 @@ void App::applyAppearance()
     SystemTheme::setSearchShadow(m_settings.searchShadow); // 搜索框阴影 (GitHub #412)
     applySearchShadow(); // not made yet the first time: applyTheme sets it then
     SystemTheme::setUiStyle(m_settings.uiStyle);
+    SystemTheme::setSeasonalMode(m_settings.seasonalTheme);
+    SystemTheme::setSeasonalFullTheme(m_settings.seasonalFullTheme);
     SystemTheme::setGlassAppearance(m_settings.glassTransparency, m_settings.glassClarity);
     SystemTheme::setHoverTips(m_settings.hoverTips); // 悬停提示 (GitHub #368)
     SystemTheme::setHoverTipKinds(m_settings.hoverTipsInterface, m_settings.hoverTipsActions, m_settings.hoverTipsPaths); // GitHub #440
@@ -2580,7 +2600,7 @@ void App::applySettings(bool initial)
         });
     const bool appearanceChanged = languageChanged
         || changed([](const Settings& s) {
-            return std::tie(s.corners, s.searchShadow, s.uiStyle, s.glassTransparency, s.glassClarity, s.hoverTips,
+            return std::tie(s.corners, s.searchShadow, s.uiStyle, s.seasonalTheme, s.seasonalFullTheme, s.glassTransparency, s.glassClarity, s.hoverTips,
                 s.hoverTipsInterface, s.hoverTipsActions, s.hoverTipsPaths, s.rememberWindowSize, s.uiSize,
                 s.clipboardUiSize, s.clipboardClickAction, s.clipboardPictureSize, s.transparency, s.theme,
                 s.taskbarIcon, s.taskbarSearchBoxStyle, s.taskbarSearchBoxSide);
