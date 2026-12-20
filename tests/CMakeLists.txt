@@ -45,6 +45,7 @@ endfunction()
 winshun_test(tst_windowsearch SOURCES app/platform/WindowSearch.cpp INCLUDES app LIBRARIES wscore user32 dwmapi)
 
 winshun_test(tst_queryhistory LIBRARIES wscore)
+winshun_test(tst_startup SOURCES app/UiFont.cpp app/platform/ReadAhead.cpp INCLUDES app LIBRARIES wscore Qt6::Gui dwrite gdi32 user32)
 # The programs kept in the notification area, listed in 应用 › 运行 (GitHub #738).
 winshun_test(tst_trayprograms LIBRARIES wscore)
 winshun_test(tst_pluginreadme SOURCES app/PluginReadme.cpp INCLUDES app LIBRARIES wscore Qt6::Gui)
@@ -872,6 +873,17 @@ winshun_test(tst_windowfind
     DEFINITIONS WINSHUN_WINDOWFIND_EXE="$<TARGET_FILE:WinShunWindowFind>"
                 WINSHUN_WINDOWFIND_MANIFEST="${PROJECT_SOURCE_DIR}/src/window-find-plugin/package/plugin.json"
     DEPENDS WinShunWindowFind)
+
+# winshun.mic-feedback (src/mic-feedback-plugin): audio level/gating DSP
+# (Meter), bottom overlay geometry/colors (Overlay), manifest validation, and
+# end-to-end JSON-RPC lifecycle of WinShunMicFeedback.exe.
+winshun_test(tst_micfeedback
+    SOURCES mic-feedback-plugin/Meter.cpp mic-feedback-plugin/Overlay.cpp mic-feedback-plugin/SessionMonitor.cpp
+    INCLUDES mic-feedback-plugin plugin
+    LIBRARIES wsplugin d2d1 dwrite ole32 shell32 shcore user32 gdi32
+    DEFINITIONS WINSHUN_MICFEEDBACK_EXE="$<TARGET_FILE:WinShunMicFeedback>"
+                WINSHUN_MICFEEDBACK_MANIFEST="${PROJECT_SOURCE_DIR}/src/mic-feedback-plugin/package/plugin.json"
+    DEPENDS WinShunMicFeedback)
 
 # winshun.archive (src/archive-plugin): its index of the names inside archives
 # (Index), built in again; the reading of archives (libarchive, linked into

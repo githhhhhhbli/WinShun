@@ -352,6 +352,14 @@
         <source>新荧光笔标注的绘制方式；叠在文字上仍可读</source>
         <translation>Форма новых подсветок; текст остается читаемым под ними</translation>
     </message>
+    <message>
+        <source>不透明度 %1%（点一下换一档，滚轮微调）</source>
+        <translation>Непрозрачность %1% (щелчок — следующий шаг, колесо — точная настройка)</translation>
+    </message>
+    <message>
+        <source>浅色填充的不透明度 %1%（点一下换一档，滚轮微调）</source>
+        <translation>Непрозрачность светлой заливки %1% (щелчок — следующий шаг, колесо — точная настройка)</translation>
+    </message>
 </context>
 <context>
     <name>AnnotateToolbar</name>
@@ -2593,16 +2601,12 @@
         <translation>Скорость автоскролла: %1, клик для переключения</translation>
     </message>
     <message>
-        <source>复制诊断信息</source>
-        <translation>Копировать диагностику</translation>
-    </message>
-    <message>
         <source>取消</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <source>完成</source>
-        <translation>Готово</translation>
+        <source>编辑</source>
+        <translation>Редактировать</translation>
     </message>
     <message>
         <source>有一段是推测着接上的，请检查预览</source>
@@ -2611,10 +2615,6 @@
     <message>
         <source>预览</source>
         <translation>Превью</translation>
-    </message>
-    <message>
-        <source>诊断</source>
-        <translation>Диагностика</translation>
     </message>
     <message>
         <source>贴图</source>
@@ -2635,6 +2635,14 @@
     <message>
         <source>长图预览</source>
         <translation>Превью длинного изображения</translation>
+    </message>
+    <message>
+        <source>改选区</source>
+        <translation>Изменить область</translation>
+    </message>
+    <message>
+        <source>回到截图界面，选区还在：拖边框改好后重新开始，已截取的部分不保留</source>
+        <translation>Вернуться к захвату с той же областью: перетащите границы и начните заново; снятое не сохранится</translation>
     </message>
 </context>
 <context>
@@ -3479,6 +3487,14 @@
         <source>截图已保存，但 HDR 图片没能保存到 %1</source>
         <translation>Снимок сохранен, но HDR-картинка не удалось сохранить в %1</translation>
     </message>
+    <message>
+        <source>拖边框改好选区，再按 %1 重新开始长截图</source>
+        <translation>Перетащите границы, чтобы изменить область, затем нажмите %1, чтобы начать длинный скриншот заново</translation>
+    </message>
+    <message>
+        <source>拖边框改好选区，再点工具条上的“长截图”重新开始</source>
+        <translation>Перетащите границы, чтобы изменить область, затем нажмите «Длинный скриншот» на панели, чтобы начать заново</translation>
+    </message>
 </context>
 <context>
     <name>ws::capture::CaptureEditor</name>
@@ -3803,28 +3819,28 @@
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 完成，Esc 取消</source>
-        <translation>Авто-прокрутка (переместите мышь, чтобы поставить на паузу). Ctrl+C — копировать, Enter — завершить, Esc — отменить</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
+        <translation>Авто-прокрутка (переместите мышь, чтобы поставить на паузу). Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка), Esc — отменить</translation>
     </message>
     <message>
-        <source>在区域内向左或向右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 完成</source>
-        <translation>Прокрутите влево или вправо в области (Shift+колесо). Ctrl+C — копировать, Enter — завершить</translation>
+        <source>在区域内左右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码）</source>
+        <translation>Прокрутите влево или вправо в области (Shift+колесо). Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка)</translation>
     </message>
     <message>
-        <source>在区域内向上或向下滚动，滚完按 Ctrl+C 复制，Enter 完成，Esc 取消</source>
-        <translation>Прокрутите вверх или вниз в области. Ctrl+C — копировать, Enter — завершить, Esc — отменить</translation>
+        <source>在区域内上下滚动，滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
+        <translation>Прокрутите вверх или вниз в области. Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка), Esc — отменить</translation>
     </message>
     <message>
-        <source>已暂停：把鼠标移回要滚动的区域继续，或点“完成”</source>
-        <translation>Приостановлено: переместите мышь обратно в область для продолжения или нажмите «Готово»</translation>
+        <source>已暂停：把鼠标移回要滚动的区域继续，截够了就点“编辑”或“复制”</source>
+        <translation>Приостановлено: переместите мышь обратно в область для продолжения или нажмите «Редактировать» либо «Копировать», когда снято достаточно</translation>
     </message>
     <message>
-        <source>这个程序以管理员身份运行，请手动滚动，滚完点“完成”</source>
-        <translation>Программа запущена от имени администратора: прокрутите вручную, затем нажмите «Готово»</translation>
+        <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”</source>
+        <translation>Программа запущена от имени администратора: прокрутите вручную, затем нажмите «Редактировать» или «Копировать»</translation>
     </message>
     <message>
-        <source>这个程序以管理员身份运行，请手动滚动，滚完点“完成”。要自动滚动：以管理员身份运行 Win顺，再到“设置 › 插件”确认截图插件</source>
-        <translation>Программа запущена от имени администратора: прокрутите вручную, затем нажмите «Готово». Для автопрокрутки запустите WinShun от имени администратора и подтвердите Скриншот в Настройках › Плагины</translation>
+        <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”。要自动滚动：以管理员身份运行 Win顺，再到“设置 › 插件”确认截图插件</source>
+        <translation>Программа запущена от имени администратора: прокрутите вручную, затем нажмите «Редактировать» или «Копировать». Для автопрокрутки запустите WinShun от имени администратора и подтвердите Скриншот в Настройках › Плагины</translation>
     </message>
     <message>
         <source>自动滚动不起作用，请自己滚动</source>
@@ -3839,16 +3855,12 @@
         <translation>Новых кадров 5 секунд</translation>
     </message>
     <message>
-        <source>已到图像或存储上限。点“完成”保留已截取的部分，或按 Esc 取消</source>
-        <translation>Достигнут лимит изображения или памяти. Нажмите «Готово», чтобы оставить захваченную часть, или Esc, чтобы отменить</translation>
+        <source>已到图像或存储上限。点“编辑”或“复制”保留已截取的部分，或按 Esc 取消</source>
+        <translation>Достигнут лимит изображения или памяти. Нажмите «Редактировать» или «Копировать», чтобы оставить захваченную часть, или Esc, чтобы отменить</translation>
     </message>
     <message>
         <source>无法生成长截图。请检查可用内存和系统临时文件夹的剩余空间</source>
         <translation>Не удалось создать длинный скриншот. Проверьте доступную память и свободное место в системной папке временных файлов.</translation>
-    </message>
-    <message>
-        <source>诊断信息已复制</source>
-        <translation>Диагностическая информация скопирована</translation>
     </message>
 </context>
 <context>

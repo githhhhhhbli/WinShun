@@ -27,6 +27,8 @@
 #include <QTimer>
 
 #include <windows.h>
+#include <d3d11.h>
+#include <wrl/client.h>
 
 #include <chrono>
 #include <functional>
@@ -155,10 +157,9 @@ public:
         // The pins (the app's: they outlive the capture's pictures, and a
         // file can be pinned with the capture off). Made when first asked for.
         std::function<PinManager*()> pins;
-        // 长截图: the stitched picture, for the editing window; 复制诊断信息's text;
-        // its frames are about to begin (a notice of ours on the screen goes).
+        // 长截图: the stitched picture, for the editing window; its frames are
+        // about to begin (a notice of ours on the screen goes).
         std::function<void(const QImage&)> longCapture;
-        std::function<void(const QString&)> copyText;
         std::function<void()> longStarting;
         // 二维码: the texts of the QR codes read in the selection (empty: none was
         // found) and where the selection was (physical, virtual desktop).
@@ -184,6 +185,8 @@ public:
         // graphics resources: memory can be returned to Windows.
         std::function<void()> historyWritten;
         std::function<void()> graphicsReleased;
+        // Windows is short of memory: nothing is kept only to be quicker.
+        std::function<bool()> memoryShort;
     };
 
     Capture(QQmlEngine* engine, Callbacks callbacks, QObject* parent = nullptr);
@@ -298,14 +301,17 @@ public:
     void prewarm(std::chrono::milliseconds after);
     // How long the overlays' graphics devices are kept after the last
     // capture: captures until then show in 0.1 s; after it the devices go too
-    // (two monitors, NVIDIA: 65 MB of commit) and the next capture makes them
-    // again. Startup prewarm without a capture releases much sooner (15 s).
+    // (two monitors, NVIDIA: 65 MB of commit), but for an empty one that keeps
+    // the driver loaded, and the next capture makes them again. Startup
+    // prewarm without a capture releases much sooner (15 s).
     void setGraphicsKeptFor(std::chrono::milliseconds idle)
     {
         m_graphicsKeptFor = idle;
         m_graphicsKeptCustom = true;
         m_release.setInterval(idle);
     }
+    // Windows got short of memory: the empty device goes as well.
+    void releaseStandby() { m_standby.Reset(); }
 
     // 贴上最近一次截图 (the tray menu). When PinHistory is enabled the app
     // already keeps a compressed history and never calls pinLast(), so the
@@ -367,6 +373,7 @@ private:
     void triggerQuick(QuickPurpose purpose);
     void start(QuickPurpose purpose = QuickPurpose::None);
     QString quickNotice() const; // what the picking says by the pointer
+    void selectAgain(const QRect& region); // 改选区 on a long screenshot: a capture with its region selected
     void show();
     void frameDrawn(QQuickWindow* window);
     void finish(CaptureSession::Action action, int screen, const QRect& rect);
@@ -457,6 +464,8 @@ private:
     QuickPurpose m_quickPurpose = QuickPurpose::None; // this capture is triggerOcr()'s, triggerPin()'s or triggerCopy()'s
     Whole m_whole = Whole::None; // the capture about to start is triggerWhole()'s
     std::optional<CaptureSession::Action> m_wholeAfter; // what it does once its selection is on the screen
+    QRect m_again; // the capture about to start is selectAgain()'s: its region
+    QString m_openingNotice; // said by the selection once the overlays show
     QElapsedTimer m_countClock;
     QTimer m_countTimer;
     int m_countTotal = 0;
@@ -483,6 +492,8 @@ private:
     bool m_capturedOnce = false;
     bool m_builtAtHotkey = false; // this capture made its overlays (none prewarmed): the diagnostics
     bool m_graphicsMade = false; // this capture made the overlays' graphics devices again: the diagnostics
+    bool m_driverKept = false; // with the driver still loaded: the diagnostics
+    Microsoft::WRL::ComPtr<ID3D11Device> m_standby; // while the overlays have none: releaseOverlayGraphics
     HWND m_flyout = nullptr; // the Start menu or a shell flyout in front at the hotkey, closing
     HMONITOR m_flyoutMonitor = nullptr;
     // Task View (Win+Tab) or its kind in front at the hotkey (win::isShellView):

@@ -16,6 +16,7 @@
 //     --brush-performance: visible 12-second, up-to-500-Hz stroke; records
 //     actual presentation intervals, process CPU and memory. --busy seeds
 //     50 rectangles and five cached mosaic redactions before the stroke.
+//     --opacity 50: a stroke half see-through (GitHub #793).
 //     --arrow-performance: the same for a curved arrow drawn.
 //     --key-hints: the shortcut hints in the real overlay over a made-up desktop (keyhints-*.png):
 //     the rows per state, see-through near the pointer, 不再显示 / 一直显示 / ?, moving and hiding.
@@ -29,11 +30,15 @@
 //     magnifier and the toolbar); drawn, the screen must be what the capture copies
 //     (composed()) in the selection and the dimmed frozen picture around it, the toolbar's
 //     two rows aside.
+//     --overlay-latency [--rounds 5] (on the screen for some 40 seconds): how long the hotkey
+//     takes to the overlay, by what was kept since the last capture, and what that holds.
 //     --task-view (on the screen for a few seconds: opens Task View twice with Win+Tab): the
 //     hotkey over Task View, Ctrl held as Ctrl+1 holds it. Task View must be in the picture,
 //     closed by Esc only once Ctrl is up, and the overlay in front; a window brought to the front
 //     over it likewise (win::bringToFront: the launcher, the clipboard). --frames: the screen
 //     every 60 ms (frame-*.jpg; they show the user's windows, never into the repository).
+//     --long-panel [--english|--russian]: the long screenshot's action strip off the screen,
+//     every hint in turn (long-panel-*.png); none may be cut short in its two lines.
 //   --preview-capture-settings <folder> [--english] [--dark] [--scale 1.5]
 //     Real settings QML at minimum width; checks the full-screen toggle,
 //     binding and persistence in a temporary profile. Registers no hotkeys.
@@ -49,12 +54,14 @@
 //     the panel that narrow.
 //
 //   WinShunCapture.exe --preview-long-capture <folder> --renderer d3d11 [--scale 1.5]
-//     [--up|--both|--auto|--interactive] [--copy|--save|--pin|--cancel] [--edge] [--fill] [--black-in-frames] [--bitblt] [--square] [--idle] [--again] [--english] [--dark]
+//     [--up|--both|--auto|--interactive] [--copy|--save|--pin|--cancel] [--edge] [--fill] [--black-in-frames] [--bitblt] [--square] [--idle] [--again] [--reselect] [--english] [--dark]
 //     Generated scrolling content through the real Capture/LongCapture WGC
 //     path. Checks complete output, fixed bars, immediate finish and cleanup.
 //     Interactive mode accepts real wheel input; Enter finishes, Esc cancels.
 //     --idle: what a capture keeps for the next one is given back while this
 //     long capture runs; --again: also between one before it and this one.
+//     --reselect (GitHub #794): first over too narrow an area, then 改选区: the capture back with
+//     that area, nothing of the strip in its picture (reselect.png), its edge dragged, started again.
 //     --fill: the selection as tall as the screen, the panel inside it at
 //     its top (GitHub #519); the page must come out whole all the same, also
 //     with --black-in-frames (our left-out windows drawn black in pictures,
@@ -90,6 +97,7 @@ int run(const QStringList& args); // after it; the exit code
 int runLongCapture(const QStringList& args); // generated scroll fixture through real WGC (LongCapturePreview.cpp)
 int runOverlayPixels(const QStringList& args); // the overlay's picture read back off the screen (OverlayPixelsPreview.cpp)
 int runLine(const QStringList& args); // 晾衣绳 on the real screen, read back (LinePreview.cpp)
+int runOverlayLatency(const QStringList& args); // how fast the overlay comes, by what was kept since the last capture (OverlayLatencyPreview.cpp)
 int runStartSearch(const QStringList& args); // the hotkey, and a window of ours, over Start with words in its search box (TaskViewPreview.cpp)
 int runTaskView(const QStringList& args); // the hotkey over Task View, a window of ours brought over it (TaskViewPreview.cpp)
 

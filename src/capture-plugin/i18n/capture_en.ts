@@ -352,6 +352,14 @@
         <source>新荧光笔标注的绘制方式；叠在文字上仍可读</source>
         <translation>Shape of new highlights; text stays readable underneath</translation>
     </message>
+    <message>
+        <source>不透明度 %1%（点一下换一档，滚轮微调）</source>
+        <translation>Opacity %1% (click for the next step, wheel to fine-tune)</translation>
+    </message>
+    <message>
+        <source>浅色填充的不透明度 %1%（点一下换一档，滚轮微调）</source>
+        <translation>Light fill opacity %1% (click for the next step, wheel to fine-tune)</translation>
+    </message>
 </context>
 <context>
     <name>AnnotateToolbar</name>
@@ -2593,16 +2601,12 @@
         <translation>Auto-scroll speed: %1, click to cycle</translation>
     </message>
     <message>
-        <source>复制诊断信息</source>
-        <translation>Copy diagnostics</translation>
-    </message>
-    <message>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <source>完成</source>
-        <translation>Done</translation>
+        <source>编辑</source>
+        <translation>Edit</translation>
     </message>
     <message>
         <source>有一段是推测着接上的，请检查预览</source>
@@ -2611,10 +2615,6 @@
     <message>
         <source>预览</source>
         <translation>Preview</translation>
-    </message>
-    <message>
-        <source>诊断</source>
-        <translation>Diagnostics</translation>
     </message>
     <message>
         <source>贴图</source>
@@ -2635,6 +2635,14 @@
     <message>
         <source>长图预览</source>
         <translation>Long image preview</translation>
+    </message>
+    <message>
+        <source>改选区</source>
+        <translation>Change area</translation>
+    </message>
+    <message>
+        <source>回到截图界面，选区还在：拖边框改好后重新开始，已截取的部分不保留</source>
+        <translation>Go back with this area still selected: drag its edges and start again. The capture so far is discarded</translation>
     </message>
 </context>
 <context>
@@ -3479,6 +3487,14 @@ The unfinished recording is kept at: %1</translation>
         <source>截图已保存，但 HDR 图片没能保存到 %1</source>
         <translation>The screenshot was saved, but the HDR picture could not be saved to %1</translation>
     </message>
+    <message>
+        <source>拖边框改好选区，再按 %1 重新开始长截图</source>
+        <translation>Drag the edges to change the area, then press %1 to start the long screenshot again</translation>
+    </message>
+    <message>
+        <source>拖边框改好选区，再点工具条上的“长截图”重新开始</source>
+        <translation>Drag the edges to change the area, then click Long screenshot on the toolbar to start again</translation>
+    </message>
 </context>
 <context>
     <name>ws::capture::CaptureEditor</name>
@@ -3803,28 +3819,28 @@ click here to cancel</translation>
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 完成，Esc 取消</source>
-        <translation>Auto-scrolling (move mouse to pause). Ctrl+C copies, Enter finishes, Esc cancels</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
+        <translation>Auto-scrolling (move mouse to pause). Ctrl+C copies, Enter edits (crop, redact), Esc cancels</translation>
     </message>
     <message>
-        <source>在区域内向左或向右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 完成</source>
-        <translation>Scroll left or right in the region (Shift+wheel). Ctrl+C copies, Enter finishes</translation>
+        <source>在区域内左右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码）</source>
+        <translation>Scroll left or right in the region (Shift+wheel). Ctrl+C copies, Enter edits (crop, redact)</translation>
     </message>
     <message>
-        <source>在区域内向上或向下滚动，滚完按 Ctrl+C 复制，Enter 完成，Esc 取消</source>
-        <translation>Scroll up or down in the region. Ctrl+C copies, Enter finishes, Esc cancels</translation>
+        <source>在区域内上下滚动，滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
+        <translation>Scroll up or down in the region. Ctrl+C copies, Enter edits (crop, redact), Esc cancels</translation>
     </message>
     <message>
-        <source>已暂停：把鼠标移回要滚动的区域继续，或点“完成”</source>
-        <translation>Paused: move the mouse back over the region to resume, or click “Done”</translation>
+        <source>已暂停：把鼠标移回要滚动的区域继续，截够了就点“编辑”或“复制”</source>
+        <translation>Paused: move the mouse back over the region to resume, or click “Edit” or “Copy” when you have enough</translation>
     </message>
     <message>
-        <source>这个程序以管理员身份运行，请手动滚动，滚完点“完成”</source>
-        <translation>This program runs as administrator: scroll it yourself, then click “Done”</translation>
+        <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”</source>
+        <translation>This program runs as administrator: scroll it yourself, then click “Edit” or “Copy”</translation>
     </message>
     <message>
-        <source>这个程序以管理员身份运行，请手动滚动，滚完点“完成”。要自动滚动：以管理员身份运行 Win顺，再到“设置 › 插件”确认截图插件</source>
-        <translation>This program runs as administrator: scroll it yourself, then click “Done”. To auto-scroll, run WinShun as administrator and confirm Screenshot in Settings › Plugins</translation>
+        <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”。要自动滚动：以管理员身份运行 Win顺，再到“设置 › 插件”确认截图插件</source>
+        <translation>This program runs as administrator: scroll it yourself, then click “Edit” or “Copy”. To auto-scroll, run WinShun as administrator and confirm Screenshot in Settings › Plugins</translation>
     </message>
     <message>
         <source>自动滚动不起作用，请自己滚动</source>
@@ -3839,16 +3855,12 @@ click here to cancel</translation>
         <translation>No new frame for 5 seconds</translation>
     </message>
     <message>
-        <source>已到图像或存储上限。点“完成”保留已截取的部分，或按 Esc 取消</source>
-        <translation>Image or storage limit reached. Choose Done to keep the captured portion, or press Esc to cancel.</translation>
+        <source>已到图像或存储上限。点“编辑”或“复制”保留已截取的部分，或按 Esc 取消</source>
+        <translation>Image or storage limit reached. Choose Edit or Copy to keep the captured portion, or press Esc to cancel.</translation>
     </message>
     <message>
         <source>无法生成长截图。请检查可用内存和系统临时文件夹的剩余空间</source>
         <translation>Could not create the scrolling screenshot. Check available memory and free space in your system&apos;s temporary folder.</translation>
-    </message>
-    <message>
-        <source>诊断信息已复制</source>
-        <translation>Diagnostics copied</translation>
     </message>
 </context>
 <context>

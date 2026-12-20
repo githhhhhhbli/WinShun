@@ -14,6 +14,7 @@
 #include "CapturePointer.h"
 #include "AnnotationStyles.h"
 #include "CaptureEditor.h"
+#include "LongCapture.h"
 #include "PinKeyCard.h"
 #include "PinKeyLook.h"
 #include "WindowFrame.h"
@@ -1822,7 +1823,8 @@ int runToolbarDrag(const QStringList& args)
             if (annot::tools()[i].kind == annot::Kind::Pen)
                 session.annotation()->setTool(int(i));
         }
-        session.annotation()->setPanel({{u"color"_s, u"#8E24AA"_s}, {u"width"_s, 4}});
+        session.annotation()->setPanel({{u"color"_s, u"#8E24AA"_s}, {u"width"_s, 4},
+            {u"opacity"_s, valueAfter(args, u"--opacity", u"100"_s).toInt()}});
     }
     if (performance) {
         // Measuring only: the toolbar's checks are the other modes' (over the taller selection its rows sit elsewhere).
@@ -2457,11 +2459,12 @@ int runKeyHints(const QStringList& args)
     return finish(window, ok);
 }
 
-// --preview-capture-tools <dir> --edit-window [--english|--russian] [--arrow]:
+// --preview-capture-tools <dir> --edit-window [--english|--russian] [--tool <kind>]:
 // the editing window (EditWindow, 编辑 on a pin or a picture) over a plain
 // picture, off the screen, in the 界面风格 asked for: its title bar, toolbar
-// and canvas (edit-window.png). With --arrow, selects the Arrow tool (and
-// snaps to the window's minimum width) to inspect the arrow style panel. With
+// and canvas (edit-window.png). With --tool <kind> (arrow, rect, pen …), that
+// tool's style panel at the window's minimum width; with --opacity, strokes
+// and light fills see-through over the words (edit-opacity.png, #793). With
 // --align, frames being dragged near one another (edit-align-*.png); with
 // --crop, the pointer at the picture's edge and a part cut off (edit-crop-*.png).
 int runEditWindow(const QStringList& args)
@@ -2518,13 +2521,14 @@ int runEditWindow(const QStringList& args)
         say(u"edit window: the picture did not open"_s);
     if (!window->isVisible())
         showOffScreen(window);
-    if (args.contains(u"--arrow"_s)) {
+    const auto setTool = [&editor](annot::Kind kind) {
         for (qsizetype i = 0; i < annot::tools().size(); ++i) {
-            if (annot::tools()[i].kind == annot::Kind::Arrow) {
+            if (annot::tools()[i].kind == kind)
                 editor.model()->setTool(int(i));
-                break;
-            }
         }
+    };
+    if (const auto kind = annot::kindFromName(valueAfter(args, u"--tool"))) {
+        setTool(*kind);
         settle(window);
         if (const int minW = window->minimumWidth(); minW > 0)
             window->resize(minW, window->height());
@@ -2542,11 +2546,25 @@ int runEditWindow(const QStringList& args)
         if (!model->pressFirst(p, {}))
             model->pressSecond(p, {});
     };
+    if (args.contains(u"--opacity"_s)) {
+        const auto draw = [&](annot::Kind kind, const QVariantMap& panel, const QList<QPoint>& points) {
+            model->setTool(-1);
+            setTool(kind);
+            model->setPanel(panel);
+            press(points.first());
+            for (const QPoint& p : points.sliced(1))
+                model->move(p, {});
+            model->release(points.last());
+        };
+        draw(annot::Kind::Pen, {{u"width"_s, 12}, {u"opacity"_s, 50}},
+            {QPoint(50, 180), QPoint(120, 130), QPoint(200, 120), QPoint(230, 180), QPoint(170, 230), QPoint(120, 180), QPoint(160, 110), QPoint(300, 100)});
+        draw(annot::Kind::Arrow, {{u"width"_s, 10}, {u"opacity"_s, 40}, {u"color"_s, u"#212121"_s}}, {QPoint(380, 250), QPoint(500, 200), QPoint(620, 130)});
+        draw(annot::Kind::Rect, {{u"fill"_s, u"soft"_s}, {u"fillOpacity"_s, 50}}, {QPoint(60, 295), QPoint(150, 330), QPoint(225, 365)});
+        draw(annot::Kind::Ellipse, {{u"fill"_s, u"soft"_s}, {u"fillOpacity"_s, 20}}, {QPoint(280, 295), QPoint(350, 330), QPoint(445, 365)});
+        grab(u"edit-opacity"_s);
+    }
     if (args.contains(u"--align"_s)) {
-        for (qsizetype i = 0; i < annot::tools().size(); ++i) {
-            if (annot::tools()[i].kind == annot::Kind::Rect)
-                model->setTool(int(i));
-        }
+        setTool(annot::Kind::Rect);
         const auto draw = [&](QPoint from, QPoint to, bool release) {
             press(from);
             model->move((from + to) / 2, {});
@@ -2751,8 +2769,59 @@ int runPinKeys(const QStringList& args)
     return ok ? 0 : 1;
 }
 
+// --preview-capture-tools <dir> --long-panel [--english|--russian]: the long
+// screenshot's action strip off the screen with nothing running, every hint
+// it can say in turn (long-panel-*.png). Two lines are all a hint has, and
+// the rest would go without a word: none may be cut.
+int runLongPanel(const QStringList& args)
+{
+    using namespace capture;
+    const QDir out(valueAfter(args, kCaptureToolsFlag));
+    QDir().mkpath(out.path());
+    QTranslator translator;
+    if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        QCoreApplication::installTranslator(&translator);
+    QQmlApplicationEngine engine;
+    LongCapture capture(&engine, {});
+    QQmlComponent component(&engine, u"WinShun"_s, u"LongCapturePanel"_s);
+    auto* window = qobject_cast<QQuickWindow*>(component.createWithInitialProperties(
+        {{u"capture"_s, QVariant::fromValue(&capture)}, {u"previewVisible"_s, false}}));
+    if (!window) { say(component.errorString()); return 3; }
+    showOffScreen(window);
+    settle(window);
+    const QQuickItem* words = visualItem(window->contentItem(), u"longCaptureHint"_s);
+    bool ok = words != nullptr;
+    using Hint = LongCapture::Hint;
+    const std::pair<QString, QString> hints[] {
+        {u"manual"_s, LongCapture::hintText(Hint::Manual, false, false)},
+        {u"sideways"_s, LongCapture::hintText(Hint::Manual, true, false)},
+        {u"auto"_s, LongCapture::hintText(Hint::Auto, false, false)},
+        {u"outside"_s, LongCapture::hintText(Hint::MouseOutside, false, false)},
+        {u"administrator"_s, LongCapture::hintText(Hint::Elevated, false, false)},
+        {u"administrator-both"_s, LongCapture::hintText(Hint::Elevated, false, true)},
+        {u"nothing-works"_s, LongCapture::hintText(Hint::NothingWorks, false, false)},
+        {u"reconnect"_s, LongCapture::hintText(Hint::Reconnect, false, false)},
+        {u"no-frames"_s, LongCapture::hintText(Hint::NoFrames, false, false)},
+        {u"limit"_s, LongCapture::hintText(Hint::AtLimit, false, false)},
+        {u"reselect"_s, window->property("reselectHint").toString()}, // while the pointer is on 改选区
+    };
+    for (const auto& [name, text] : hints) {
+        window->setProperty("hintText", text);
+        settle(window, 2);
+        const bool cut = !words || words->property("truncated").toBool();
+        say(u"long panel %1: %2 logical px wide, %3 line(s)%4"_s.arg(name).arg(window->width())
+                .arg(words ? words->property("lineCount").toInt() : 0).arg(cut ? u", CUT SHORT: "_s + text : QString()));
+        ok = saveGrab(window, out.filePath(u"long-panel-%1.png"_s.arg(name))) && !cut && ok;
+    }
+    say(u"long panel: %1"_s.arg(ok ? u"passed"_s : u"failed"_s));
+    return finish(window, ok);
+}
+
 int runCaptureTools(const QStringList& args)
 {
+    if (args.contains(u"--long-panel"_s))
+        return runLongPanel(args);
     if (args.contains(u"--edit-window"_s) && args.contains(u"--pin"_s))
         return runEditPin(args);
     if (args.contains(u"--pin-keys"_s))
@@ -2763,6 +2832,8 @@ int runCaptureTools(const QStringList& args)
         return runKeyHints(args);
     if (args.contains(u"--overlay-pixels"_s))
         return runOverlayPixels(args) + g_warnings;
+    if (args.contains(u"--overlay-latency"_s))
+        return runOverlayLatency(args) + g_warnings;
     if (args.contains(u"--line"_s))
         return runLine(args) + g_warnings;
     if (args.contains(u"--task-view"_s))
@@ -3813,7 +3884,7 @@ void prepare(const QStringList& args)
     // The scale asked for, exactly: not on top of the screen's own. These keep
     // each monitor's own, as the capture runs (GitHub #409); --overlay-pixels
     // unless a scale is asked for (GitHub #510).
-    const bool ownScale = args.contains(u"--line"_s) || args.contains(u"--task-view"_s) || args.contains(u"--start-search"_s) || (args.contains(u"--overlay-pixels"_s) && !args.contains(u"--scale"_s));
+    const bool ownScale = args.contains(u"--line"_s) || args.contains(u"--overlay-latency"_s) || args.contains(u"--task-view"_s) || args.contains(u"--start-search"_s) || (args.contains(u"--overlay-pixels"_s) && !args.contains(u"--scale"_s));
     if (!ownScale) {
         qputenv("QT_ENABLE_HIGHDPI_SCALING", "0");
         qputenv("QT_SCALE_FACTOR", valueAfter(args, u"--scale", u"1"_s).toLatin1());

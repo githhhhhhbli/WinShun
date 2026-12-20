@@ -1333,6 +1333,7 @@ private:
     bool m_darkFrame = false;
     bool m_diagnosticsExporting = false;
     std::jthread m_diagnosticsExport; // joined before the app's objects are destroyed
+    std::jthread m_fontListing; // uifont::listEveryFont, a minute after the start
 };
 
 } // namespace ws

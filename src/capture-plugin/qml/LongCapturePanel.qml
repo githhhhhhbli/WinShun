@@ -23,12 +23,16 @@ Window {
     readonly property bool liveAuto: panel.capture.autoScroll && panel.capture.canAutoScroll
         && panel.capture.status !== LongCapture.Lost && panel.capture.status !== LongCapture.Full
     property bool previewVisible: true
+    property string hintText: panel.capture.partial && panel.capture.status !== LongCapture.Lost && panel.capture.status !== LongCapture.Full
+        ? qsTr("有一段是推测着接上的，请检查预览") : panel.capture.hint
+    readonly property string reselectHint: qsTr("回到截图界面，选区还在：拖边框改好后重新开始，已截取的部分不保留")
 
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     color: Theme.background
     title: qsTr("长截图")
-    width: Math.max(actions.implicitWidth + 2 * padding, heading.implicitWidth + automatic.implicitWidth + 3 * padding)
-    height: column.implicitHeight + 2 * padding
+    // In steps of 4 logical px: whole device pixels at 125 %, 150 %, 175 %, or a black line is left at the edge.
+    width: Math.ceil(Math.max(actions.implicitWidth + 2 * padding, heading.implicitWidth + automatic.implicitWidth + 3 * padding) / 4) * 4
+    height: Math.ceil((column.implicitHeight + 2 * padding) / 4) * 4
     onClosing: (event) => { event.accepted = false; capture.cancel() }
 
     FontMetrics { id: captionMetrics; font.pixelSize: Theme.fontCaption }
@@ -134,11 +138,11 @@ Window {
             }
         }
         Text {
+            objectName: "longCaptureHint"
             width: parent.width
             height: 2 * Math.ceil(captionMetrics.height)
-            text: panel.capture.partial && panel.capture.status !== LongCapture.Lost && panel.capture.status !== LongCapture.Full
-                  ? qsTr("有一段是推测着接上的，请检查预览") : panel.capture.hint
-            color: panel.capture.status === LongCapture.Lost ? Theme.danger : Theme.subtext
+            text: reselect.hovered ? panel.reselectHint : panel.hintText
+            color: panel.capture.status === LongCapture.Lost && !reselect.hovered ? Theme.danger : Theme.subtext
             font.pixelSize: Theme.fontCaption
             wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
         }
@@ -153,11 +157,13 @@ Window {
                 Accessible.role: Accessible.Button; Accessible.name: text
                 onClicked: panel.previewVisible = !panel.previewVisible
             }
-            FlatButton {
+            FlatButton { // what it loses is said in the hint's place before it is clicked
+                id: reselect
                 dpr: panel.dpr
-                text: qsTr("诊断"); flat: true; keyboardActivation: false
-                Accessible.role: Accessible.Button; Accessible.name: qsTr("复制诊断信息")
-                onClicked: panel.capture.copyDiagnostics()
+                objectName: "longCaptureReselect"
+                text: qsTr("改选区"); glyph: "ph:selection"; keyboardActivation: false
+                Accessible.role: Accessible.Button; Accessible.name: text; Accessible.description: panel.reselectHint
+                onClicked: panel.capture.reselect()
             }
             FlatButton {
                 dpr: panel.dpr
@@ -176,7 +182,7 @@ Window {
             FlatButton {
                 dpr: panel.dpr
                 objectName: "longCaptureDone"
-                text: qsTr("完成"); keyboardActivation: false
+                text: qsTr("编辑"); glyph: "ph:pencil-simple"; keyboardActivation: false
                 Accessible.role: Accessible.Button; Accessible.name: qsTr("完成并编辑")
                 onClicked: panel.capture.finish()
             }
