@@ -1069,7 +1069,7 @@ Column {
                     width: parent.width
                     title: qsTr("框选后的鼠标操作")
                     glyph: "" // Mouse
-                    note: qsTr("选好区域后使用以下动作。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。")
+                    note: qsTr("选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。")
                           + "\n" + qsTr("识别出的文字可直接复制、送到 Win顺 搜索，或用网页搜索列表中的第一个网站查询。")
 
                     Repeater {
@@ -1472,7 +1472,7 @@ Column {
                     width: parent.width
                     title: qsTr("工具条上的按钮")
                     glyph: "" // ViewAll
-                    note: qsTr("下面就是截图时的工具条，上面一行靠近选区。按住按钮拖动可以换位置，也能拖到另一行；点一下隐藏或显示，隐藏后快捷键仍可使用。识别文字没有快捷键，隐藏后可在“鼠标”分类设置动作。")
+                    note: qsTr("下面就是截图时的工具条，上面一行靠近选区。按住按钮拖动可以换位置，也能拖到另一行；点一下隐藏或显示，隐藏后快捷键仍可使用。“二维码”只在选区里有二维码时出现。识别文字没有快捷键，隐藏后可在“鼠标”分类设置动作。")
 
                     SettingRow { // #589: looked for here by who turned 选好就复制 on and then found no toolbar
                         objectName: "captureToolbarNeverShown"

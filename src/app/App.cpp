@@ -424,6 +424,7 @@ App::App()
     connect(&m_idleCacheTrim, &QTimer::timeout, this, [this] {
         ThumbnailProvider::trimCache(4LL * 1024 * 1024);
         ClipThumbnailProvider::trimCache(4LL * 1024 * 1024);
+        FileIconProvider::trimCache(4LL * 1024 * 1024);
         PhosphorGlyph::clearMaskCache();
         QPixmapCache::clear();
         if (m_qml)
@@ -2866,6 +2867,7 @@ void App::giveMemoryBack()
         QMetaObject::invokeMethod(m_settingsWindow, "trimUnusedPagesNow");
     ThumbnailProvider::trimCache(2LL * 1024 * 1024);
     ClipThumbnailProvider::trimCache(2LL * 1024 * 1024);
+    FileIconProvider::trimCache(2LL * 1024 * 1024);
     PhosphorGlyph::clearMaskCache();
     QPixmapCache::clear();
     win::trimD3d11Device(m_window);

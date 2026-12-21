@@ -22,19 +22,46 @@ Item {
     readonly property color baseTone: !look ? "transparent" : ownTone ? look.background : fill
     readonly property bool compactBar: height > 0 && height < 140
     readonly property real scaleW: Math.min(1.06, Math.max(0.56, width / 760))
-    readonly property real scaleH: Math.min(1.00, Math.max(0.56, height / 560))
-    readonly property real cornerScale: compactBar ? Math.min(scaleW, 0.62) : Math.min(scaleW, scaleH)
-    // Keep illustrated corners subordinate to foreground text, app tiles, filter
-    // controls, and toolbar icons (WCAG-safe watercolor wash in light mode, soft
-    // hearth/lantern ambient glow in dark mode). Single-bar windows sit under
-    // Theme.layer across their full height, so lift opacity slightly there.
+    // One size and one strength for the corners at every height, by the width
+    // alone: the search box grows and shrinks as the scope changes (全部, 文件,
+    // 内容, 应用) and as words are typed, and corners that went by the height
+    // changed under the user's eyes. The search row and the strip, where the
+    // top ones stand, have Theme.layer over them at every height.
+    readonly property real cornerScale: Math.min(scaleW, 0.72)
+    // Kept under the words, tiles, filters and toolbar icons (a watercolour
+    // wash in light, a hearth glow in dark).
     readonly property real artOpacity: !look ? 0
-        : ownTone ? (compactBar
-            ? (look.bgCompactOpacity !== undefined ? look.bgCompactOpacity : (look.dark ? 0.68 : 0.62))
-            : (look.bgArtOpacity !== undefined ? look.bgArtOpacity : (look.dark ? 0.44 : 0.38)))
+        : ownTone ? (look.bgArtOpacity !== undefined ? look.bgArtOpacity : (look.dark ? 0.44 : 0.38))
         : 0.24
     readonly property bool hasGradient: ownTone && look !== null && look.bgGradTop !== undefined
     readonly property bool hasSnowDots: ownTone && look !== null && look.bgSnowDots === true
+    // The search row and the strip under it (logical px): the bottom's
+    // pictures and dots keep out of them, as the gradient's top keeps to
+    // pixels, so the top looks the same at every height.
+    readonly property real chrome: 96
+    // The gradient's colour `y` px down with the two tints worked into it, one
+    // layer instead of three, in pixels from the top (as a share of the height
+    // the top changed as the box grew): the top colour turned into the middle
+    // one by midPx, as a row or two had it, the top tint gone by tintPx; the
+    // bottom tint coming in over the last tintPx.
+    readonly property real tintPx: 34
+    readonly property real midPx: 112
+    function shade(y: real): color {
+        if (!hasGradient)
+            return baseTone
+        const upper = y < midPx
+        const from = upper ? look.bgGradTop : look.bgGradMid
+        const to = upper ? look.bgGradMid : look.bgGradBot
+        const part = upper ? y / midPx : (y - midPx) / Math.max(1, height - midPx)
+        const plain = Qt.rgba(from.r + (to.r - from.r) * part, from.g + (to.g - from.g) * part, from.b + (to.b - from.b) * part, 1)
+        // Held to 0..1: as the height changes a stop may ask with the place it had (below the new bottom).
+        const top = look.bgTintTR === undefined ? 0 : Math.min(1, Math.max(0, 1 - y / tintPx))
+        const bottom = look.bgTintBL === undefined || compactBar ? 0 : Math.min(1, Math.max(0, 1 - (height - y) / tintPx))
+        return top > 0 ? Qt.tint(plain, Qt.alpha(look.bgTintTR, look.bgTintTR.a * top))
+             : bottom > 0 ? Qt.tint(plain, Qt.alpha(look.bgTintBL, look.bgTintBL.a * bottom)) : plain
+    }
+    function stopAt(y: real): real { return height > 0 ? Math.min(1, y / height) : 0 }
+    readonly property real bottomTintFrom: Math.max(Math.min(midPx, height), height - tintPx)
 
     readonly property url srcTL: look && look.bgCornerTL ? look.bgCornerTL : ""
     readonly property url srcTR: look && look.bgCornerTR ? look.bgCornerTR : ""
@@ -42,73 +69,58 @@ Item {
     readonly property url srcBR: look && look.bgCornerBR ? look.bgCornerBR : ""
 
     visible: paint !== "edge"
-    clip: true
+    Accessible.ignored: true
 
     Rectangle {
         anchors.fill: parent
         color: frame.baseTone
         gradient: frame.hasGradient ? warmGrad : null
+        Accessible.ignored: true
         Gradient {
             id: warmGrad
-            GradientStop { position: 0.0; color: frame.hasGradient ? frame.look.bgGradTop : frame.baseTone }
-            GradientStop { position: 0.52; color: frame.hasGradient ? frame.look.bgGradMid : frame.baseTone }
-            GradientStop { position: 1.0; color: frame.hasGradient ? frame.look.bgGradBot : frame.baseTone }
+            GradientStop { position: 0.0; color: frame.shade(0) }
+            GradientStop { position: frame.stopAt(frame.tintPx); color: frame.shade(Math.min(frame.tintPx, frame.height)) }
+            GradientStop { position: frame.stopAt(frame.midPx); color: frame.shade(Math.min(frame.midPx, frame.height)) }
+            GradientStop { position: frame.stopAt(frame.bottomTintFrom); color: frame.shade(frame.bottomTintFrom) }
+            GradientStop { position: 1.0; color: frame.shade(frame.height) }
         }
     }
 
-    // Subtle warm burgundy top-edge blush & pine-green bottom-edge mist
-    // fading vertically to transparent (zero hard seams; middle zone stays clean).
-    Rectangle {
-        visible: frame.hasGradient && frame.look.bgTintTR !== undefined
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.min(parent.height, frame.compactBar ? parent.height : Math.round(92 * frame.scaleH))
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: frame.hasGradient && frame.look.bgTintTR !== undefined ? frame.look.bgTintTR : "transparent" }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-    }
-    Rectangle {
-        visible: !frame.compactBar && frame.hasGradient && frame.look.bgTintBL !== undefined
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.min(parent.height, Math.round(88 * frame.scaleH))
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 1.0; color: frame.hasGradient && frame.look.bgTintBL !== undefined ? frame.look.bgTintBL : "transparent" }
-        }
-    }
-
-    // Sparse delicate snow dots tucked strictly near outer margins (never behind central text).
+    // Sparse delicate snow dots tucked strictly near outer corners (anchored by
+    // fixed vertical offset from top/bottom so they stay steady when the window
+    // grows or shrinks during tab switching).
     Repeater {
         model: frame.hasSnowDots ? [
-            { rx: 0.84, ry: 0.08, s: 3.5, o: 0.88, bar: true },
-            { rx: 0.91, ry: 0.24, s: 2.5, o: 0.80, bar: true },
-            { rx: 0.77, ry: 0.14, s: 2.5, o: 0.72, bar: true },
-            { rx: 0.16, ry: 0.12, s: 2.5, o: 0.68, bar: true },
-            { rx: 0.08, ry: 0.74, s: 3.5, o: 0.85, bar: false },
-            { rx: 0.18, ry: 0.88, s: 3.0, o: 0.80, bar: false },
-            { rx: 0.05, ry: 0.56, s: 2.5, o: 0.65, bar: false },
-            { rx: 0.94, ry: 0.42, s: 2.5, o: 0.68, bar: false },
-            { rx: 0.88, ry: 0.86, s: 3.0, o: 0.72, bar: false }
+            { rx: 0.84, top: 28, bottom: -1, s: 3.5, o: 0.88, bar: true },
+            { rx: 0.91, top: 42, bottom: -1, s: 2.5, o: 0.80, bar: true },
+            { rx: 0.77, top: 18, bottom: -1, s: 2.5, o: 0.72, bar: true },
+            { rx: 0.16, top: 22, bottom: -1, s: 2.5, o: 0.68, bar: true },
+            { rx: 0.08, top: -1, bottom: 112, s: 3.5, o: 0.85, bar: false },
+            { rx: 0.18, top: -1, bottom: 52, s: 3.0, o: 0.80, bar: false },
+            { rx: 0.05, top: -1, bottom: 168, s: 2.5, o: 0.65, bar: false },
+            { rx: 0.94, top: 160, bottom: -1, s: 2.5, o: 0.68, bar: false },
+            { rx: 0.88, top: -1, bottom: 64, s: 3.0, o: 0.72, bar: false }
         ] : []
         delegate: Rectangle {
             required property var modelData
-            visible: !frame.compactBar || modelData.bar
+            visible: modelData.top >= 0 ? !frame.compactBar || modelData.bar
+                : !frame.compactBar && frame.height - modelData.bottom >= frame.chrome
             x: Math.round(frame.width * modelData.rx)
-            y: frame.compactBar ? Math.round(frame.height * Math.min(0.78, modelData.ry * 2.4)) : Math.round(frame.height * modelData.ry)
+            y: modelData.top >= 0
+                ? (frame.compactBar ? Math.min(Math.round(frame.height * 0.78), modelData.top) : modelData.top)
+                : Math.max(0, frame.height - modelData.bottom)
             width: modelData.s
             height: modelData.s
             radius: modelData.s / 2
             color: frame.look && frame.look.dark ? "#FFF6E6" : "#FFFFFF"
             opacity: modelData.o * (frame.look && frame.look.dark ? 0.65 : 0.92)
+            Accessible.ignored: true
         }
     }
 
     // Top-left subtle corner accent (e.g., dark Christmas pine needles).
-    // Fixed per-DPR sourceSize + mipmap avoids re-decoding PNGs on window resize.
+    // Keep `source` bound to the URL (never cleared on compactBar/visible flips)
+    // so GPU textures stay resident with zero re-decode or mipmap-upload stalls.
     Image {
         visible: frame.srcTL.toString().length > 0 && frame.width > 0 && frame.height > 0
         anchors.top: parent.top
@@ -117,9 +129,9 @@ Item {
         anchors.leftMargin: -Math.round(6 * frame.cornerScale)
         width: Math.round(180 * frame.cornerScale)
         height: Math.round(width * 306 / 420)
-        source: visible ? frame.srcTL : ""
-        sourceSize.width: Math.min(420, Math.max(1, Math.round(195 * frame.dpr)))
-        sourceSize.height: Math.min(306, Math.max(1, Math.round(142 * frame.dpr)))
+        source: frame.srcTL
+        sourceSize.width: Math.min(420, Math.max(1, Math.round(160 * frame.dpr)))
+        sourceSize.height: Math.min(306, Math.max(1, Math.round(117 * frame.dpr)))
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignLeft
         verticalAlignment: Image.AlignTop
@@ -128,6 +140,7 @@ Item {
         smooth: true
         cache: true
         opacity: frame.artOpacity
+        Accessible.ignored: true
     }
 
     // Top-right corner vignette (tucked cleanly into the outer corner so top
@@ -140,9 +153,9 @@ Item {
         anchors.rightMargin: -Math.round(6 * frame.cornerScale)
         width: Math.round(265 * frame.cornerScale)
         height: Math.round(width * 340 / 560)
-        source: visible ? frame.srcTR : ""
-        sourceSize.width: Math.min(560, Math.max(1, Math.round(285 * frame.dpr)))
-        sourceSize.height: Math.min(340, Math.max(1, Math.round(173 * frame.dpr)))
+        source: frame.srcTR
+        sourceSize.width: Math.min(560, Math.max(1, Math.round(234 * frame.dpr)))
+        sourceSize.height: Math.min(340, Math.max(1, Math.round(142 * frame.dpr)))
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignRight
         verticalAlignment: Image.AlignTop
@@ -151,21 +164,24 @@ Item {
         smooth: true
         cache: true
         opacity: frame.artOpacity
+        Accessible.ignored: true
     }
 
-    // Bottom-left corner vignette (hidden on single-bar compact windows; tucked
-    // low so Panel left-sidebar filter controls and bottom-left app tiles stay clear).
+    // Bottom-left corner vignette (tucked low so Panel left-sidebar filter
+    // controls and bottom-left app tiles stay clear; none in a window too short
+    // to have it below the search row and the strip).
     Image {
-        visible: !frame.compactBar && frame.srcBL.toString().length > 0 && frame.width > 0 && frame.height > 0
+        visible: !frame.compactBar && frame.height - height >= frame.chrome
+            && frame.srcBL.toString().length > 0 && frame.width > 0
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.bottomMargin: -Math.round(6 * frame.cornerScale)
         anchors.leftMargin: -Math.round(6 * frame.cornerScale)
         width: Math.round(245 * frame.cornerScale)
         height: Math.round(width * 340 / 560)
-        source: visible ? frame.srcBL : ""
-        sourceSize.width: Math.min(560, Math.max(1, Math.round(265 * frame.dpr)))
-        sourceSize.height: Math.min(340, Math.max(1, Math.round(161 * frame.dpr)))
+        source: frame.srcBL
+        sourceSize.width: Math.min(560, Math.max(1, Math.round(216 * frame.dpr)))
+        sourceSize.height: Math.min(340, Math.max(1, Math.round(131 * frame.dpr)))
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignLeft
         verticalAlignment: Image.AlignBottom
@@ -174,20 +190,23 @@ Item {
         smooth: true
         cache: true
         opacity: frame.artOpacity
+        Accessible.ignored: true
     }
 
-    // Bottom-right secondary corner accent (e.g., dark Christmas pine + warm hearth bokeh).
+    // Bottom-right secondary corner accent (e.g., dark Christmas pine + warm
+    // hearth bokeh), below the search row and the strip as the one at the left.
     Image {
-        visible: !frame.compactBar && frame.srcBR.toString().length > 0 && frame.width > 0 && frame.height > 0
+        visible: !frame.compactBar && frame.height - height >= frame.chrome
+            && frame.srcBR.toString().length > 0 && frame.width > 0
         anchors.bottom: parent.bottom
         anchors.right: parent.right
         anchors.bottomMargin: -Math.round(8 * frame.cornerScale)
         anchors.rightMargin: -Math.round(8 * frame.cornerScale)
         width: Math.round(205 * frame.cornerScale)
         height: Math.round(width * 294 / 480)
-        source: visible ? frame.srcBR : ""
-        sourceSize.width: Math.min(480, Math.max(1, Math.round(220 * frame.dpr)))
-        sourceSize.height: Math.min(294, Math.max(1, Math.round(135 * frame.dpr)))
+        source: frame.srcBR
+        sourceSize.width: Math.min(480, Math.max(1, Math.round(181 * frame.dpr)))
+        sourceSize.height: Math.min(294, Math.max(1, Math.round(111 * frame.dpr)))
         fillMode: Image.PreserveAspectFit
         horizontalAlignment: Image.AlignRight
         verticalAlignment: Image.AlignBottom
@@ -196,5 +215,6 @@ Item {
         smooth: true
         cache: true
         opacity: frame.artOpacity
+        Accessible.ignored: true
     }
 }

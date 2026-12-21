@@ -78,7 +78,7 @@ Window {
 
     readonly property bool folderMode: !panel && launcher.folderSearch
     // 应用 (GitHub #296): the rows are a grid of app icons (AppsGrid), there with nothing typed too.
-    readonly property bool appsMode: !panel && launcher.scope === Launcher.Apps
+    readonly property bool appsMode: !panel && launcher.rowsAreApps
     readonly property bool pureEmpty: launcher.pureSearch && !panel && !folderMode && !launcher.inTaskbarBox && !appsMode
                                       && launcher.query.trim().length === 0 && searchBar.composition.length === 0
     readonly property int rowHeight: folderMode ? 40 : Theme.rowHeight
@@ -565,7 +565,7 @@ Window {
         property: "height"
         // In a file list's corner the placement moves and sizes the window
         // in one step first (Placement.fitHeight, GitHub #234).
-        value: window.placement.fitHeight(layout.implicitHeight)
+        value: window.placement.fitHeight(layout.implicitHeight, typeStrip.moves)
         // Once the panel's minimumHeight has gone too: both follow `panel` in
         // no set order, and set while it still held, a box shorter than the
         // panel stayed 360 tall, empty under its footer.
@@ -1921,10 +1921,11 @@ Window {
                 y: boxBar.height
                 width: parent.width
                 launcher: window.launcher
+                placement: window.placement
                 frame: window.frame
                 dpr: window.dpr
                 shown: (window.launcher.mergeFileScope || window.launcher.scope === Launcher.Files || window.launcher.scope === Launcher.Folders
-                        || window.launcher.scope === Launcher.Content || window.appsMode)
+                        || window.launcher.scope === Launcher.Content || window.launcher.scope === Launcher.Apps)
                        && !window.pureEmpty && !window.clipboardBelow && !window.folderMode && window.launcher.pluginKeyword.length === 0
                        && !window.launcher.runTyped
             }
@@ -2291,9 +2292,12 @@ Window {
             AppsGrid { // 应用: the rows as tiles
                 id: appsGrid
                 objectName: "appsGrid"
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                // As high as it was while another scope is on: cut down with the rows' area, it would let its tiles go.
+                Binding on height { when: window.appsMode; value: listArea.height; restoreMode: Binding.RestoreNone }
                 visible: window.appsMode
-                model: window.appsMode ? window.launcher.results : null
+                model: window.launcher.appTiles
                 launcher: window.launcher
                 nameTip: nameTip
                 dpr: window.dpr
@@ -2346,7 +2350,7 @@ Window {
                 clip: true
                 opacity: window.dimRows ? 0.45 : 1
                 Behavior on opacity { enabled: SystemTheme.animations && window.visible; NumberAnimation { duration: 150 } }
-                model: window.launcher.results
+                model: window.launcher.rowsAreApps ? null : window.launcher.results // 应用's are for appsGrid
                 boundsBehavior: Flickable.StopAtBounds
                 // The current row's highlight, one for the whole list: it jumps,
                 // or slides as the style says (Theme.rowSlide).
@@ -2931,7 +2935,7 @@ Window {
         anchors.right: parent.right
         anchors.rightMargin: 4
         z: 50
-        maxHeight: Math.min(68, Math.max(40, window.height - 4))
+        maxHeight: window.height < 64 ? 52 : 68
         dpr: window.dpr
     }
 
@@ -2956,6 +2960,7 @@ Window {
         id: windowEdge
         objectName: "windowEdge"
         fill: Theme.background
+        contentHeight: window.panel ? 0 : layout.implicitHeight
         nativeEdge: window.panel ? SystemTheme.nativeWindowBorder : SystemTheme.searchNativeBorder // 搜索框阴影 (GitHub #412): the box's
     }
 }

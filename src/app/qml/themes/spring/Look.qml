@@ -57,7 +57,6 @@ QtObject {
     readonly property url bgCornerBR: ""
     readonly property color background: dark ? "#1E1311" : "#FAF6EB"
     readonly property real bgArtOpacity: dark ? 0.64 : 0.62
-    readonly property real bgCompactOpacity: dark ? 0.78 : 0.76
     readonly property color panelTop: background
     readonly property color panelBottom: background
     // Light warm translucent header/footer veil so corner plum blossoms & lanterns
@@ -146,7 +145,7 @@ QtObject {
     readonly property color scrim: Qt.rgba(0.12, 0.05, 0.03, dark ? 0.56 : 0.30)
     readonly property color menuHoverEdge: "transparent"
     readonly property int animFast: animations ? 100 : 0
-    readonly property int animMove: animations ? 160 : 0
+    readonly property int animMove: animations ? 200 : 0
 
     // ---- Parts ----
     readonly property Component windowFrame: Component { Festive.WindowBody { look: root } }

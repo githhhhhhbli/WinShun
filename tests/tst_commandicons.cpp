@@ -240,12 +240,33 @@ private slots:
             QCOMPARE(image.size(), QSize(32, 32));
             keys.emplace_back(url, image.cacheKey());
         }
-        // The ordinary launcher's working set still fits, preserving its
-        // cache hits while large gallery icons have a separate byte cost.
+        // The ordinary launcher's working set fits: an icon counts for what it holds.
         for (const auto& [url, key] : keys)
             QCOMPARE(load(provider, url).cacheKey(), key);
     }
 
+    // Counted by what the pictures hold, 4 KB each here: the idle trim of a
+    // few MB leaves a launcher's icons alone, a smaller one the latest of them.
+    void trimCacheKeepsTheLatestIcons()
+    {
+        FileIconProvider provider;
+        std::vector<std::pair<QString, qint64>> keys;
+        for (int i = 0; i < 256; ++i) {
+            const QString url
+                = FileIconProvider::pluginIconUrl({}, u"color:#%1"_s.arg(i, 6, 16, QLatin1Char('0')), false);
+            const QImage image = load(provider, url);
+            QCOMPARE(image.sizeInBytes(), 4096);
+            keys.emplace_back(url, image.cacheKey());
+        }
+        const auto kept = [&](int i) { return load(provider, keys[std::size_t(i)].first).cacheKey() == keys[std::size_t(i)].second; };
+        FileIconProvider::trimCache(4LL * 1024 * 1024);
+        for (int i = 0; i < 256; ++i)
+            QVERIFY(kept(i));
+        FileIconProvider::trimCache(64 * 4096);
+        for (int i = 255; i >= 192; --i)
+            QVERIFY(kept(i));
+        QVERIFY(!kept(0) && !kept(191));
+    }
     void resolvesProgramsWithoutRunningThem()
     {
         const QString cmd = QStandardPaths::findExecutable(u"cmd.exe"_s);

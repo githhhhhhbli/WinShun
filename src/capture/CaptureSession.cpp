@@ -267,6 +267,7 @@ CaptureSession::CaptureSession(QObject* parent)
     : QObject(parent)
     , m_annot(this)
 {
+    refreshToolbarRows();
     m_noticeTimer.setSingleShot(true);
     m_noticeTimer.setInterval(2500);
     connect(&m_noticeTimer, &QTimer::timeout, this, [this] {
@@ -275,6 +276,7 @@ CaptureSession::CaptureSession(QObject* parent)
     });
     connect(&m_annot, &AnnotationModel::notice, this, &CaptureSession::showNotice);
     connect(&m_codes, &CodeMarks::changed, this, &CaptureSession::codeMarksChanged);
+    connect(&m_codes, &CodeMarks::changed, this, &CaptureSession::refreshCodeButton);
     // The toolbar sets the tool on the model itself, not through publish():
     // a tool chosen counts as input (KeyHintPolicy rule 3).
     connect(&m_annot, &AnnotationModel::toolChanged, this, &CaptureSession::hintInput);
@@ -805,9 +807,23 @@ void CaptureSession::setToolbarSecondRowExpanded(bool expanded)
     emit toolbarSecondRowExpandedChanged();
 }
 
+void CaptureSession::refreshCodeButton()
+{
+    const bool code = !m_codes.codes().isEmpty();
+    // With the pointer on the toolbar it waits: the buttons beside it would move as they are clicked.
+    if (m_codeButton == code || (m_active && m_cursorCovered))
+        return;
+    m_codeButton = code;
+    refreshToolbarRows();
+}
+
 void CaptureSession::refreshToolbarRows()
 {
-    const toolbar::Rows buttons = toolbar::rowsFrom(m_toolbarOrder);
+    toolbar::Rows buttons = toolbar::rowsFrom(m_toolbarOrder);
+    if (!m_codeButton) {
+        for (QStringList& row : buttons)
+            row.removeAll(u"qr"_s);
+    }
     const QStringList rows = toolbarRowsOf(m_buttonFamilies ? toolbar::inFamilies(buttons, m_hiddenButtons) : buttons);
     if (m_toolbarRows == rows)
         return;
@@ -856,6 +872,7 @@ void CaptureSession::end()
     }
     if (std::exchange(m_active, false))
         emit activeChanged();
+    m_codes.clear(); // and the picture it read, a whole monitor's
     emit selectionChanged();
     refreshKeyHints();
 }
@@ -1388,6 +1405,7 @@ void CaptureSession::pointerMove(int screen, QPoint p, Qt::KeyboardModifiers mod
         m_plainAt = p;
     }
     m_cursorCovered = false;
+    refreshCodeButton(); // it waited while the pointer was on the toolbar
     // Windows sends moves without a move too (a window shown, a timer):
     // only a real one counts as the user's input for the hints.
     const bool moved = screen != m_cursorScreen || clampTo(screen, p) != m_cursorAt;
@@ -1672,11 +1690,11 @@ void CaptureSession::growToElement(int screen, QPoint p)
 void CaptureSession::pointerRelease(int screen, QPoint p, Qt::MouseButton button)
 {
     if (m_active && button != Qt::LeftButton && button == m_pendingButton) {
-        // The button that was pressed on a selection at rest is let go of on
-        // the capture: now it acts (the release must not reach the window
-        // below, which a closed capture would let it).
+        // The button that was pressed at rest is let go of on the capture: now
+        // it acts (the release must not reach the window below, which a
+        // closed capture would let it).
         m_pendingButton = Qt::NoButton;
-        if (buttonMayAct())
+        if (buttonMayAct(button))
             perform(m_pendingAct);
         return;
     }
@@ -1822,24 +1840,31 @@ CaptureSession::MouseAct CaptureSession::parseMouseAct(const QString& name, Mous
     return fallback;
 }
 
-// Whether a button's action from the settings may run now. None of these
-// buttons draws, so a tool that is merely on does not hold them up: what the
-// user set a button to is what it does, with no stepping out of the tool
-// first (finish() keeps the words typed so far). Only drawing does: a stroke
-// under way (Phase::Annotating) and a line of several points still open.
-bool CaptureSession::buttonMayAct() const
+// Whether a button's action from the settings may run now. Before a selection
+// it takes what the pointer frames, as Enter and the keys do then (a middle
+// button set to 复制并贴图 did nothing over a framed window); not the right
+// button, which leaves there, nor in a quick capture, whose action is the left
+// button's release. None of these buttons draws, so a tool that is merely on
+// does not hold them up: what the user set a button to is what it does, with
+// no stepping out of the tool first (finish() keeps the words typed so far).
+// Only drawing does: a stroke under way (Phase::Annotating) and a line of
+// several points still open.
+bool CaptureSession::buttonMayAct(Qt::MouseButton button) const
 {
+    if (m_phase == Phase::Hover)
+        return button != Qt::RightButton && !quickPicking();
     return m_phase == Phase::Selected && m_selection.screen >= 0
         && !(m_annot.active() && (m_annot.gestureActive() || m_annot.pathActive()));
 }
 
 // Right, middle and the side buttons. The right button always has a say:
-// left as it comes, or in the middle of drawing, it is Esc's step back. An
-// action from the settings runs on a selection, with a tool on too, and never
-// in the middle of drawing.
+// left as it comes, before a selection or in the middle of drawing, it is
+// Esc's step back. An action from the settings runs on a selection, with a
+// tool on too, or on the framed window before one, and never in the middle of
+// drawing.
 void CaptureSession::mouseButton(Qt::MouseButton button, int screen, QPoint p)
 {
-    const bool atRest = buttonMayAct();
+    const bool atRest = buttonMayAct(button);
     if (button == Qt::RightButton && (!atRest || m_actRight == MouseAct::Back)) {
         back();
         return;

@@ -1793,8 +1793,8 @@
         <translation>Mouse buttons after a selection</translation>
     </message>
     <message>
-        <source>选好区域后使用以下动作。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
-        <translation>These actions apply after selection. While annotating, right-click cancels the current stroke and other mouse actions are paused. Esc clears the selection so you can select again.</translation>
+        <source>选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
+        <translation>These actions apply to a selection, or to the window the pointer frames before one; with nothing selected yet, right-click leaves the capture. While annotating, right-click cancels the current stroke and other mouse actions are paused. Esc clears the selection so you can select again.</translation>
     </message>
     <message>
         <source>识别出的文字可直接复制、送到 Win顺 搜索，或用网页搜索列表中的第一个网站查询。</source>
@@ -1970,8 +1970,8 @@
         <translation>Toolbar buttons</translation>
     </message>
     <message>
-        <source>下面就是截图时的工具条，上面一行靠近选区。按住按钮拖动可以换位置，也能拖到另一行；点一下隐藏或显示，隐藏后快捷键仍可使用。识别文字没有快捷键，隐藏后可在“鼠标”分类设置动作。</source>
-        <translation>This is the toolbar as it is in a capture; the upper row is the one next to the selection. Hold a button and drag it to another place or into the other row; click it to hide or show it. A hidden button&apos;s key still works. Read text has no key: once hidden, give it to a mouse button under Mouse.</translation>
+        <source>下面就是截图时的工具条，上面一行靠近选区。按住按钮拖动可以换位置，也能拖到另一行；点一下隐藏或显示，隐藏后快捷键仍可使用。“二维码”只在选区里有二维码时出现。识别文字没有快捷键，隐藏后可在“鼠标”分类设置动作。</source>
+        <translation>This is the toolbar as it is in a capture; the upper row is the one next to the selection. Hold a button and drag it to another place or into the other row; click it to hide or show it. A hidden button&apos;s key still works. QR code is there only when the selection has one. Read text has no key: once hidden, give it to a mouse button under Mouse.</translation>
     </message>
     <message>
         <source>同类按钮合在一起</source>
@@ -2671,6 +2671,18 @@
     <message>
         <source>回到截图界面，选区还在：拖边框改好后重新开始，已截取的部分不保留</source>
         <translation>Go back with this area still selected: drag its edges and start again. The capture so far is discarded</translation>
+    </message>
+    <message>
+        <source>滚过头了？停在想要的位置，点“截到这里”去掉多出来的那段</source>
+        <translation>Scrolled too far? Stop where you want it and click “Cut here” to drop the extra part</translation>
+    </message>
+    <message>
+        <source>预览里变暗的那段会去掉，长图以选区里这一屏为界；要找回就再滚过去</source>
+        <translation>The darkened part of the preview is dropped, so the image stops at what the area shows now. To get it back, scroll over it again</translation>
+    </message>
+    <message>
+        <source>截到这里</source>
+        <translation>Cut here</translation>
     </message>
 </context>
 <context>
@@ -4161,6 +4173,18 @@ click here to cancel</translation>
     <message>
         <source>边框和阴影</source>
         <translation>Border and shadow</translation>
+    </message>
+    <message>
+        <source>透明度</source>
+        <translation>Opacity</translation>
+    </message>
+    <message>
+        <source>透明度 %1%</source>
+        <translation>Opacity %1%</translation>
+    </message>
+    <message>
+        <source>按住 Ctrl 滚动滚轮可微调</source>
+        <translation>Hold Ctrl and scroll to fine-tune</translation>
     </message>
     <message>
         <source>关闭</source>

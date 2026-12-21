@@ -82,7 +82,9 @@ function Get-Packaged {
     $packed = Get-Content -LiteralPath $record -Raw | ConvertFrom-Json
     if ($packed.version -ne $version) { return "they are of $($packed.version)" }
     if ($packed.dirty) { return 'made of changes that were not committed' }
-    $since = @(git -C $root diff --name-only $packed.commit HEAD)
+    # Paths as they are: git quotes one with Chinese in it ("docs/\346..."), which no rule below then matches
+    # (0.99.15 was packaged again for docs/截图.md).
+    $since = @(git -C $root -c core.quotePath=false diff --name-only $packed.commit HEAD)
     if ($LASTEXITCODE) { return "their commit $($packed.commit) is not here" }
     $since = @($since | Where-Object { $_ -match $inPackages })
     if ($since) { return "changed since: $($since -join ', ')" }
@@ -143,7 +145,9 @@ $deltaSetup = Join-Path $dist "WinShun-$version-x64-delta-setup.exe"
 $ocrPackage = Join-Path $dist (Get-Content (Join-Path $root 'resources\ocr\package.json') -Raw | ConvertFrom-Json).name
 $libraryOut = Join-Path $dist 'library-plugins'
 $jobs = [ordered]@{}
-function Start-Part([string] $name, [scriptblock] $work) { $jobs[$name] = Start-ThreadJob -Name $name -ThrottleLimit 16 -ScriptBlock $work }
+# Cap concurrent packaging parts (Inno Setup LZMA2, WinShunDelta, installer tests)
+# so peak RAM and disk I/O stay well below physical memory.
+function Start-Part([string] $name, [scriptblock] $work) { $jobs[$name] = Start-ThreadJob -Name $name -ThrottleLimit 3 -ScriptBlock $work }
 function Wait-Part([string[]] $names) {
     foreach ($name in $names) {
         try { Receive-Job -Job $jobs[$name] -Wait -ErrorAction Stop | Out-Host } catch { throw "${name}: $_" }

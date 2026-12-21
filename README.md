@@ -208,36 +208,33 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.15**
+
+- ✂️ **长截图滚过头了，点“截到这里”**（截图与录屏 1.1.99）：往回滚到想要的结尾，点一下就去掉多出来的那段，鼠标停在按钮上时预览里先压暗给你看。
+- 🪟 **贴图的右键菜单里能调透明度**；🖱️ **还没框选时，鼠标中键、侧键也能对鼠标下的窗口执行设好的动作**，和按 Enter 一样；🎄 圣诞、春节主题切换范围时角上的图片不再跟着变。
+
+详见 [0.99.15 发布说明](docs/release-notes/v0.99.15.md)。
+
+**0.99.14**
+
+- ⚡ **切到“应用”不再顿一下**：界面停住的时间从 15–17 毫秒降到 5 毫秒左右，应用图标切走后也留着，下次直接用。
+
+详见 [0.99.14 发布说明](docs/release-notes/v0.99.14.md)。
+
+**0.99.13**
+
+- 🎄 **节日主题切换更顺**：圣诞、春节完整主题下切换搜索范围不再闪灰，抖动也少了很多，其他主题的展开动画同样更整齐；🔳 **截图工具条的二维码按钮有码才出现**（截图与录屏 1.1.98），斜的、小的码也能认出来。
+- 🧠 **图标缓存更合理**（#798）：按真实大小计算，同样的内存能多留不少图标；截图结束后不再留着整屏画面（约 16 MB）。
+
+详见 [0.99.13 发布说明](docs/release-notes/v0.99.13.md)。
+
 **0.99.12**
 
 - 🎨 **截图标注可调透明度、工具条支持默认收起第二行、长截图新增改选区与编辑入口**（#793、#794、#796，截图与录屏 1.1.97）；⌨️ **空格预览与搜索框预览支持键盘滚动、翻页与图片缩放**（#795）。
 - ⚡ **启动提速与任务栏搜索框轻量化**：多线程预读文件、粗体字不再遍历系统字体，任务栏搜索框改由 CPU 绘制不再占 Direct3D 设备；搜索超限时中途早停（#797），截图闲置后首帧更快。
 - 💴 **数字金额转人民币财务大写**（内置计算器、鼠标手势 2.12.5）；🎄 新增圣诞与春节限时节日彩蛋（按日期自动生效、节后恢复，可随时关闭）。
 
-详见 [0.99.12 发布说明](docs/release-notes/v0.99.12.md)。
-
-**0.99.11**
-
-- 📐 **截图标注自动对齐**（截图与录屏 1.1.96）：画框、挪框时靠近别的框就对齐，也会变得一样大，按住 `Alt` 不对齐；✂️ **编辑图片的裁剪标记更显眼**，拖四角或四边就能裁剪。
-- 🛠️ **自定义命令没填工作文件夹时，在程序自己所在的文件夹里运行**，和直接打开它一样；🖥️ **修复空格预览在酷呆桌面 2 的盒子里看错文件**。
-
-详见 [0.99.11 发布说明](docs/release-notes/v0.99.11.md)。
-
-**0.99.10**
-
-- 🎨 **设置里换的界面风格、界面大小和圆角马上用到搜索框**，不用重启；🖼️ **修复截图闲置后再开长截图崩溃**（#791，截图与录屏 1.1.95）；📋 **剪贴板记录远程桌面里复制的内容**（#788、#694）。
-- 🛡️ **文件被杀毒、备份软件占用时不再当成空的**：设置、收藏和贴图不会因此丢失；另修复设置窗口最大化跑到左上角、笔记本休眠后半夜被唤醒（#760）、本地模型“只用 CPU”仍卡在显卡驱动（#733）。
-- 📁 **常用的文件夹排在最前**（#784）；🧰 **截图工具条同类按钮可以合在一起**（#790，默认关）、识别文字宽图上下对照（#779）；记录无痕窗口里的复制（#789，默认关）；文件夹菜单按住 `Ctrl+Shift` 以管理员身份打开终端（#170）。
-
-详见 [0.99.10 发布说明](docs/release-notes/v0.99.10.md)。
-
-**0.99.9**
-
-- 🎨 **截图标注新增渐宽箭头、逐点实时 S 形曲线与拖动按住空格整体移动**（#783、#785，截图与录屏 1.1.94）：支持直线 / 折线 / 曲线 / 空心渐宽箭头、单击逐点实时平滑弯折曲线，以及框选、调选区与画标注时按住空格整体挪动。
-- 📁 **搜索结果与预览支持 `desktop.ini` 自定义文件夹图标**（#780，只读提取不锁 DLL）；📌 **剪贴板关键词搜索自动置顶最多 3 条匹配固定项**（#781）；📄 **内容搜索原生支持 `.rtf` 并补齐旧版 `.doc` 多格式提取**（含 RTF / MHTML / Word XML / Word 6/95，按意思找 1.3.6）。
-- 🔄 **应用内更新新增实时插件同步进度与“先安装 Win顺”按钮**；🛡️ **集中修复静态审计 39 项确定性问题**（#786，同步更新 8 个官方插件）并加入写放大防护与异常 CPU / 写入自保护。
-
-详见 [0.99.9 发布说明](docs/release-notes/v0.99.9.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.99.12 发布说明](docs/release-notes/v0.99.12.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -499,36 +496,33 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.15**
+
+- ✂️ **Scrolled too far in a long screenshot? Cut here** (Screenshot and recording 1.1.99): scroll back to where it should end and one click drops the extra; with the pointer on the button the preview darkens it first.
+- 🪟 **Opacity in a pin's menu**; 🖱️ **before you select an area, the middle and side mouse buttons act on the window under the pointer**, as Enter does; 🎄 in the Christmas and Spring Festival themes the corner pictures no longer change as you switch scope.
+
+See the [0.99.15 release notes](docs/release-notes/v0.99.15.md).
+
+**0.99.14**
+
+- ⚡ **No pause when you switch to Apps**: the window stops for about 5 ms instead of 15–17 ms, and the app tiles stay when you leave, ready for the next time.
+
+See the [0.99.14 release notes](docs/release-notes/v0.99.14.md).
+
+**0.99.13**
+
+- 🎄 **Smoother holiday themes**: switching the search scope in the full Christmas and Spring Festival themes no longer flashes grey and shakes far less, and the motion is tidier in every theme; 🔳 **the screenshot toolbar has its QR button only when the selection holds a code** (Screenshot and recording 1.1.98), turned and small ones included.
+- 🧠 **A fairer icon cache** (#798): it counts what icons really take, so the same memory keeps more of them; a finished capture no longer keeps the whole screen's picture (about 16 MB).
+
+See the [0.99.13 release notes](docs/release-notes/v0.99.13.md).
+
 **0.99.12**
 
 - 🎨 **Adjustable opacity for screenshot markup, optional collapsed second toolbar row, and Reselect / Edit in long screenshots** (#793, #794, #796; Screenshot and recording 1.1.97); ⌨️ **keyboard scrolling, paging and picture zoom in Space and launcher previews** (#795).
 - ⚡ **Faster startup and lighter taskbar search box**: parallel file read-ahead, bold text no longer opens every installed font, and the taskbar search box draws on the CPU without holding a Direct3D device; mid-pass early stop for dense name searches (#797) and faster capture wake-up after idle.
 - 💴 **Chinese financial uppercase RMB** (built-in calculator; Mouse gestures 2.12.5); 🎄 seasonal holiday touch for Christmas and Spring Festival (automatic by date, restores afterwards, can be turned off anytime).
 
-See the [0.99.12 release notes](docs/release-notes/v0.99.12.md).
-
-**0.99.11**
-
-- 📐 **Screenshot marks line up by themselves** (Screenshot and recording 1.1.96): a box drawn or moved near another holds to its edges and takes its size, `Alt` lets go; ✂️ **crop marks that can be seen** on the picture being edited: drag a corner or a side.
-- 🛠️ **A custom command with no working folder runs in its program's own folder**, as when the program itself is opened; 🖥️ **fixed the Space preview showing the wrong file in the boxes of 酷呆桌面 2**.
-
-See the [0.99.11 release notes](docs/release-notes/v0.99.11.md).
-
-**0.99.10**
-
-- 🎨 **Style, interface size and corners chosen in the settings reach the search box at once**, with no restart; 🖼️ **fixed a crash in long screenshots started a while after the last capture** (#791; Screenshot and recording 1.1.95); 📋 **what you copy over Remote Desktop is recorded** (#788, #694).
-- 🛡️ **A file held by antivirus or a backup is no longer taken for an empty one**, which lost settings, favorites and pins; also fixed: the settings window maximizing into the top-left corner, hibernated laptops waking at night (#760), and Local models' “CPU only” stuck in the graphics driver (#733).
-- 📁 **Your folders first in the results** (#784); 🧰 **similar screenshot toolbar buttons in one place** (#790, off by default) and wide pictures above the words read from them (#779); copies from private browser windows (#789, off by default); `Ctrl+Shift` for a terminal as administrator in the folder menu (#170).
-
-See the [0.99.10 release notes](docs/release-notes/v0.99.10.md).
-
-**0.99.9**
-
-- 🎨 **Tapered arrows, click-to-bend smooth spline curves & Space-to-reposition while dragging** (#783, #785; Screenshot and recording 1.1.94): tapered straight/polyline/curved/hollow arrows, click-by-click S/U-shaped smooth splines, and holding Space to move selections or in-progress annotations without resizing.
-- 📁 **Custom `desktop.ini` folder icons in search results & previews** (#780, read-only extraction); 📌 **promote up to 3 matching pinned items in clipboard keyword search** (#781); 📄 **native `.rtf` content search & broader legacy `.doc` extraction** (RTF / MHTML / Word XML / Word 6/95; Search by meaning 1.3.6).
-- 🔄 **Live plugin-sync progress & “Install WinShun now” button in the updater**; 🛡️ **fixed all 39 deterministic bugs from the v0.99.0 static audit** (#786, updating 8 official plugins) plus write-amplification and runaway CPU/IO self-protection.
-
-See the [0.99.9 release notes](docs/release-notes/v0.99.9.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.99.12 release notes](docs/release-notes/v0.99.12.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 
