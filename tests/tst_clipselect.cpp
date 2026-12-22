@@ -395,7 +395,7 @@ private slots:
     }
 
     // GitHub #573: a link whose page is known is listed by the page's title,
-    // the site it is on in its details; one not known, by its address.
+    // its address leading its details (GitHub #804); one not known, by its address.
     void linksListedByTheirPage()
     {
         QTemporaryDir dir;
@@ -410,7 +410,9 @@ private slots:
         const auto role = [&](qint64 id, int which) { return model.data(model.index(model.rowOf(id)), which).toString(); };
         QCOMPARE(role(known, ClipModel::TitleRole), u"今日要闻 &lt;快讯&gt; &amp; 更多"_s); // StyledText: its markup is words
         QCOMPARE(role(known, ClipModel::SpokenRole), u"今日要闻 <快讯> & 更多"_s);
-        QVERIFY(role(known, ClipModel::DetailRole).endsWith(u" · example.com"_s));
+        QCOMPARE(role(known, ClipModel::AddressRole), u"example.com/news/2026?id=7"_s);
+        QVERIFY(role(known, ClipModel::DetailRole).startsWith(u"example.com/news/2026?id=7 · 记事本 · "_s));
+        QVERIFY(role(plain, ClipModel::AddressRole).isEmpty()); // the row's line is the address
         QCOMPARE(role(known, ClipModel::KindRole).toInt(), int(ClipKind::Link));
         QCOMPARE(role(plain, ClipModel::TitleRole), u"https://example.org/a?b=1&amp;c=2"_s);
         QVERIFY(!role(plain, ClipModel::DetailRole).contains(u"example.org"_s)); // the address says it already
@@ -426,6 +428,8 @@ private slots:
         model.setRows(store.find(filter), filter.query);
         QCOMPARE(model.count(), 1);
         QVERIFY(role(known, ClipModel::TitleRole).startsWith(u"https://www.example.com/news/<font"_s));
+        QVERIFY(role(known, ClipModel::AddressRole).isEmpty()); // said once
+        QVERIFY(!role(known, ClipModel::DetailRole).contains(u"example.com"_s));
         filter.query = u"要闻 example"_s;
         model.setRows(store.find(filter), filter.query);
         QCOMPARE(model.count(), 1);
@@ -438,11 +442,54 @@ private slots:
         model.pageRead(plain);
         QCOMPARE(changed.size(), 1);
         QVERIFY(changed.front().at(2).value<QList<int>>().contains(ClipModel::TitleRole));
+        QVERIFY(changed.front().at(2).value<QList<int>>().contains(ClipModel::AddressRole));
         QCOMPARE(role(plain, ClipModel::TitleRole), u"Example Org"_s);
         // Kept from view: dots, as anything else.
         store.setMasked(std::array {plain}, true);
         QVERIFY(!role(plain, ClipModel::TitleRole).contains(u"Example"_s));
         QVERIFY(!role(plain, ClipModel::DetailRole).contains(u"example.org"_s));
+        QVERIFY(role(plain, ClipModel::AddressRole).isEmpty());
+    }
+
+    // GitHub #804: with the pages' titles off a link goes by its address
+    // alone, as the setting says: also one whose title was read before, and
+    // one copied in Edge, which gives the title with the address.
+    void linksListedByTheirAddressWithTitlesOff()
+    {
+        QTemporaryDir dir;
+        ClipStore store(dir.path());
+        QVERIFY(store.open(kStart));
+        const QString readAddress = u"https://www.example.com/news/2026"_s;
+        const QString edgeAddress = u"https://example.org/start"_s;
+        const qint64 read = store.add(text(readAddress), kStart);
+        QVERIFY(store.setPage(read, u"今日要闻"_s, u"每天早上八点更新"_s));
+        store.setLinkTitles(false);
+        ClipCapture edge = text(edgeAddress);
+        edge.html = "<!--StartFragment--><a href=\"https://example.org/start\">新手要闻</a><!--EndFragment-->";
+        const qint64 copied = store.add(edge, kStart + 1);
+
+        ClipModel model(&store);
+        model.setRows(store.find({}), {});
+        const auto role = [&](qint64 id, int which) { return model.data(model.index(model.rowOf(id)), which).toString(); };
+        QCOMPARE(role(read, ClipModel::TitleRole), readAddress);
+        QCOMPARE(role(read, ClipModel::SpokenRole), readAddress);
+        QVERIFY(!role(read, ClipModel::DetailRole).contains(u"example.com"_s)); // the address says it already
+        QCOMPARE(role(copied, ClipModel::TitleRole), edgeAddress);
+
+        // The search does not find what no row shows.
+        ClipFilter filter;
+        filter.query = u"要闻"_s;
+        QVERIFY(store.find(filter).empty());
+        filter.query = u"news"_s;
+        QCOMPARE(store.find(filter).size(), std::size_t(1));
+
+        // On again: the titles known are still there.
+        store.setLinkTitles(true);
+        filter.query = u"要闻"_s;
+        QCOMPARE(store.find(filter).size(), std::size_t(2));
+        model.setRows(store.find({}), {});
+        QCOMPARE(role(read, ClipModel::TitleRole), u"今日要闻"_s);
+        QCOMPARE(role(copied, ClipModel::TitleRole), u"新手要闻"_s);
     }
 
     void manyEntries()
@@ -472,6 +519,51 @@ private slots:
         store.restore(std::move(removed));
         model.setRows(store.find({}), {});
         QCOMPARE(model.count(), n);
+    }
+
+    // A history of tens of thousands, one imported from Ditto: picking a row
+    // with Ctrl or Shift held stopped the whole program for seconds (官网反馈
+    // dcc3b147), each pick looking every listed entry up in the whole history
+    // again; so did what was done to many picked ones at once.
+    void picksInALongHistoryStayQuick()
+    {
+        QTemporaryDir dir;
+        ClipStore store(dir.path());
+        QVERIFY(store.open(kStart));
+        store.setLimits({0, 0}, kStart);
+        constexpr int n = 30'000;
+        std::vector<ClipImportItem> items(n);
+        for (int i = 0; i < n; ++i) {
+            items[static_cast<std::size_t>(i)].text = u"条目 %1"_s.arg(i);
+            items[static_cast<std::size_t>(i)].created = items[static_cast<std::size_t>(i)].used = kStart - 1000 - i;
+        }
+        QCOMPARE(store.importClips(std::move(items), u"Ditto"_s).added, n);
+        store.add(text(u"刚复制的"_s), kStart);
+        ClipModel model(&store);
+        model.setRows(store.find({}), {});
+        QCOMPARE(model.count(), n + 1);
+
+        QElapsedTimer timer;
+        timer.start();
+        model.toggle(3); // Ctrl+click
+        QCOMPARE(model.keptLeft(), 0); // read again by the page on every pick
+        model.selectRange(3, 40, true); // Shift+click
+        QCOMPARE(model.keptLeft(), 0);
+        QCOMPARE(model.selection().size(), std::size_t(38));
+        QVERIFY2(timer.elapsed() < 200, qPrintable(u"picking took %1 ms"_s.arg(timer.elapsed())));
+
+        // All of them picked, out of their group, listed again.
+        timer.restart();
+        QCOMPARE(model.selectListed(true), n + 1);
+        std::vector<qint64> ids;
+        for (const Clip* c : model.selection())
+            ids.push_back(c->id);
+        QCOMPARE(ids.size(), std::size_t(n + 1));
+        store.setGroup(ids, 0);
+        model.setRows(store.find({}), {});
+        QCOMPARE(model.selectedCount(), n + 1);
+        QCOMPARE(model.listedIds(false).size(), std::size_t(n + 1));
+        QVERIFY2(timer.elapsed() < 1000, qPrintable(u"all of them took %1 ms"_s.arg(timer.elapsed())));
     }
 
     void batchFilterRemovalsAndInsertions()

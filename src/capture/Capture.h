@@ -107,6 +107,9 @@ public:
         // F4, 挂到晾衣绳: in the screenshot history as record() puts it, and on
         // the line whether or not the others hang by themselves.
         std::function<void(const QImage&, const QByteArray& project, const Read& read)> hang;
+        // Alt+D, 加入拼图 (#802): into the 拼图 window; `where` it was on the
+        // screen (physical, virtual desktop). Not in the history: what is made of it is.
+        std::function<void(const QImage&, const QRect& where)> collage;
         // Any completed regular capture or restored draft: fed into PinHistory (#446).
         std::function<void(CapturedShot)> captured;
         // What the annotation tools remember ([Capture] AnnotateStyles, JSON):
@@ -218,7 +221,8 @@ public:
             m_long->setKeys(keys);
     } // the pin and save keys (#187, #752)
     // A save folder was chosen: Save goes straight into it, 另存为… asks (#194).
-    void setSaveDirect(bool on) { m_session.setSaveDirect(on); }
+    // The long screenshot's save key alike.
+    void setSaveDirect(bool on);
     // The mouse cursor drawn into the frozen picture ([Capture] IncludeCursor).
     void setIncludeCursor(bool on) { m_includeCursor = on; }
     // On an HDR monitor, saving writes an HDR file (.jxr) beside the PNG too

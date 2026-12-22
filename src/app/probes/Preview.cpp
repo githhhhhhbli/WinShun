@@ -500,10 +500,19 @@ void prepare(const QStringList& args)
     else
         qputenv("QT_QUICK_BACKEND", "software"); // renders without a window on screen
     qputenv("QT_QPA_PLATFORM", resultsMode || nativeWeb ? "windows:fontengine=freetype" : "windows:fontengine=gdi");
-    if (args.contains(u"--preview-interactions"_s) || args.contains(u"--archive-preview"_s)) {
+    if (args.contains(u"--preview-interactions"_s) || args.contains(u"--archive-preview"_s) || args.contains(u"--audio-preview"_s)
+        || (args.contains(u"--pdf-preview"_s) && valueAfter(args, u"--renderer") != u"d3d11")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         qputenv("QT_QUICK_BACKEND", "software");
         qputenv("QT_QPA_FONTDIR", qgetenv("WINDIR") + "/Fonts");
+    }
+    if (args.contains(u"--pdf-preview"_s) && valueAfter(args, u"--renderer") != u"d3d11") { // windows of the size they have on a real screen: its own is 800 x 800
+        QDir::setCurrent(QDir::tempPath()); // the platform takes no colon in its file's name
+        QFile screen(u"WinShun-preview-screen.json"_s);
+        if (screen.open(QIODevice::WriteOnly)) {
+            screen.write(R"({"screens": [{"name": "screen", "x": 0, "y": 0, "width": 2560, "height": 1440, "logicalDpi": 96, "dpr": 1}]})");
+            qputenv("QT_QPA_PLATFORM", "offscreen:configfile=" + screen.fileName().toUtf8());
+        }
     }
     // Nothing of the user's is read or written: a profile folder of its own.
     Settings::useProfile(QDir::temp().filePath(u"WinShun-preview-"_s + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8)));
@@ -563,6 +572,8 @@ int run(const QStringList& args)
     QGuiApplication::styleHints()->setCursorFlashTime(0); // a caret that blinks makes two pictures of one state
     g_edges = args.contains(u"--edges"_s) || args.contains(u"--tree"_s);
     QGuiApplication::styleHints()->setColorScheme(args.contains(u"--dark"_s) ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+    if (QGuiApplication::platformName() == u"offscreen") // which keeps no colour scheme of its own
+        SystemTheme::setDarkForPreview(args.contains(u"--dark"_s));
     // --glass [--glass-levels 透明程度,卡片清晰度]: the windows see-through as a
     // user has them, and every picture of the run over a stand-in desktop.
     const bool glass = args.contains(u"--glass"_s);

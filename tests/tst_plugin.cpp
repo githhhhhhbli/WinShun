@@ -1811,6 +1811,12 @@ private slots:
         QCOMPARE(back.value(u"open"_s).toObject().value(u"path"_s).toString(), u"C:\\x.txt"_s);
         QCOMPARE(back.value(u"subtitleAway"_s).toString(), u"Up, then Enter"_s);
         QVERIFY(!itemToJson(plain).contains(u"subtitleAway"_s));
+        // A one-time code: copied without a trace in the clipboard histories (GitHub #812).
+        const Item code = parseItem(parseObject(R"({"title":"481 207","copy":"481207","secret":true})"));
+        QVERIFY(code.secret && !item.secret);
+        QVERIFY(itemToJson(code).value(u"secret"_s).toBool());
+        const Effects copied = parseEffects(parseObject(R"({"effects":[{"type":"copy","text":"481207","secret":true},{"type":"copy","text":"c"}]})"));
+        QVERIFY(copied[0].secret && !copied[1].secret);
     }
 
     void itemMetadata()
@@ -4618,6 +4624,12 @@ private slots:
         QVERIFY2(got.trusted, qPrintable(got.why));
         QCOMPARE(got.list.body, good); // the origin's
         QVERIFY(web.originCalls >= 2);
+        // The origin has just answered (PluginUpdates asked it for the list's tag): it first, no relay asked.
+        web = Web {other, sigFile, good, sigFile};
+        got = up::fetchSigned(source, web.fetcher(), keys, true);
+        QVERIFY2(got.trusted, qPrintable(got.why));
+        QCOMPARE(got.list.body, good);
+        QCOMPARE(web.mirrorCalls, 0);
         // Nothing checks anywhere: not trusted, the list still comes (for the hints).
         web = Web {other, sigFile, other, sigFile};
         got = up::fetchSigned(source, web.fetcher(), keys);
@@ -6890,6 +6902,37 @@ private slots:
             QTest::qWait(100); // out of the window
         }
         QVERIFY(f.disabled.empty());
+    }
+
+    // Windows ending the session (shutdown, restart, sign-out) ends the
+    // plugins itself, and one started meanwhile dies in the loader
+    // (0xC0000142). None of it is the plugin's crash (2026-12-21: a shutdown
+    // called off left the screenshot plugin "连续崩溃，已停用"): while it
+    // lasts nothing counts and nothing starts; once the session goes on, the
+    // query that waited starts it, and a crash then is the first.
+    void sessionEndingIsNoCrash()
+    {
+        bool ending = true; // before f: ~Host may still ask
+        Fixture f;
+        f.host->setSessionEnding([&] { return ending; });
+        Spec spec;
+        spec.args = {u"--crash"_s, u"1"_s};
+        QVERIFY(!f.install(spec).isEmpty());
+        QVERIFY(f.host->query(u"fk 1"_s, Scope::All, 1));
+        QVERIFY(QTest::qWaitFor([&] { return f.exitCodes.size() == 1; }, 5000));
+        QVERIFY(f.host->query(u"fk 2"_s, Scope::All, 2)); // waits for the session
+        QTest::qWait(500); // the three waits after crashes are 10, 50 and 300 ms here
+        QCOMPARE(f.startedPids.size(), 1u);
+        QVERIFY(f.restarts.empty());
+        QVERIFY(f.disabled.empty());
+        QCOMPARE(f.host->state(u"test.fake"_s).crashes, 0);
+        QVERIFY(f.logs.join(u'\n').contains(u"Windows 正在关机或注销"_s));
+        ending = false; // called off
+        QVERIFY(QTest::qWaitFor([&] { return f.exitCodes.size() == 2; }, 5000));
+        QCOMPARE(f.startedPids.size(), 2u);
+        QVERIFY(QTest::qWaitFor([&] { return f.restarts.size() == 1; }, 5000));
+        QCOMPARE(f.restarts[0], 1000);
+        QCOMPARE(f.host->state(u"test.fake"_s).crashes, 1);
     }
 
     // A start Windows refuses (error 5): the runner looks at who refused and

@@ -4,6 +4,7 @@
 #include "MarkPlace.h"
 #include "SecretText.h"
 #include "Pinyin.h"
+#include "WebShortcut.h"
 #include "Wtf8.h"
 
 #include <QCoreApplication>
@@ -30,6 +31,7 @@
 #include <stop_token>
 #include <thread>
 #include <type_traits>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -132,7 +134,9 @@ ClipKind kindOfText(const QString& text)
 QString searchFillOf(const QString& copied)
 {
     const QString words = copied.trimmed();
-    return words.size() > kSearchFillLength || words.contains(u'\n') || words.contains(u'\r') ? QString() : words;
+    if (words.contains(u'\n') || words.contains(u'\r'))
+        return {};
+    return words.size() <= kSearchFillLength || typedWebAddress(words) ? words : QString();
 }
 
 QByteArray clipHash(ClipKind kind, const QString& text)
@@ -332,17 +336,18 @@ bool ClipMatcher::matchesSource(QStringView source) const
     });
 }
 
-bool ClipMatcher::matches(const Clip& clip) const
+bool ClipMatcher::matches(const Clip& clip, bool linkTitles) const
 {
     qsizetype start = 0;
     qsizetype length = 0;
     if (!matchesSource(clip.source))
         return false;
     const QString& text = clip.searchText(); // a picture: the words in it
+    const bool titled = linkTitles && !clip.title.isEmpty();
     for (const Term& term : m_terms) { // each in the entry, or in the user's note for it (GitHub #267)
         // One kept from view: not by what it says (a row found would tell).
         // A link also by its page's title (GitHub #573), which its row shows.
-        if ((clip.masked || !(find(term, text, &start, &length) || (!clip.title.isEmpty() && find(term, clip.title, &start, &length))))
+        if ((clip.masked || !(find(term, text, &start, &length) || (titled && find(term, clip.title, &start, &length))))
             && (clip.note.isEmpty() || !find(term, clip.note, &start, &length)))
             return false;
     }
@@ -731,6 +736,7 @@ bool ClipStore::open(qint64 now)
         return false;
     m_groups = std::move(loaded.groups);
     m_clips = std::move(loaded.clips);
+    reshaped();
     QSet<qint64> ids;
     for (Clip& clip : m_clips) {
         if (clip.group != 0 && !group(clip.group))
@@ -787,16 +793,44 @@ void ClipStore::close()
     m_writer.reset();
     m_context.reset(); // queued completions from the old connection cannot reach a reopened history
     m_clips = std::vector<Clip>{};
+    m_places = {};
+    reshaped();
     m_groups = std::vector<ClipGroup>{};
     m_picturesPending.clear();
     m_hidden.clear();
     m_judged = false;
 }
 
+std::size_t ClipStore::placeOf(qint64 id) const
+{
+    const auto known = [&] {
+        const auto it = m_places.constFind(id);
+        return it == m_places.cend() ? m_clips.size() : *it;
+    };
+    if (m_placesKnown) {
+        // Checked, so that a change that forgot reshaped() costs time, never a wrong entry.
+        const std::size_t at = known();
+        if (at < m_clips.size() ? m_clips[at].id == id : std::cmp_equal(m_places.size(), m_clips.size()))
+            return at;
+    }
+    m_places.clear();
+    m_places.reserve(static_cast<qsizetype>(m_clips.size()));
+    for (std::size_t i = 0; i < m_clips.size(); ++i)
+        m_places.insert(m_clips[i].id, i);
+    m_placesKnown = true;
+    return known();
+}
+
 const Clip* ClipStore::clip(qint64 id) const
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    return it == m_clips.end() ? nullptr : &*it;
+    const std::size_t at = placeOf(id);
+    return at < m_clips.size() ? &m_clips[at] : nullptr;
+}
+
+Clip* ClipStore::entry(qint64 id)
+{
+    const std::size_t at = placeOf(id);
+    return at < m_clips.size() ? &m_clips[at] : nullptr;
 }
 
 const ClipGroup* ClipStore::group(qint64 id) const
@@ -885,11 +919,11 @@ std::vector<qint64> ClipStore::wordlessPictures() const
 
 void ClipStore::setPictureText(qint64 id, const QString& words)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (it == m_clips.end() || it->kind != ClipKind::Image)
+    Clip* c = entry(id);
+    if (!c || c->kind != ClipKind::Image)
         return; // removed meanwhile
-    it->ocr = words;
-    it->read = true;
+    c->ocr = words;
+    c->read = true;
     m_writer->post([id, words](QSqlDatabase& db) {
         QSqlQuery query(db);
         query.prepare(u"UPDATE clips SET ocr = ? WHERE id = ?"_s);
@@ -901,9 +935,11 @@ void ClipStore::setPictureText(qint64 id, const QString& words)
 
 void ClipStore::moveToFront(std::size_t index)
 {
-    if (index > 0 && index < m_clips.size())
+    if (index > 0 && index < m_clips.size()) {
         std::rotate(m_clips.begin(), m_clips.begin() + static_cast<std::ptrdiff_t>(index),
             m_clips.begin() + static_cast<std::ptrdiff_t>(index) + 1);
+        reshaped();
+    }
 }
 
 qint64 ClipStore::add(const ClipCapture& capture, qint64 now, std::optional<AddDeduplicated>* deduplicated)
@@ -1025,6 +1061,7 @@ qint64 ClipStore::add(const ClipCapture& capture, qint64 now, std::optional<AddD
     const bool secret = m_maskSecrets && capture.kind == ClipKind::Text && !look && !secrets::find(capture.text).isEmpty();
     clip.masked = clip.secret = secret;
     m_clips.insert(m_clips.begin(), std::move(clip));
+    reshaped();
     if (capture.kind == ClipKind::Image || look)
         m_picturesPending.insert(id);
     // The text, its formats and the picture can be megabytes: listed now,
@@ -1123,12 +1160,12 @@ bool ClipStore::writeProject(qint64 id, const QByteArray& bytes) const
 void ClipStore::saved(qint64 id, bool ok)
 {
     m_picturesPending.remove(id);
-    if (const auto it = std::ranges::find(m_clips, id, &Clip::id); it != m_clips.end() && it->kind != ClipKind::Image) {
+    if (Clip* c = entry(id); c && c->kind != ClipKind::Image) {
         // A text's look: without it, the text is the whole entry still.
         if (!ok) {
-            it->look = false;
-            it->formula = ClipFormula::None;
-            it->width = it->height = 0;
+            c->look = false;
+            c->formula = ClipFormula::None;
+            c->width = c->height = 0;
         }
         if (m_listener.pictureSaved)
             m_listener.pictureSaved(id);
@@ -1140,20 +1177,23 @@ void ClipStore::saved(qint64 id, bool ok)
         return;
     }
     // Listed already: it goes again (a full disk, say).
-    if (std::erase_if(m_clips, [id](const Clip& c) { return c.id == id; }) > 0 && m_listener.lost)
+    if (std::erase_if(m_clips, [id](const Clip& c) { return c.id == id; }) == 0)
+        return;
+    reshaped();
+    if (m_listener.lost)
         m_listener.lost();
 }
 
 void ClipStore::touch(qint64 id, qint64 now)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (it == m_clips.end())
+    const std::size_t at = placeOf(id);
+    if (at == m_clips.size())
         return;
     const bool moves = !m_keepsPlace;
-    it->pasted = now;
+    m_clips[at].pasted = now;
     if (moves) {
-        it->used = now;
-        moveToFront(static_cast<std::size_t>(it - m_clips.begin()));
+        m_clips[at].used = now;
+        moveToFront(at);
     }
     m_writer->post([id, now, moves](QSqlDatabase& db) {
         QSqlQuery query(db);
@@ -1203,6 +1243,7 @@ std::vector<ClipRecord> ClipStore::remove(std::span<const qint64> ids)
     for (const ClipRecord& record : records)
         gone.insert(record.clip.id);
     std::erase_if(m_clips, [&](const Clip& c) { return gone.contains(c.id); });
+    reshaped();
     return records;
 }
 
@@ -1262,15 +1303,22 @@ void ClipStore::restore(std::vector<ClipRecord> records)
         db.commit();
         return written;
     });
+    // Back where they were: newest first by when they were used, merged in at
+    // once (a whole history of tens of thousands, deleted and brought back).
+    const auto newer = [](const Clip& a, const Clip& b) { return a.used != b.used ? a.used > b.used : a.id > b.id; };
+    std::vector<Clip> back;
+    back.reserve(records.size());
     for (std::size_t i = 0; i < records.size(); ++i) {
-        if (!written[i])
-            continue;
-        Clip& c = records[i].clip;
-        // Back where it was: newest first by when it was used.
-        const auto at = std::find_if(m_clips.begin(), m_clips.end(),
-            [&](const Clip& other) { return other.used < c.used || (other.used == c.used && other.id < c.id); });
-        m_clips.insert(at, std::move(c));
+        if (written[i])
+            back.push_back(std::move(records[i].clip));
     }
+    if (back.empty())
+        return;
+    std::ranges::sort(back, newer);
+    const auto middle = static_cast<std::ptrdiff_t>(m_clips.size());
+    m_clips.insert(m_clips.end(), std::make_move_iterator(back.begin()), std::make_move_iterator(back.end()));
+    std::inplace_merge(m_clips.begin(), m_clips.begin() + middle, m_clips.end(), newer);
+    reshaped();
 }
 
 void ClipStore::discardImages(std::span<const qint64> ids)
@@ -1296,6 +1344,7 @@ void ClipStore::dropRows(const std::vector<qint64>& ids)
         return;
     const QSet<qint64> gone(ids.begin(), ids.end());
     std::erase_if(m_clips, [&](const Clip& c) { return gone.contains(c.id); });
+    reshaped();
     for (const qint64 id : ids)
         m_picturesPending.remove(id);
     m_writer->post([this, ids](QSqlDatabase& db) {
@@ -1343,12 +1392,12 @@ void ClipStore::setGroup(std::span<const qint64> ids, qint64 groupId)
     std::vector<std::pair<qint64, qint64>> moved; // id, rank
     qint64 rank = top - static_cast<qint64>(ids.size());
     for (const qint64 id : ids) {
-        auto it = std::ranges::find(m_clips, id, &Clip::id);
-        if (it == m_clips.end() || it->group == groupId)
+        Clip* c = entry(id);
+        if (!c || c->group == groupId)
             continue;
-        it->group = groupId;
-        it->rank = groupId == 0 ? 0 : rank++;
-        moved.emplace_back(id, it->rank);
+        c->group = groupId;
+        c->rank = groupId == 0 ? 0 : rank++;
+        moved.emplace_back(id, c->rank);
     }
     if (moved.empty())
         return;
@@ -1372,11 +1421,11 @@ void ClipStore::setMasked(std::span<const qint64> ids, bool masked)
         return;
     std::vector<qint64> changed;
     for (const qint64 id : ids) {
-        const auto it = std::ranges::find(m_clips, id, &Clip::id);
-        if (it == m_clips.end() || (it->masked == masked && !it->secret))
+        Clip* c = entry(id);
+        if (!c || (c->masked == masked && !c->secret))
             continue;
-        it->masked = masked; // by hand from here on: dots, or shown for good
-        it->secret = false;
+        c->masked = masked; // by hand from here on: dots, or shown for good
+        c->secret = false;
         changed.push_back(id);
     }
     if (changed.empty())
@@ -1394,16 +1443,16 @@ void ClipStore::setMasked(std::span<const qint64> ids, bool masked)
 
 void ClipStore::setNote(qint64 id, const QString& note, int color)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (!m_open || it == m_clips.end())
+    Clip* c = entry(id);
+    if (!m_open || !c)
         return;
     // One line: what a line break or a tab was is a space.
     const QString words = note.simplified().left(kNoteLength);
     const auto hue = static_cast<std::uint8_t>(words.isEmpty() || color < 0 || color > kNoteColors ? 0 : color);
-    if (it->note == words && it->noteColor == hue)
+    if (c->note == words && c->noteColor == hue)
         return;
-    it->note = words;
-    it->noteColor = hue;
+    c->note = words;
+    c->noteColor = hue;
     m_writer->post([id, words, hue](QSqlDatabase& db) {
         QSqlQuery query(db);
         query.prepare(u"UPDATE clips SET note = ?, noteColor = ? WHERE id = ?"_s);
@@ -1416,15 +1465,15 @@ void ClipStore::setNote(qint64 id, const QString& note, int color)
 
 bool ClipStore::setPage(qint64 id, const QString& title, const QString& summary)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (!m_open || it == m_clips.end() || it->kind != ClipKind::Link)
+    Clip* c = entry(id);
+    if (!m_open || !c || c->kind != ClipKind::Link)
         return false;
     const QString name = title.simplified().left(linkpage::kTitleLength);
     const QString words = summary.simplified().left(linkpage::kSummaryLength);
-    if (it->title == name && it->summary == words)
+    if (c->title == name && c->summary == words)
         return true;
-    it->title = name;
-    it->summary = words;
+    c->title = name;
+    c->summary = words;
     m_writer->post([id, name, words](QSqlDatabase& db) {
         QSqlQuery query(db);
         query.prepare(u"UPDATE clips SET title = ?, summary = ? WHERE id = ?"_s);
@@ -1438,11 +1487,11 @@ bool ClipStore::setPage(qint64 id, const QString& title, const QString& summary)
 
 bool ClipStore::setHotkey(qint64 id, const QString& hotkey)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (!m_open || it == m_clips.end())
+    Clip* owner = entry(id);
+    if (!m_open || !owner)
         return false;
     const QString keys = hotkey.trimmed();
-    if (it->hotkey == keys)
+    if (owner->hotkey == keys)
         return true;
     // The keys are one entry's: whichever had them gives them up.
     std::vector<qint64> cleared;
@@ -1454,7 +1503,7 @@ bool ClipStore::setHotkey(qint64 id, const QString& hotkey)
             }
         }
     }
-    it->hotkey = keys;
+    owner->hotkey = keys;
     m_writer->post([id, keys, cleared](QSqlDatabase& db) {
         db.transaction();
         QSqlQuery query(db);
@@ -1470,7 +1519,7 @@ bool ClipStore::setHotkey(qint64 id, const QString& hotkey)
         run(query, "Saving an entry's shortcut");
         db.commit();
     });
-    if (!keys.isEmpty() && it->group == 0) {
+    if (!keys.isEmpty() && owner->group == 0) {
         const qint64 kept[] {id};
         setGroup(kept, kPinned);
     }
@@ -1488,36 +1537,36 @@ qint64 ClipStore::hotkeyEntry(const QString& hotkey) const
 
 ClipStore::TextChange ClipStore::setText(qint64 id, const QString& edited)
 {
-    const auto it = std::ranges::find(m_clips, id, &Clip::id);
-    if (!m_open || it == m_clips.end() || it->kind == ClipKind::Files || it->kind == ClipKind::Image || it->truncated())
+    Clip* edits = entry(id);
+    if (!m_open || !edits || edits->kind == ClipKind::Files || edits->kind == ClipKind::Image || edits->truncated())
         return TextChange::Refused;
     QString words = edited;
     words.replace(u"\r\n"_s, u"\n"_s);
-    if (it->text.contains(u"\r\n"_s))
+    if (edits->text.contains(u"\r\n"_s))
         words.replace(u"\n"_s, u"\r\n"_s);
     if (words.trimmed().isEmpty())
         return TextChange::Refused;
-    if (words == it->text)
+    if (words == edits->text)
         return TextChange::Unchanged;
     const ClipKind kind = kindOfText(words);
     const QByteArray hash = clipHash(kind, words);
     if (!m_keepsDuplicates && std::ranges::any_of(m_clips, [&](const Clip& c) { return c.id != id && c.hash == hash; }))
         return TextChange::Duplicate;
-    it->kind = kind;
-    it->text = words.left(kTextInMemory);
-    it->textLength = words.size();
-    it->hash = hash;
+    edits->kind = kind;
+    edits->text = words.left(kTextInMemory);
+    edits->textLength = words.size();
+    edits->hash = hash;
     // Its formatted versions (and WPS's own copy) would paste the old
     // words, and its look show them.
-    it->html = false;
-    it->rtf = false;
-    it->formats = false;
-    const bool look = it->look;
-    it->look = false;
-    it->formula = ClipFormula::None;
-    it->width = it->height = 0;
-    it->title.clear(); // another address, or none: not that page's
-    it->summary.clear();
+    edits->html = false;
+    edits->rtf = false;
+    edits->formats = false;
+    const bool look = edits->look;
+    edits->look = false;
+    edits->formula = ClipFormula::None;
+    edits->width = edits->height = 0;
+    edits->title.clear(); // another address, or none: not that page's
+    edits->summary.clear();
     m_picturesPending.remove(id);
     m_writer->post([this, id, kind, words, hash, look](QSqlDatabase& db) {
         QSqlQuery query(db);
@@ -1565,13 +1614,13 @@ void ClipStore::moveInGroup(qint64 id, qint64 target)
         std::rotate(from, from + 1, at + 1);
     else
         std::rotate(at, from, from + 1);
-    // Renumbered 0, 1, 2…: groups are small.
+    // Renumbered 0, 1, 2… (a history imported from Ditto is one group of tens of thousands).
     std::vector<std::pair<qint64, qint64>> ranks; // id, rank
     for (std::size_t i = 0; i < order.size(); ++i) {
-        auto it = std::ranges::find(m_clips, order[i], &Clip::id);
-        if (it->rank != static_cast<qint64>(i)) {
-            it->rank = static_cast<qint64>(i);
-            ranks.emplace_back(order[i], it->rank);
+        Clip* c = entry(order[i]);
+        if (c && c->rank != static_cast<qint64>(i)) {
+            c->rank = static_cast<qint64>(i);
+            ranks.emplace_back(order[i], c->rank);
         }
     }
     m_writer->post([ranks](QSqlDatabase& db) {
@@ -1721,6 +1770,7 @@ ClipImportResult ClipStore::importClips(std::vector<ClipImportItem> items, const
     const auto middle = static_cast<std::ptrdiff_t>(m_clips.size());
     m_clips.insert(m_clips.end(), std::make_move_iterator(added.begin()), std::make_move_iterator(added.end()));
     std::inplace_merge(m_clips.begin(), m_clips.begin() + middle, m_clips.end(), newer);
+    reshaped();
 
     m_writer->post([this, context = m_context.get(), fresh = std::move(fresh), written = std::move(written)](QSqlDatabase& db) {
         std::vector<std::pair<qint64, bool>> pictures; // id, saved
@@ -1972,7 +2022,7 @@ std::vector<int> ClipStore::find(const ClipFilter& filter, int* pinnedLeading) c
             shown = c.group == filter.group;
             break;
         }
-        if (shown && (matcher.empty() || matcher.matches(c)))
+        if (shown && (matcher.empty() || matcher.matches(c, m_linkTitles)))
             rows.push_back(static_cast<int>(i));
     }
     // A group's entries in their own order; with pinnedFirst, those in

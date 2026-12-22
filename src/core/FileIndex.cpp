@@ -897,7 +897,7 @@ EntryId FileIndex::addStored(EntryId parent, std::uint32_t nameOffset, std::uint
         if (!e.isDir())
             noteChanged(id);
     }
-    m_live.fetch_add(1, std::memory_order_relaxed);
+    setLive(liveCount() + 1);
     bumpVersion(m_topologyVersion);
     if (e.isDir())
         bumpVersion(m_structureVersion);
@@ -933,7 +933,7 @@ std::size_t FileIndex::remove(EntryId id)
         for (EntryId c = e.isDir() ? links(cur).childOrSize : kNoEntry; c != kNoEntry; c = links(c).nextSibling)
             stack.push_back(c);
     }
-    m_live.fetch_sub(removed, std::memory_order_relaxed);
+    setLive(liveCount() - removed);
     bumpVersion(m_topologyVersion);
     if (wasDir)
         bumpVersion(m_structureVersion);

@@ -163,6 +163,7 @@ winshun_app_test(tst_clipboardclear 90 --preview-results --clipboard-clear --ren
 winshun_test(tst_querysyntax LIBRARIES wscore)
 
 winshun_test(tst_fuzzymatch LIBRARIES wscore)
+winshun_test(tst_packagedapp LIBRARIES wscore)
 # The types and folders listed first (Settings::preferredTypes, preferredFolders).
 winshun_test(tst_preferred LIBRARIES wscore)
 
@@ -209,6 +210,9 @@ winshun_app_test(tst_launcherfilters 90 --preview-results --file-type-folder --r
 # First-run gating and draft/commit behavior in the real App and QML, with
 # temporary profiles and process-local HKCU redirection. No clipboard writes.
 winshun_app_test(tst_onboarding 90 --probe-runtime --onboarding-probe fresh --renderer d3d11)
+
+# The settings search finds, without their pages, what the pages have (GitHub #807); the last few pages stay, no more.
+winshun_app_test(tst_settingssearch 90 --probe-runtime --settings-search-check --renderer d3d11)
 
 # When a portable copy offers to update the index service it installed (GitHub #243).
 winshun_test(tst_serviceupdate INCLUDES app)
@@ -855,6 +859,15 @@ winshun_test(tst_gesturepad
 # case, the longest, after a word or not) and the programs left alone.
 winshun_test(tst_expander SOURCES expander-plugin/Expander.cpp INCLUDES expander-plugin LIBRARIES user32)
 
+# winshun.otp (src/otp-plugin): the codes, the files it imports, the file it
+# keeps the keys in, built in again; then the program itself over its pipe.
+winshun_test(tst_otp
+    SOURCES otp-plugin/Otp.cpp otp-plugin/Import.cpp otp-plugin/Store.cpp
+    INCLUDES otp-plugin plugins-sdk
+    LIBRARIES bcrypt crypt32 user32
+    DEFINITIONS WINSHUN_OTP_EXE="$<TARGET_FILE:WinShunOtp>"
+    DEPENDS WinShunOtp)
+
 # winshun.topmost's windows (src/topmost-plugin/Pins) and the line round one
 # on top (Border), built in again: which windows are the user's, the switch
 # itself and the line's pieces, on windows of the test's own.
@@ -907,6 +920,15 @@ winshun_test(tst_archive
 winshun_test(tst_archivepreview
     LIBRARIES wscore miniz psapi
     DEFINITIONS WINSHUN_ARCHIVE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/archives"
+    DEPENDS WinShunExtract)
+
+# The pages of a PDF in the preview (GitHub #813): what the document reader
+# draws of them (WinShunExtract.exe, kept open through DocExtractor), the thread
+# that asks for it (src/app/PdfPageRenderer) and where each page is (PdfPageModel).
+winshun_test(tst_pdfpreview
+    SOURCES app/PdfPageModel.cpp app/PdfPageModel.h app/PdfPageRenderer.cpp
+    INCLUDES app
+    LIBRARIES wscore Qt6::Quick
     DEPENDS WinShunExtract)
 
 # winshun.bookmarks (src/bookmarks-plugin/Bookmarks), built in again: reading
@@ -1128,6 +1150,10 @@ winshun_test(tst_pinhistory LIBRARIES wscapture PROPERTIES ENVIRONMENT "QT_QPA_P
 # 晾衣绳 (src/capture/Clothesline): where the pictures hang, when the line comes
 # down and goes back, and what hangs with its files (only its own are deleted).
 winshun_test(tst_clothesline LIBRARIES wscapture PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# 拼图 (#802, src/capture/Collage): where each picture goes down or across,
+# the bounds of gaps and size, and the pixels of the whole and its preview.
+winshun_test(tst_collage LIBRARIES wscapture)
 
 # Pin groups (#451): pure group store CRUD/cycling/JSON serialization plus real
 # PinManager visibility switching, moving, non-destructive deletion, and closeOthers.

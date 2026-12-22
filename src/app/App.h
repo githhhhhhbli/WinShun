@@ -295,8 +295,8 @@ private:
     bool settingsShown() const; // the settings window on show (it is kept, hidden, once made)
     void settingsFirstFrame(int opening); // after the first frame of an opening: what waited for it
     // The settings window put pages away: once their objects are gone, what
-    // they held goes back (and, closed, what the window draws with).
-    void settingsPagesWentAway(bool open);
+    // they held goes back.
+    void settingsPagesWentAway();
     bool showOnboarding(const StartOptions& options);
     void revealOnboarding(); // the guide's window up and in front
     void finishOnboarding(const StartOptions& options);
@@ -716,6 +716,8 @@ private:
     void applyAppearance(); // the chosen theme and language
     void applySearchShadow(); // 搜索框阴影 on the launcher (GitHub #412)
     QString trayTooltip() const;
+    bool trayBadge() const; // a newer Win顺, or plugin versions waiting for the user
+    void refreshTrayBadge(); // the tray icon's dot and its tooltip
     QString doubleCtrlName() const;
     void updateDoubleTapActions();
     bool invokePluginAction(QStringView encoded);
@@ -1314,6 +1316,7 @@ private:
     QString m_pluginRecoveryMessage;
     bool m_pluginRecoveryBusy = false;
     int m_pluginsUpdatedAtStart = 0; // what PluginUpdates::prepare put in place, for the "updated" notice
+    bool m_trayBadge = false; // the dot as last logged (refreshTrayBadge)
     QString m_renderer; // the one in use; changing it takes a restart
     QString m_language; // resolved: zh or en
     QTranslator m_translator; // English; the source strings are Chinese

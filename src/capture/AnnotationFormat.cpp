@@ -76,6 +76,8 @@ QJsonObject styleJson(Kind kind, const Style& s)
         o[u"hollowArrow"_s] = true;
     if (kind == Kind::Arrow && s.taperedArrow)
         o[u"taperedArrow"_s] = true;
+    if (kind == Kind::Arrow && s.doubleArrow)
+        o[u"doubleArrow"_s] = true;
     if (kind == Kind::Line && s.endBars)
         o[u"endBars"_s] = true;
     if (kind == Kind::Marker && s.markerMode != MarkerMode::Freehand)
@@ -102,6 +104,12 @@ QJsonObject styleJson(Kind kind, const Style& s)
         o[u"textStroke"_s] = s.textStroke;
     if (s.textStrokeColor != 0)
         o[u"textStrokeColor"_s] = colorHex(s.textStrokeColor);
+    if (kind == Kind::Text && s.tiled) {
+        o[u"tiled"_s] = true;
+        o[u"tileOpacity"_s] = s.tileOpacity;
+        o[u"tileAngle"_s] = s.tileAngle;
+        o[u"tileGap"_s] = s.tileGap;
+    }
     if (redact || s.redact != defaults.redact)
         o[u"redact"_s] = redactModeName(s.redact);
     if (redact || s.shape != defaults.shape)
@@ -129,6 +137,7 @@ Style styleFrom(Kind kind, const QJsonObject& o)
     if (kind == Kind::Arrow) {
         s.hollowArrow = o.value(u"hollowArrow"_s).toBool();
         s.taperedArrow = o.value(u"taperedArrow"_s).toBool();
+        s.doubleArrow = !s.taperedArrow && o.value(u"doubleArrow"_s).toBool();
     }
     if (kind == Kind::Line)
         s.endBars = o.value(u"endBars"_s).toBool();
@@ -158,6 +167,12 @@ Style styleFrom(Kind kind, const QJsonObject& o)
         s.textStroke = int(std::min<qint64>(*stroke, kMaxTextStroke)); // a crafted file cannot ask for a huge ring
     if (const auto color = parseColor(o.value(u"textStrokeColor"_s).toString()))
         s.textStrokeColor = *color | 0xff000000u;
+    if (kind == Kind::Text && o.value(u"tiled"_s).toBool()) {
+        s.tiled = true;
+        s.tileOpacity = int(wholeFrom(o.value(u"tileOpacity"_s), 10, 100).value_or(s.tileOpacity));
+        s.tileAngle = int(wholeFrom(o.value(u"tileAngle"_s), -90, 90).value_or(s.tileAngle));
+        s.tileGap = int(wholeFrom(o.value(u"tileGap"_s), 0, kMaxStyleValue).value_or(s.tileGap));
+    }
     if (const auto mode = redactModeFromName(o.value(u"redact"_s).toString()))
         s.redact = *mode;
     if (const auto shape = redactShapeFromName(o.value(u"shape"_s).toString()))
@@ -200,6 +215,8 @@ QJsonObject itemJson(const Item& item)
         o[u"pinned"_s] = *item.pinned;
     if (item.kind == Kind::Redact || item.seed != 0)
         o[u"seed"_s] = seedText(item.seed);
+    if (item.ofPicture)
+        o[u"ofPicture"_s] = true;
     return o;
 }
 
@@ -240,6 +257,7 @@ std::optional<Item> itemFrom(const QJsonObject& o)
     const quint64 seed = o.value(u"seed"_s).toString().toULongLong(&ok, 16);
     if (ok)
         item.seed = seed;
+    item.ofPicture = item.kind == Kind::Redact && o.value(u"ofPicture"_s).toBool();
     const qsizetype needed = isLineItem(item) || isBoxItem(item) ? 2 : 1; // a brush and a lasso: any stroke
     if (item.points.size() < needed)
         return std::nullopt;

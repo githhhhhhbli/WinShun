@@ -45,6 +45,14 @@
         <translation>Заострённая стрелка: плавно расширяется к острию</translation>
     </message>
     <message>
+        <source>双向</source>
+        <translation>Двойная</translation>
+    </message>
+    <message>
+        <source>双向箭头：两头都有箭头</source>
+        <translation>Двойная стрелка: острие с обоих концов</translation>
+    </message>
+    <message>
         <source>尺寸线</source>
         <translation>Размер</translation>
     </message>
@@ -59,6 +67,10 @@
     <message>
         <source>模糊</source>
         <translation>Размытие</translation>
+    </message>
+    <message>
+        <source>把画面糊开，还看得出大概的颜色；密码、证件号请用马赛克或纯色</source>
+        <translation>Размывает картинку, цвета остаются видны; пароли и номера документов лучше закрыть мозаикой или заливкой</translation>
     </message>
     <message>
         <source>纯色</source>
@@ -155,6 +167,38 @@
     <message>
         <source>描边颜色：开启后，色块改为选描边的颜色</source>
         <translation>Цвет обводки: при включении выбирается цвет обводки</translation>
+    </message>
+    <message>
+        <source>水印</source>
+        <translation>Водяной знак</translation>
+    </message>
+    <message>
+        <source>改回一处文字</source>
+        <translation>Снова одна надпись</translation>
+    </message>
+    <message>
+        <source>文字斜着铺满整张图，下次一点就用上次的字</source>
+        <translation>Текст повторяется под наклоном по всему изображению; в следующий раз тот же текст ставится одним щелчком</translation>
+    </message>
+    <message>
+        <source>水印的不透明度 %1%（点一下换一档，滚轮微调）</source>
+        <translation>Непрозрачность водяного знака %1% (щелчок — следующее значение, колесо — точнее)</translation>
+    </message>
+    <message>
+        <source>倾斜 %1°</source>
+        <translation>Наклон %1°</translation>
+    </message>
+    <message>
+        <source>文字的倾斜角度（点一下换一档，滚轮微调）</source>
+        <translation>Угол наклона текста (щелчок — следующее значение, колесо — точнее)</translation>
+    </message>
+    <message>
+        <source>间距 %1</source>
+        <translation>Шаг %1</translation>
+    </message>
+    <message>
+        <source>两处文字隔多远（点一下换一档，滚轮微调）</source>
+        <translation>Расстояние между надписями (щелчок — следующее значение, колесо — точнее)</translation>
     </message>
     <message>
         <source>自动</source>
@@ -314,11 +358,11 @@
     </message>
     <message>
         <source>直线</source>
-        <translation>Прямая линия</translation>
+        <translation>Прямая</translation>
     </message>
     <message>
         <source>折线</source>
-        <translation>Ломаная линия</translation>
+        <translation>Ломаная</translation>
     </message>
     <message>
         <source>曲线</source>
@@ -441,11 +485,11 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Подвесить на сушилку</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>挂到晾衣绳：挂在屏幕顶部，之后单击复制或拖进别的程序；不改剪贴板</source>
-        <translation>Подвесить на сушилку: вдоль верхней края экрана, затем кликните и скопируйте или перетащите в другую программу позже; буфер обмена не изменится</translation>
+        <translation>Повесить на верёвку: вдоль верхнего края экрана, чтобы потом кликнуть и скопировать или перетащить в другую программу; буфер обмена не меняется</translation>
     </message>
     <message>
         <source>选择：点选画好的标注，再移动、修改或删除</source>
@@ -649,7 +693,7 @@
     </message>
     <message>
         <source>挂到晾衣绳：挂在屏幕顶部，不改剪贴板</source>
-        <translation>Подвесить на веревочку: по верх экрана, буфер обмена не менять</translation>
+        <translation>Повесить на верёвку: вдоль верхнего края экрана, буфер обмена не меняется</translation>
     </message>
     <message>
         <source>隐藏 / 显示工具条</source>
@@ -771,6 +815,18 @@
         <source>识别表格：安装增强文字识别后继续，安装后可离线使用</source>
         <translation>Чтение таблицы: установите улучшенное распознавание текста, чтобы продолжить, после установки работает офлайн</translation>
     </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
+    </message>
+    <message>
+        <source>加入拼图：和别的截图、贴图排成一张，再复制或保存；不改剪贴板</source>
+        <translation>Добавить в коллаж: сложить с другими скриншотами и закреплёнными снимками в одну картинку, затем скопировать или сохранить; буфер обмена не изменится</translation>
+    </message>
+    <message>
+        <source>加入拼图：和别的截图、贴图排成一张，不改剪贴板</source>
+        <translation>Добавить в коллаж: одна картинка с другими скриншотами и снимками, буфер обмена не изменится</translation>
+    </message>
 </context>
 <context>
     <name>Annotation</name>
@@ -817,6 +873,10 @@
     <message>
         <source>另起一组</source>
         <translation>Новая группа</translation>
+    </message>
+    <message>
+        <source>水印</source>
+        <translation>Водяной знак</translation>
     </message>
     <message>
         <source>改起始值</source>
@@ -978,7 +1038,7 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Повесить на сушилку</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>移动选区，加 Shift 改大小</source>
@@ -1701,7 +1761,7 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Повесить на веревочку</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>截图并直接贴图</source>
@@ -1737,27 +1797,27 @@
     </message>
     <message>
         <source>截图挂在屏幕顶部的一根绳上，平时收在屏幕外。单击复制，拖到聊天窗口、文档或文件夹里就是图片文件，双击继续编辑，右键还有贴到屏幕、识别文字、固定等。也可以从托盘菜单“截图 › 贴图 › 截图晾衣绳”放下它</source>
-        <translation>Скриншоты висят на веревочке вдоль верхнего края экрана, скрыты за его пределами. Клик — копировать, перетащить в чат, документ или папку — загрузится как файл изображения, двойной клик — продолжить редактирование, правая кнопка — закрепить на экране, распознать текст и многое другое. В меню трея «Скриншот › Закрепленные › Веревочка» опустит веревочку.</translation>
+        <translation>Скриншоты висят на верёвке вдоль верхнего края экрана и прячутся за ним, пока не понадобятся. Клик — скопировать; перетащить в чат, документ или папку — будет файл изображения; двойной клик — продолжить редактирование; правый клик — закрепить на экране, распознать текст, оставить на верёвке и другое. Опустить верёвку можно и из меню в трее: «Скриншот › Закреплённые снимки › Верёвка для скриншотов»</translation>
     </message>
     <message>
         <source>复制、保存或贴图的截图也自动挂上</source>
-        <translation>Скриншоты, скопированные, сохраненные или закрепленные, автоматически висят на веревочке</translation>
+        <translation>Вешать на верёвку и скопированные, сохранённые или закреплённые скриншоты</translation>
     </message>
     <message>
         <source>关着时绳上只挂你送上去的图：截图或编辑时按 F4（可在“按键”里改）或点工具条上的衣架按钮，贴图上按 F4 或右键“挂到晾衣绳”，资源管理器里右键图片也有这一项。打开后每张复制、保存或贴图的截图都会自己上绳</source>
-        <translation>Выключено: на веревочке висят только те картинки, которые вы туда отправили. При захвате или редактировании нажмите F4 (можно изменить в разделе Клавиши) или кнопку-повис на панели инструментов; на закрепленном F4 или «Повесить на веревочку» в меню; в проводнике меню изображения тоже есть это. Включено: каждая скриншот, который вы скопировали, сохранили или закрепили, сам висит на веревочке</translation>
+        <translation>Выключено: на верёвке висят только картинки, которые вы туда отправили. При захвате или редактировании — F4 (можно изменить в разделе «Клавиши») или кнопка с вешалкой на панели; на закреплённом снимке — F4 или «Повесить на верёвку» в его меню; в Проводнике этот пункт есть в меню картинки. Включено: каждый скриншот, который вы копируете, сохраняете или закрепляете, тоже вешается на верёвку сам</translation>
     </message>
     <message>
         <source>自动;全部;一刀切;手动;挑选;只挂;不挂;F4;auto;manual;hang</source>
-        <translation>авто;авто;все;любое;ручное;выбрать;выбрать;только;повесить;F4</translation>
+        <translation>авто;все;каждый;вручную;выбрать;только;повесить;верёвка;F4</translation>
     </message>
     <message>
         <source>自动挂上时放下来看一眼</source>
-        <translation>Показать веревочку на мгновение при автоматическом закреплении</translation>
+        <translation>Показывать верёвку на мгновение, когда картинка вешается сама</translation>
     </message>
     <message>
         <source>截图自动挂上时晾衣绳滑下来约 2 秒，新图挂在最右边；鼠标移上去就留住。你自己送上去的图总会放下来给你看</source>
-        <translation>При автоматическом добавлении снимка лента появляется на 2 секунды. Новый снимок справа. Наведите указатель, чтобы оставить ленту открытой. При ручном добавлении лента открывается всегда.</translation>
+        <translation>Когда скриншот вешается сам, верёвка опускается примерно на 2 секунды, новая картинка — справа; наведите на неё указатель, и она останется. Картинку, которую вы отправили сами, верёвка показывает всегда</translation>
     </message>
     <message>
         <source>延时截图</source>
@@ -2055,7 +2115,7 @@
     </message>
     <message>
         <source>截图晾衣绳</source>
-        <translation>Линия для скриншотов</translation>
+        <translation>Верёвка для скриншотов</translation>
     </message>
     <message>
         <source>把截图挂在屏幕顶部</source>
@@ -2067,7 +2127,7 @@
     </message>
     <message>
         <source>鼠标在屏幕顶边中间三分之一处停一下，晾衣绳就滑下来，移开后自动收起。只是路过、按着鼠标键或有程序全屏时不会放下</source>
-        <translation>Задержите указатель в средней трети верхнего края экрана, чтобы открыть ленту. Она скроется, когда вы уберёте мышь. При перетаскивании и в полноэкранном режиме лента не открывается.</translation>
+        <translation>Задержите указатель в средней трети верхнего края экрана — верёвка опустится, а когда указатель уйдёт, поднимется. Не опускается, если указатель лишь проходит мимо, зажата кнопка мыши или программа открыта во весь экран</translation>
     </message>
     <message>
         <source>同时要按住的键</source>
@@ -2075,7 +2135,7 @@
     </message>
     <message>
         <source>选 Ctrl 或 Shift 后，要按住它、鼠标又停在顶边中间才放下，平时鼠标碰到顶边不会放下。放下后可以松开键</source>
-        <translation>Лента откроется, если задержать указатель у верхнего края с нажатой клавишей Ctrl или Shift. Затем клавишу можно отпустить.</translation>
+        <translation>С выбранной Ctrl или Shift верёвка опускается, только если держать эту клавишу и задержать указатель в середине верхнего края; просто так, от касания края, она не опустится. Когда опустилась, клавишу можно отпустить</translation>
     </message>
     <message>
         <source>按住;按键;误触;不想显示;Ctrl;Shift;hold;key</source>
@@ -2091,15 +2151,15 @@
     </message>
     <message>
         <source>鼠标在绳上的某张图上停一下，就在它下方按原始大小显示这张图（屏幕放不下时缩小到放得下），移开就收起；单击、拖动和右键照常</source>
-        <translation>Наведите указатель на картинку на линии — она отобразится под ней на естественном размере (масштабируется под экран, если она больше); исчезнет, когда указатель уйдёт. Клики, перетаскивания и контекстное меню правой кнопкой работают как обычно</translation>
+        <translation>Задержите указатель на картинке на верёвке — под ней она покажется в своём размере (если больше экрана — уменьшится до экрана); исчезнет, когда указатель уйдёт. Клики, перетаскивание и контекстное меню работают как обычно</translation>
     </message>
     <message>
         <source>最多挂几张</source>
-        <translation>Картинок на линии</translation>
+        <translation>Картинок на верёвке</translation>
     </message>
     <message>
         <source>挂满后最早的一张让位给新的，右键“固定在绳上”的不会被挤掉</source>
-        <translation>Когда линия заполнена, самая старая картинка освобождает место для новой; картинка с опцией «Закрепить на линии» не будет сдвинута</translation>
+        <translation>Когда на верёвке нет места, самая старая картинка уступает его новой; картинка, отмеченная «Закрепить на верёвке», остаётся</translation>
     </message>
     <message>
         <source>6 张</source>
@@ -2115,7 +2175,7 @@
     </message>
     <message>
         <source>玻璃丝：一根透明的细线和小白夹，图片不加边框，尽量不打扰桌面；麻绳木夹：麻绳、小木夹，图片带一圈相纸白边</source>
-        <translation>Стеклянная нить: прозрачная тонкая нить и маленький белый зажим, картинки без рамки, минимум мешают столу. Нить и гвозди: нить, маленькие деревянные гвозди, вокруг каждой картинки белая рамка как у печати</translation>
+        <translation>Стеклянная нить: тонкая прозрачная нить и маленькая белая прищепка, картинки без рамки, почти не мешают рабочему столу. Бечёвка и прищепки: бечёвка, маленькие деревянные прищепки, вокруг каждой картинки белая рамка, как у фотоснимка</translation>
     </message>
     <message>
         <source>样式</source>
@@ -2127,11 +2187,11 @@
     </message>
     <message>
         <source>麻绳木夹</source>
-        <translation>Нить и гвозди</translation>
+        <translation>Бечёвка и прищепки</translation>
     </message>
     <message>
         <source>双击绳上的图</source>
-        <translation>Двойной клик по картинке на линии</translation>
+        <translation>Двойной клик по картинке на верёвке</translation>
     </message>
     <message>
         <source>编辑：打开编辑窗口，原来的标注还能改；贴到屏幕：钉在屏幕上，可缩放、移动；识别文字：读出图里的字。单击始终是复制，三项在右键菜单里都有</source>
@@ -2144,6 +2204,10 @@
     <message>
         <source>贴到屏幕</source>
         <translation>Прикрепить к экрану</translation>
+    </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
     </message>
 </context>
 <context>
@@ -2350,11 +2414,15 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Подвесить на веревочку</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>识别表格</source>
         <translation>Распознать таблицу</translation>
+    </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
     </message>
 </context>
 <context>
@@ -2391,6 +2459,161 @@
     </message>
 </context>
 <context>
+    <name>CollagePanel</name>
+    <message>
+        <source>拼图</source>
+        <translation>Коллаж</translation>
+    </message>
+    <message>
+        <source>%1 张，拖动调整顺序</source>
+        <translation>Картинок: %1; перетащите, чтобы изменить порядок</translation>
+    </message>
+    <message>
+        <source>图片</source>
+        <translation>Картинки</translation>
+    </message>
+    <message>
+        <source>第 %1 张，%2 像素</source>
+        <translation>Картинка %1, %2 пикс.</translation>
+    </message>
+    <message>
+        <source>第 %1 张</source>
+        <translation>Картинка %1</translation>
+    </message>
+    <message>
+        <source>去掉第 %1 张</source>
+        <translation>Убрать картинку %1</translation>
+    </message>
+    <message>
+        <source>粘贴图片</source>
+        <translation>Вставить картинку</translation>
+    </message>
+    <message>
+        <source>把剪贴板里的图片加进来（Ctrl+V）</source>
+        <translation>Добавить картинку из буфера обмена (Ctrl+V)</translation>
+    </message>
+    <message>
+        <source>截图时按 %1 或点工具条上的“加入拼图”，把截图加进来</source>
+        <translation>При снимке экрана нажмите %1 или «Добавить в коллаж» на панели, чтобы добавить его сюда</translation>
+    </message>
+    <message>
+        <source>截图时点工具条上的“加入拼图”，把截图加进来</source>
+        <translation>При снимке экрана нажмите «Добавить в коллаж» на панели, чтобы добавить его сюда</translation>
+    </message>
+    <message>
+        <source>贴图、晾衣绳的右键菜单里也有；还可以把图片拖到这里，或按 Ctrl+V 粘贴</source>
+        <translation>Это есть и в контекстном меню закреплённых снимков и верёвки; картинки можно также перетащить сюда или вставить через Ctrl+V</translation>
+    </message>
+    <message>
+        <source>排列</source>
+        <translation>Расположение</translation>
+    </message>
+    <message>
+        <source>竖着排</source>
+        <translation>Вертикально</translation>
+    </message>
+    <message>
+        <source>横着排</source>
+        <translation>Горизонтально</translation>
+    </message>
+    <message>
+        <source>对齐</source>
+        <translation>Выравнивание</translation>
+    </message>
+    <message>
+        <source>靠左</source>
+        <translation>Слева</translation>
+    </message>
+    <message>
+        <source>居中</source>
+        <translation>По центру</translation>
+    </message>
+    <message>
+        <source>靠右</source>
+        <translation>Справа</translation>
+    </message>
+    <message>
+        <source>靠上</source>
+        <translation>Сверху</translation>
+    </message>
+    <message>
+        <source>靠下</source>
+        <translation>Снизу</translation>
+    </message>
+    <message>
+        <source>图片之间</source>
+        <translation>Между картинками</translation>
+    </message>
+    <message>
+        <source>像素</source>
+        <translation>пикс.</translation>
+    </message>
+    <message>
+        <source>图片之间的距离</source>
+        <translation>Расстояние между картинками</translation>
+    </message>
+    <message>
+        <source>四周留白</source>
+        <translation>Поля</translation>
+    </message>
+    <message>
+        <source>背景：%1</source>
+        <translation>Фон: %1</translation>
+    </message>
+    <message>
+        <source>背景</source>
+        <translation>Фон</translation>
+    </message>
+    <message>
+        <source>白色</source>
+        <translation>Белый</translation>
+    </message>
+    <message>
+        <source>浅灰</source>
+        <translation>Светло-серый</translation>
+    </message>
+    <message>
+        <source>黑色</source>
+        <translation>Чёрный</translation>
+    </message>
+    <message>
+        <source>透明</source>
+        <translation>Прозрачный</translation>
+    </message>
+    <message>
+        <source>太长了，拼不出来：去掉几张或换个方向</source>
+        <translation>Слишком длинно: уберите несколько картинок или смените направление</translation>
+    </message>
+    <message>
+        <source>拼成 %1 像素</source>
+        <translation>Итог: %1 пикс.</translation>
+    </message>
+    <message>
+        <source>编辑</source>
+        <translation>Редактировать</translation>
+    </message>
+    <message>
+        <source>在编辑窗口里打开拼好的图，加标注、裁剪</source>
+        <translation>Открыть коллаж в окне редактирования, чтобы добавить пометки или обрезать</translation>
+    </message>
+    <message>
+        <source>贴图</source>
+        <translation>Закрепить</translation>
+    </message>
+    <message>
+        <source>另存为…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
+        <source>保存</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>Копировать</translation>
+    </message>
+</context>
+<context>
     <name>EditWindow</name>
     <message>
         <source>拖动边或角，裁剪图片</source>
@@ -2409,11 +2632,11 @@
     <name>FormulaPanel</name>
     <message>
         <source>论文、公式编辑器</source>
-        <translation>Научные статьи, редакторы</translation>
+        <translation>Статьи, редакторы</translation>
     </message>
     <message>
         <source>笔记软件，$$ 包围</source>
-        <translation>Приложения для заметок, в $$</translation>
+        <translation>Заметки, в $$</translation>
     </message>
     <message>
         <source>Word 公式</source>
@@ -2421,7 +2644,7 @@
     </message>
     <message>
         <source>粘贴到 Word 即为公式</source>
-        <translation>Редактируется в Word</translation>
+        <translation>Правится в Word</translation>
     </message>
     <message>
         <source>Typst 文档</source>
@@ -2466,6 +2689,10 @@
     <message>
         <source>复制格式</source>
         <translation>Копировать как</translation>
+    </message>
+    <message>
+        <source>将复制的内容</source>
+        <translation>Что будет скопировано</translation>
     </message>
     <message>
         <source>导出</source>
@@ -2651,6 +2878,10 @@
     <message>
         <source>保存</source>
         <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>另存为…</source>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
         <source>复制</source>
@@ -3622,7 +3853,7 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Повесить на штану для белья</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>显示光标</source>
@@ -3716,6 +3947,10 @@
         <source>录屏</source>
         <translation>Запись</translation>
     </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
+    </message>
 </context>
 <context>
     <name>ws::capture::CaptureOcr</name>
@@ -3800,7 +4035,7 @@
     </message>
     <message>
         <source>截图晾衣绳已关闭，在截图设置里打开后才能挂</source>
-        <translation>Линия для белья на скриншоте выключена; включите её в настройках скриншота, чтобы повесить картинки</translation>
+        <translation>Верёвка для скриншотов выключена; включите её в настройках скриншота, чтобы вешать картинки</translation>
     </message>
     <message>
         <source>%1 : %2</source>
@@ -3918,6 +4153,10 @@
         <translation>Не удалось сохранить в %1 (недостаточно места на диске)</translation>
     </message>
     <message>
+        <source>无法保存为 JPEG：JPEG 图片最长 65535 像素，这张有 %1 像素。请存成 PNG 或 PDF</source>
+        <translation>Не удалось сохранить в JPEG: изображение JPEG может быть не длиннее 65535 пикселей, а это — %1. Сохраните его в PNG или PDF</translation>
+    </message>
+    <message>
         <source>无法保存到 %1</source>
         <translation>Не удалось сохранить в %1</translation>
     </message>
@@ -4009,6 +4248,18 @@
     <message>
         <source>关闭其他</source>
         <translation>Закрыть остальные</translation>
+    </message>
+    <message>
+        <source>隐藏</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>隐藏其他</source>
+        <translation>Скрыть остальные</translation>
+    </message>
+    <message>
+        <source>显示隐藏的贴图（%1）</source>
+        <translation>Показать скрытые пины (%1)</translation>
     </message>
     <message>
         <source>展开</source>
@@ -4136,7 +4387,7 @@
     </message>
     <message>
         <source>挂到晾衣绳</source>
-        <translation>Подвесить на веревочку</translation>
+        <translation>Повесить на верёвку</translation>
     </message>
     <message>
         <source>保存到原文件（%1）</source>
@@ -4229,6 +4480,10 @@
     <message>
         <source>识别文字（安装增强识别…）</source>
         <translation>Распознать текст (установить улучшенное распознавание…)</translation>
+    </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
     </message>
 </context>
 <context>
@@ -4722,11 +4977,11 @@
     </message>
     <message>
         <source>没能挂到晾衣绳</source>
-        <translation>Не удалось повесить на веревочную стяжку</translation>
+        <translation>Не удалось повесить на верёвку</translation>
     </message>
     <message>
         <source>截图晾衣绳已关闭，请在“截图设置 › 截图 › 截图晾衣绳”里打开。</source>
-        <translation>Скриншотная веревочная стяжка выключена; включите в настройках скриншота › Скриншот › Веревочная стяжка.</translation>
+        <translation>Верёвка для скриншотов выключена; включите её в настройках скриншота › Скриншот › Верёвка для скриншотов.</translation>
     </message>
     <message>
         <source>读不出这张图片。</source>
@@ -4841,6 +5096,18 @@
         <translation>Скрыть все закрепленные</translation>
     </message>
     <message>
+        <source>显示隐藏的贴图（%1）</source>
+        <translation>Показать скрытые пины (%1)</translation>
+    </message>
+    <message>
+        <source>贴图已隐藏</source>
+        <translation>Пин скрыт</translation>
+    </message>
+    <message>
+        <source>要找回来：右键点托盘图标，在“截图 › 贴图”里选“显示全部贴图”</source>
+        <translation>Чтобы вернуть его, щёлкните правой кнопкой значок в трее: «Скриншот › Пины › Показать все»</translation>
+    </message>
+    <message>
         <source>全部置顶</source>
         <translation>Все на вершине</translation>
     </message>
@@ -4882,7 +5149,7 @@
     </message>
     <message>
         <source>截图晾衣绳</source>
-        <translation>Скриншот сушилка</translation>
+        <translation>Верёвка для скриншотов</translation>
     </message>
     <message>
         <source>开始</source>
@@ -4928,6 +5195,65 @@
         <source>贴图</source>
         <comment>tray submenu</comment>
         <translation>Закреплённые снимки</translation>
+    </message>
+    <message>
+        <source>没能打开编辑窗口</source>
+        <translation>Не удалось открыть окно редактирования</translation>
+    </message>
+    <message>
+        <source>拼图</source>
+        <translation>Коллаж</translation>
+    </message>
+    <message>
+        <source>没能打开拼图窗口。</source>
+        <translation>Не удалось открыть окно коллажа.</translation>
+    </message>
+    <message numerus="yes">
+        <source>有 %n 个文件不是能读出来的图片，没有加进来</source>
+        <translation>
+            <numerusform>%n файл не удалось прочитать как картинку, он не добавлен</numerusform>
+            <numerusform>%n файла не удалось прочитать как картинки, они не добавлены</numerusform>
+            <numerusform>%n файлов не удалось прочитать как картинки, они не добавлены</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>剪贴板里是文字，不是图片</source>
+        <translation>В буфере обмена текст, а не картинка</translation>
+    </message>
+    <message>
+        <source>剪贴板正被别的程序占用，请稍后再试</source>
+        <translation>Буфер обмена занят другой программой; попробуйте чуть позже</translation>
+    </message>
+    <message>
+        <source>剪贴板里的图片读不出来，请重新复制</source>
+        <translation>Картинку из буфера обмена не удалось прочитать; скопируйте её снова</translation>
+    </message>
+    <message>
+        <source>剪贴板里没有图片</source>
+        <translation>В буфере обмена нет картинки</translation>
+    </message>
+</context>
+<context>
+    <name>ws::captureplugin::CaptureCollage</name>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <source>只能拖入电脑上的图片文件</source>
+        <translation>Сюда можно перетащить только файлы картинок с этого компьютера</translation>
+    </message>
+    <message>
+        <source>太长了，拼不出来：去掉几张或换个方向</source>
+        <translation>Слишком длинно: уберите несколько картинок или смените направление</translation>
+    </message>
+    <message>
+        <source>内存不够，拼不出这么大的图，去掉几张再试</source>
+        <translation>Не хватает памяти для такой большой картинки; уберите несколько и попробуйте снова</translation>
+    </message>
+    <message>
+        <source>已复制</source>
+        <translation>Скопировано</translation>
     </message>
 </context>
 <context>
@@ -5005,7 +5331,7 @@
     </message>
     <message>
         <source>固定在绳上</source>
-        <translation>Закрепить на линии</translation>
+        <translation>Закрепить на верёвке</translation>
     </message>
     <message>
         <source>复制为文件</source>
@@ -5039,12 +5365,16 @@
         <source>全部取下（固定的留下）</source>
         <translation>Снять все (закрепленные останутся)</translation>
     </message>
+    <message>
+        <source>加入拼图</source>
+        <translation>Добавить в коллаж</translation>
+    </message>
 </context>
 <context>
     <name>ws::captureplugin::LineWindow</name>
     <message>
         <source>截图时点工具条上的衣架按钮，图就挂在这里</source>
-        <translation>Нажмите кнопку «Вешалка» на панели захвата, чтобы повесить картинку</translation>
+        <translation>Нажмите кнопку с вешалкой на панели захвата, чтобы повесить картинку сюда</translation>
     </message>
     <message>
         <source>已复制</source>

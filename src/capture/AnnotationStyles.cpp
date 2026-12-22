@@ -203,6 +203,21 @@ QList<int> strokePresets()
     return {1, 2, 3};
 }
 
+QList<int> tileOpacityPresets()
+{
+    return {15, 30, 50, 80};
+}
+
+QList<int> tileAnglePresets()
+{
+    return {0, 30, 45};
+}
+
+QList<int> tileGapPresets()
+{
+    return {30, 60, 120, 200};
+}
+
 QList<int> brushWidths()
 {
     return {16, 24, 36};
@@ -247,6 +262,40 @@ void StyleMemory::reset(Kind kind)
     m_tools[std::size_t(kind)] = defaults(kind);
 }
 
+Style StyleMemory::watermarkStyle(qreal dpr) const
+{
+    Style s;
+    s.color = m_watermark.color;
+    s.fontPx = toImagePx(m_watermark.size, dpr);
+    s.bold = m_watermark.bold;
+    s.tiled = true;
+    s.tileOpacity = m_watermark.opacity;
+    s.tileAngle = m_watermark.angle;
+    s.tileGap = toImagePx(m_watermark.gap, dpr);
+    return s;
+}
+
+void StyleMemory::rememberWatermark(const Style& style, qreal dpr)
+{
+    m_watermark.color = style.color | 0xff000000u;
+    m_watermark.size = std::min(kMaxLogical, toLogicalPx(style.fontPx, dpr));
+    m_watermark.bold = style.bold;
+    m_watermark.opacity = std::clamp(style.tileOpacity, 10, 100);
+    m_watermark.angle = std::clamp(style.tileAngle, -90, 90);
+    m_watermark.gap = std::clamp(toLogicalPx(style.tileGap, dpr), kMinTileGap, kMaxTileGap);
+}
+
+void StyleMemory::setWatermarkWords(const QString& words)
+{
+    if (!words.trimmed().isEmpty() && words.size() <= kMaxWatermarkWords)
+        m_watermark.words = words;
+}
+
+void StyleMemory::resetWatermark()
+{
+    m_watermark = Watermark {.words = m_watermark.words};
+}
+
 NumberFormat StyleMemory::numberFormat() const
 {
     return m_tools[std::size_t(Kind::Number)].format;
@@ -273,6 +322,16 @@ StyleMemory StyleMemory::fromJson(const QString& json)
     const QJsonValue version = root.value(u"version"_s);
     if (!version.isUndefined() && version.toInt(0) != 1)
         return memory;
+    if (const QJsonObject o = root.value(u"watermark"_s).toObject(); !o.isEmpty()) {
+        Watermark& w = memory.m_watermark;
+        w.color = parseColor(o.value(u"color"_s).toString()).value_or(w.color);
+        readSize(o.value(u"size"_s), w.size);
+        w.bold = o.value(u"bold"_s).toBool(w.bold);
+        readPercent(o.value(u"opacity"_s), w.opacity);
+        w.angle = std::clamp(o.value(u"angle"_s).toInt(w.angle), -90, 90);
+        w.gap = std::clamp(o.value(u"gap"_s).toInt(w.gap), kMinTileGap, kMaxTileGap);
+        memory.setWatermarkWords(o.value(u"words"_s).toString());
+    }
     for (auto it = root.constBegin(); it != root.constEnd(); ++it) {
         const std::optional<Kind> kind = kindFromName(it.key());
         if (!kind || !it.value().isObject())
@@ -303,6 +362,7 @@ StyleMemory StyleMemory::fromJson(const QString& json)
         if (*kind == Kind::Arrow) {
             t.hollowArrow = o.value(u"hollowArrow"_s).toBool();
             t.taperedArrow = o.value(u"taperedArrow"_s).toBool();
+            t.doubleArrow = !t.taperedArrow && o.value(u"doubleArrow"_s).toBool();
         }
         if (*kind == Kind::Line)
             t.endBars = o.value(u"endBars"_s).toBool();
@@ -380,6 +440,8 @@ QString StyleMemory::toJson() const
             o[u"hollowArrow"_s] = true;
         if (kind == Kind::Arrow && t.taperedArrow)
             o[u"taperedArrow"_s] = true;
+        if (kind == Kind::Arrow && t.doubleArrow)
+            o[u"doubleArrow"_s] = true;
         if (kind == Kind::Line && t.endBars)
             o[u"endBars"_s] = true;
         if (kind == Kind::Marker && t.markerMode != MarkerMode::Freehand)
@@ -422,6 +484,10 @@ QString StyleMemory::toJson() const
         }
         root[kindName(kind)] = o;
     }
+    if (const Watermark& w = m_watermark; !(w == Watermark {})) {
+        root[u"watermark"_s] = QJsonObject {{u"color"_s, colorHex(w.color)}, {u"size"_s, w.size}, {u"bold"_s, w.bold},
+            {u"opacity"_s, w.opacity}, {u"angle"_s, w.angle}, {u"gap"_s, w.gap}, {u"words"_s, w.words}};
+    }
     return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
 }
 
@@ -439,6 +505,7 @@ Style StyleMemory::forTool(Kind kind, qreal dpr) const
     if (kind == Kind::Arrow) {
         s.hollowArrow = t.hollowArrow;
         s.taperedArrow = t.taperedArrow;
+        s.doubleArrow = t.doubleArrow;
     }
     if (kind == Kind::Line)
         s.endBars = t.endBars;
@@ -492,6 +559,7 @@ void StyleMemory::remember(Kind kind, const Style& style, qreal dpr)
     if (kind == Kind::Arrow) {
         t.hollowArrow = style.hollowArrow;
         t.taperedArrow = style.taperedArrow;
+        t.doubleArrow = style.doubleArrow;
     }
     if (kind == Kind::Line)
         t.endBars = style.endBars;

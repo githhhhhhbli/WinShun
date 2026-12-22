@@ -39,8 +39,9 @@ ClipKind kindOfText(const QString& text);
 
 // What of a text copied a moment ago the search box takes as its words when
 // it opens (GitHub #171): the text without the space around it, if it is
-// one line of at most kSearchFillLength characters; else nothing (a
-// paragraph is not something to search for).
+// one line of at most kSearchFillLength characters, or a web address of any
+// length a browser takes (a shop's or a search page's link runs past 200
+// with its query); else nothing (a paragraph is not something to search for).
 constexpr qsizetype kSearchFillLength = 200;
 QString searchFillOf(const QString& copied);
 
@@ -296,7 +297,8 @@ public:
     bool namesSource() const { return m_namesSource; }
     // Whether the program so named may be this one; any, when none is.
     bool matchesSource(QStringView source) const;
-    bool matches(const Clip& clip) const;
+    // Without linkTitles, not by a link's page's title (ClipStore::setLinkTitles).
+    bool matches(const Clip& clip, bool linkTitles = true) const;
     // Whether any content keyword matches the entry's user-written note.
     bool matchesNote(const Clip& clip) const;
     // Where the words occur in `text` (start, length), at most one each.
@@ -439,6 +441,14 @@ public:
     // longer than linkpage's lengths; both empty takes them away. False if
     // there is no such entry or it is not a link.
     bool setPage(qint64 id, const QString& title, const QString& summary);
+    // Whether links go by those pages (Settings::clipboardLinkTitles). Off:
+    // pageTitle and pageSummary are empty and find() does not look there
+    // (GitHub #804); what is known, also what a browser copied with the
+    // address, stays with its entry for when it is on again.
+    void setLinkTitles(bool on) { m_linkTitles = on; }
+    bool linkTitles() const { return m_linkTitles; }
+    QString pageTitle(const Clip& link) const { return m_linkTitles ? link.title : QString(); }
+    QString pageSummary(const Clip& link) const { return m_linkTitles ? link.summary : QString(); }
     // The entry's own text replaced by what the user made of it (GitHub
     // #267): text, a link or paths, whole in memory. It is then what its
     // words say (kindOfText), its formatted versions are gone (they would
@@ -541,6 +551,14 @@ private:
     void prune(qint64 now);
     void dropRows(const std::vector<qint64>& ids); // and their pictures and projects
     void moveToFront(std::size_t index);
+    // Where an entry is in m_clips (m_clips.size() if it is not there), and
+    // the entry to change. A history of tens of thousands looked up entry by
+    // entry held the whole program for seconds (官网反馈 dcc3b147): the places
+    // are kept by id, made again on the first look-up after reshaped() (an
+    // entry came, went or moved), and every answer is checked against m_clips.
+    std::size_t placeOf(qint64 id) const;
+    Clip* entry(qint64 id);
+    void reshaped() { m_placesKnown = false; }
     void saved(qint64 id, bool ok); // from the writer
     QString imagePath(qint64 id, ClipImageFormat format) const;
     void removeImageFiles(qint64 id) const; // also after an entry left memory
@@ -555,7 +573,10 @@ private:
     bool m_keepsPlace = false;
     bool m_keepsDuplicates = false;
     bool m_maskSecrets = false;
+    bool m_linkTitles = true;
     std::vector<Clip> m_clips;
+    mutable QHash<qint64, std::size_t> m_places; // id -> index in m_clips (placeOf)
+    mutable bool m_placesKnown = false;
     std::vector<ClipGroup> m_groups;
     qint64 m_nextId = 1; // ids are never used twice (a removed entry's picture stays for undo)
     QSet<qint64> m_picturesPending;

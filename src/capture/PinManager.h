@@ -29,8 +29,8 @@ namespace ws::capture {
 // which need no capture turned on. The app makes it when first wanted;
 // turning the capture off closes them all (the stage 2 rule). Each one's
 // menu (the native popup menu, as the tray's): 复制, 保存, 另存为…, 编辑,
-// 识别文字, 选择文字, 旋转与翻转, 收起, 置顶, 鼠标穿透, 边框和阴影, 关闭, 关闭其他, 关闭
-// 全部贴图, 全部贴图 (隐藏 / 显示, 全部置顶). What leaves (the clipboard, a
+// 识别文字, 选择文字, 旋转与翻转, 收起, 置顶, 鼠标穿透, 边框和阴影, 隐藏, 隐藏其他, 关闭,
+// 关闭其他, 关闭全部贴图, 全部贴图 (隐藏 / 显示, 全部置顶). What leaves (the clipboard, a
 // file, the OCR window) goes through the callbacks.
 class PinManager : public QObject {
     Q_OBJECT
@@ -55,6 +55,9 @@ public:
         // lineAvailable: the line is on; false or empty: not offered.
         std::function<void(const QImage&, const QByteArray& project)> hang;
         std::function<bool()> lineAvailable;
+        // Alt+D / 加入拼图 (#802): the pin's picture into the 拼图 window, the
+        // pin left where it is; `picture` where it shows. Empty: not offered.
+        std::function<void(const QImage&, const QRect& picture)> collage;
         std::function<void(PinWindow*)> translate; // 翻译: its words translated in place (#191); empty: not offered
         std::function<void(PinWindow*)> edit; // 编辑: the editing window opens on it
         std::function<void(PinWindow*)> closing; // a pin is about to close (pixels still intact, #446)
@@ -79,6 +82,7 @@ public:
         std::function<void()> groupsChanged;
         std::function<void(const QString& text)> groupNotice;
         std::function<void(PinWindow* moveTarget)> requestNewGroup;
+        std::function<void()> noneLeft; // 隐藏 took the last pin in sight, the first time: say where they come back
         std::function<QString()> saveNameFormat;
     };
 
@@ -109,11 +113,21 @@ public:
     bool anyClickThrough() const;
     void clearClickThrough(); // the tray menu, the restore hotkey: every pin takes the mouse again
     void closeAll();
-    void closeOthers(const PinWindow* keep); // 关闭其他: only the one kept stays
+    void closeOthers(const PinWindow* keep); // 关闭其他: of those in sight only the one kept stays
     // 隐藏全部贴图 / 显示全部贴图: out of sight without closing them. A pin made
     // while they are hidden shows them again.
     bool allHidden() const { return m_hidden; }
     void setAllHidden(bool hidden);
+    // 隐藏, 隐藏其他 (GitHub #806): single pins out of sight, not closed. A pin
+    // made or a group switched to leaves them away, unlike 隐藏全部贴图.
+    void putAway(PinWindow* pin);
+    void putOthersAway(const PinWindow* keep);
+    int putAwayCount() const; // of the pins of the group that shows: what showPutAway brings back
+    void showPutAway();
+    // The one key for all of them: hides those in sight, or, with none in
+    // sight, shows every one, those put away too.
+    bool noneInSight() const;
+    void toggleAll();
     // Light or dark, or the 界面风格, changed: the pins' borders again.
     void restyle();
     // 全部置顶: every pin on top of other windows, or none.
@@ -210,6 +224,7 @@ private:
     void readWords(PinWindow* pin); // 识别文字, or on a translated pin 原文和译文
     bool canHang() const; // 挂到晾衣绳 is offered: the line is on
     void hang(PinWindow* pin);
+    void collage(PinWindow* pin);
     void closed(PinWindow* pin);
     // The key card: what the pins report (PinWindow::Host), and the card shown or taken away to match.
     void hintFocus(PinWindow* pin, bool focused, bool fromOwnWindow);
@@ -223,6 +238,7 @@ private:
     std::vector<std::unique_ptr<PinWindow>> m_pins;
     QTimer m_watch; // a click-through pin under the cursor with Ctrl held takes the mouse (#59)
     bool m_hidden = false; // 隐藏全部贴图
+    bool m_noneLeftTold = false; // Callbacks::noneLeft
     bool m_autoOcr = true;
     bool m_framed = true;
     bool m_mergeLines = false;

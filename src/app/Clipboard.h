@@ -221,6 +221,7 @@ public:
         HideTab, // on a built-in category tab: put it away from the row of tabs
         SetHotkey, // 设置快捷键: the entry's own shortcut, recorded in the settings (hotkeyRequested)
         RemoveHotkey, // 去掉快捷键
+        Compare, // two texts in the user's own compare program (comparetool, GitHub #803)
         OnlySource, // 只看从这个程序复制的: the search names the entry's program ("@微信"; GitHub #598)
         ShowTab = 500, // on a tab, + the hidden tab's place (hiddenTabKeys): back into the row
         MoveToGroup = 1000, // + the group's id
@@ -345,7 +346,8 @@ public:
     // (ClipStore::setPage), its row then listed by the title. Asked when the
     // user looks at the link's preview and not when it is copied: an address
     // may be the user's alone, and nothing is asked for that nobody looks at.
-    // Off: no page is asked for; what is known already stays.
+    // Off: no page is asked for, and links show their address alone
+    // (ClipStore::setLinkTitles, GitHub #804).
     void setLinkTitles(bool on);
     // A key or a token copied is kept from view as it comes in
     // (Settings::clipboardMaskSecrets, GitHub #590; ClipStore::setMaskSecrets).
@@ -706,6 +708,8 @@ private:
     // in the one shown by the file manager it was opened over (else the last
     // one); selected there afterwards.
     void saveAsFiles(int row, bool merged);
+    static bool comparable(const std::vector<const Clip*>& clips); // two entries of words, none kept from view
+    void compare(int row);
     void sendLan(int row);
     void placeFile(); // showFile's, as things are now
 
@@ -733,7 +737,6 @@ private:
     mutable QHash<qint64, QByteArray> m_pagesAsked;
     mutable QSet<qint64> m_pagesReading;
     PageReader m_pageReader;
-    bool m_linkTitles = true;
     std::unique_ptr<FilePreview> m_filePreview;
     QPointer<QQuickItem> m_fileArea;
     QString m_filePath;

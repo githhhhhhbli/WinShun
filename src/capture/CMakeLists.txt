@@ -61,6 +61,7 @@ add_library(wscapture STATIC
     Annotation.cpp Annotation.h
     AnnotationCommands.cpp AnnotationCommands.h
     AnnotationRender.cpp AnnotationRender.h
+    PictureBlur.cpp PictureBlur.h
     AnnotationFormat.cpp AnnotationFormat.h
     AnnotationStyles.cpp AnnotationStyles.h
     SmartRedact.cpp SmartRedact.h
@@ -77,6 +78,7 @@ add_library(wscapture STATIC
     PinGroups.cpp PinGroups.h
     PinKeep.cpp PinKeep.h
     Clothesline.cpp Clothesline.h
+    Collage.cpp Collage.h
     PinHistory.cpp PinHistory.h
     PictureWrite.cpp PictureWrite.h
     RoundedCorners.cpp RoundedCorners.h

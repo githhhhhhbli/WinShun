@@ -53,7 +53,11 @@ enum MenuCommand {
     ShowAllGroupsCommand,
     CopyFileCommand,
     HangCommand,
-    FrameCommand
+    FrameCommand,
+    CollageCommand,
+    PutAwayCommand,
+    PutOthersAwayCommand,
+    ShowPutAwayCommand
 };
 
 constexpr int kMoveGroupBase = 1000;
@@ -182,6 +186,7 @@ PinWindow* PinManager::add(const QImage& image, QPoint origin, bool screenshot, 
     host.ocr = [this](PinWindow* pin) { readWords(pin); };
     host.ocrCopy = [this](PinWindow* pin) { copyWords(pin); };
     host.hang = [this](PinWindow* pin) { hang(pin); };
+    host.collage = [this](PinWindow* pin) { collage(pin); };
     host.formula = [this](PinWindow* pin) {
         if (m_callbacks.formula)
             m_callbacks.formula(pin->readableImage(), pin->pictureRect());
@@ -322,7 +327,7 @@ void PinManager::closeOthers(const PinWindow* keep)
 {
     std::vector<PinWindow*> others;
     for (const auto& p : m_pins) {
-        if (p.get() != keep && !p->groupHidden())
+        if (p.get() != keep && !p->groupHidden() && !p->putAway())
             others.push_back(p.get());
     }
     for (PinWindow* p : others)
@@ -480,6 +485,59 @@ void PinManager::setAllHidden(bool hidden)
     if (hidden)
         m_hints.stop();
     syncHints();
+}
+
+void PinManager::putAway(PinWindow* pin)
+{
+    if (!pin || !contains(pin))
+        return;
+    hintStop(pin);
+    pin->setPutAway(true);
+    syncHints();
+    if (noneInSight() && !m_noneLeftTold && m_callbacks.noneLeft) {
+        m_noneLeftTold = true;
+        m_callbacks.noneLeft();
+    }
+}
+
+void PinManager::putOthersAway(const PinWindow* keep)
+{
+    for (const auto& p : m_pins) {
+        if (p.get() == keep || p->groupHidden())
+            continue;
+        hintStop(p.get());
+        p->setPutAway(true);
+    }
+    syncHints();
+}
+
+int PinManager::putAwayCount() const
+{
+    return static_cast<int>(std::ranges::count_if(m_pins, [](const auto& p) { return p->putAway() && !p->groupHidden(); }));
+}
+
+void PinManager::showPutAway()
+{
+    for (const auto& p : m_pins) {
+        if (!p->groupHidden())
+            p->setPutAway(false);
+    }
+    if (m_hidden)
+        setAllHidden(false);
+    syncHints();
+}
+
+bool PinManager::noneInSight() const
+{
+    return m_hidden || (putAwayCount() > 0 && putAwayCount() == visiblePinCount());
+}
+
+void PinManager::toggleAll()
+{
+    if (noneInSight())
+        showPutAway();
+    else
+        setAllHidden(true);
 }
 
 void PinManager::restyle()
@@ -696,6 +754,12 @@ void PinManager::hang(PinWindow* pin)
         m_callbacks.hang(pin->image(), pin->project());
 }
 
+void PinManager::collage(PinWindow* pin)
+{
+    if (m_callbacks.collage && !pin->image().isNull())
+        m_callbacks.collage(pin->image(), pin->pictureRect());
+}
+
 void PinManager::showMenu(PinWindow* pin, POINT at)
 {
     const bool ocrAvailable = m_callbacks.ocrAvailable && m_callbacks.ocrAvailable();
@@ -742,7 +806,7 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
 
     auto all = command(0, tr("全部贴图"), 0xE8A9);
     all.children = {
-        command(HideAllCommand, m_hidden ? tr("显示全部贴图") : tr("隐藏全部贴图"), 0xE890),
+        command(HideAllCommand, noneInSight() ? tr("显示全部贴图") : tr("隐藏全部贴图"), 0xE890),
         command(AllTopmostCommand, tr("全部置顶"), 0xE718, allTopmost()),
     };
     if (m_groups.hasCustomGroups() && !m_groups.showingAll())
@@ -767,6 +831,11 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
         shell::MenuItem onLine {HangCommand, tr("挂到晾衣绳") + hint(KeyAction::PinHang)};
         onLine.glyph = u"ph:coat-hanger"_s;
         items.push_back(std::move(onLine));
+    }
+    if (m_callbacks.collage) { // 拼图 (#802): with other pictures into one
+        shell::MenuItem together {CollageCommand, tr("加入拼图") + hint(KeyAction::PinCollage)};
+        together.glyph = u"ph:images"_s;
+        items.push_back(std::move(together));
     }
     const bool hasSource = !pin->sourcePath().isEmpty();
     if (hasSource) {
@@ -826,6 +895,12 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
     }
     items.push_back(shell::MenuItem::separator());
     items.push_back(std::move(groupMenu));
+    items.push_back(command(PutAwayCommand, tr("隐藏"), 0xED1A));
+    const int away = putAwayCount();
+    items.push_back(command(PutOthersAwayCommand, tr("隐藏其他"), 0xED1A, false, visiblePinCount() - away > 1));
+    if (away > 0)
+        items.push_back(command(ShowPutAwayCommand, tr("显示隐藏的贴图（%1）").arg(away), 0xE890));
+    items.push_back(shell::MenuItem::separator());
     items.push_back(command(CloseCommand, tr("关闭") + hint(KeyAction::PinClose), 0xE8BB));
     items.push_back(command(CloseOthersCommand, tr("关闭其他"), 0xE8BB));
     items.push_back(std::move(all));
@@ -855,6 +930,9 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
         break;
     case HangCommand:
         hang(pin);
+        break;
+    case CollageCommand:
+        collage(pin);
         break;
     case SaveSourceCommand:
         if (!pin->sourcePath().isEmpty()) {
@@ -982,7 +1060,16 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
         closeAll();
         break;
     case HideAllCommand:
-        setAllHidden(!m_hidden);
+        toggleAll();
+        break;
+    case PutAwayCommand:
+        putAway(pin);
+        break;
+    case PutOthersAwayCommand:
+        putOthersAway(pin);
+        break;
+    case ShowPutAwayCommand:
+        showPutAway();
         break;
     case AllTopmostCommand:
         setAllTopmost(!allTopmost());

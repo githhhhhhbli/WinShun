@@ -1443,8 +1443,8 @@
         <translation>Restore the clipboard preview on reopening</translation>
     </message>
     <message>
-        <source>预览链接时读取网页标题</source>
-        <translation>Read the page title when previewing a link</translation>
+        <source>链接显示网页标题</source>
+        <translation>Show page titles for links</translation>
     </message>
     <message>
         <source>剪贴板大小</source>
@@ -5633,6 +5633,40 @@
     </message>
 </context>
 <context>
+    <name>PdfPreview</name>
+    <message>
+        <source>PDF 的页面</source>
+        <translation>PDF pages</translation>
+    </message>
+    <message>
+        <source>第 %1 页</source>
+        <translation>Page %1</translation>
+    </message>
+    <message>
+        <source>这一页显示不了，可能已损坏或内容太复杂</source>
+        <translation>This page cannot be shown: it may be damaged or too complex</translation>
+    </message>
+    <message>
+        <source>正在读取…</source>
+        <translation>Reading…</translation>
+    </message>
+    <message>
+        <source>第 %1 / %2 页</source>
+        <translation>Page %1 of %2</translation>
+    </message>
+</context>
+<context>
+    <name>PdfTextButton</name>
+    <message>
+        <source>只看文字，可以选中和复制</source>
+        <translation>Text only, to select and copy</translation>
+    </message>
+    <message>
+        <source>按原样显示</source>
+        <translation>Show the pages</translation>
+    </message>
+</context>
+<context>
     <name>PluginCard</name>
     <message>
         <source>关键字（多个用空格分开）；快捷键在任何地方按下就直接开始，点它到插件的设置里改</source>
@@ -6813,6 +6847,26 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
 <context>
     <name>PreviewBody</name>
     <message>
+        <source>返回清单</source>
+        <translation>Back to the list</translation>
+    </message>
+    <message>
+        <source>第 %1 / %2 张</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>正在从压缩包里取出图片…</source>
+        <translation>Taking the picture out of the archive…</translation>
+    </message>
+    <message>
+        <source>上一张</source>
+        <translation>Previous picture</translation>
+    </message>
+    <message>
+        <source>下一张</source>
+        <translation>Next picture</translation>
+    </message>
+    <message>
         <source>网上下载的文件，解除锁定后才能按原样显示</source>
         <translation>Downloaded from the internet: unblock it to see it with its formatting</translation>
     </message>
@@ -7784,6 +7838,21 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
 </context>
 <context>
+    <name>SettingsNoResults</name>
+    <message>
+        <source>没有找到“%1”相关的设置</source>
+        <translation>No settings found for “%1”</translation>
+    </message>
+    <message>
+        <source>要找的可能是 Windows 的设置：</source>
+        <translation>Perhaps you mean a setting of Windows:</translation>
+    </message>
+    <message>
+        <source>换个说法、少输几个字，或者用拼音首字母试试，例如 jtb 找“剪贴板”</source>
+        <translation>Try other words, or fewer of them</translation>
+    </message>
+</context>
+<context>
     <name>SettingsNotice</name>
     <message>
         <source>重启资源管理器后生效</source>
@@ -8539,18 +8608,6 @@ Double-click grip: expand/collapse search panel</translation>
             <numerusform>%n result</numerusform>
             <numerusform>%n results</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>没有找到“%1”相关的设置</source>
-        <translation>No settings found for “%1”</translation>
-    </message>
-    <message>
-        <source>要找的可能是 Windows 的设置：</source>
-        <translation>Perhaps you mean a setting of Windows:</translation>
-    </message>
-    <message>
-        <source>换个说法、少输几个字，或者用拼音首字母试试，例如 jtb 找“剪贴板”</source>
-        <translation>Try other words, or fewer of them</translation>
     </message>
     <message>
         <source>游戏;蹲下;误触;game</source>
@@ -10177,8 +10234,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>input method;IME;English;letters;Chinese;pinyin;initials</translation>
     </message>
     <message>
-        <source>中文输入法在搜索框里先用英文，直接打字母和拼音首字母；在框里切回中文照常可用，关掉后恢复原样</source>
-        <translation>A Chinese input method starts in English in the search box, so letters and pinyin initials go straight in; switching back to Chinese in the box still works, and it is put back on closing</translation>
+        <source>中文输入法在搜索框里先用英文，直接打字母和拼音首字母；在框里切回中文照常可用，关掉后恢复原样；个别输入法不认这个切换，中文状态下直接打拼音字母也能搜</source>
+        <translation>A Chinese input method starts in English in the search box, so letters and pinyin initials go straight in; switching back to Chinese in the box still works, and it is put back on closing; a few input methods ignore the switch, and pinyin typed in Chinese mode is searched too</translation>
     </message>
     <message>
         <source>扩展;脚本;PowerShell;Python;内置功能;模块;网页搜索;搜索引擎;网址;web;plugin;extension;module</source>
@@ -12807,16 +12864,16 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Close the clipboard with the preview open, and the preview comes back with it next time</translation>
     </message>
     <message>
-        <source>预览链接时读取网页标题</source>
-        <translation>Read the page title when previewing a link</translation>
+        <source>链接显示网页标题</source>
+        <translation>Show page titles for links</translation>
     </message>
     <message>
         <source>链接;网址;网页;标题;摘要;简介;联网;预览;link;url;title;summary</source>
         <translation>link;url;address;web page;title;summary;description;network;preview</translation>
     </message>
     <message>
-        <source>看链接的预览时访问这个网址，显示网页的标题和简介，之后列表里也按标题显示</source>
-        <translation>Previewing a link visits its address and shows the page&apos;s title and description; the list then shows the title too</translation>
+        <source>列表里显示网页标题和网址；看预览时访问这个网址，读出标题和简介</source>
+        <translation>The list shows the page&apos;s title and address; previewing a link visits it to read its title and description</translation>
     </message>
     <message>
         <source>不访问链接的网址，列表和预览只显示网址</source>
@@ -14510,6 +14567,10 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>VideoPreview</name>
     <message>
+        <source>播放不了这个音频：这台电脑没有它的解码器，或者文件已损坏</source>
+        <translation>Cannot play this sound: this PC has no decoder for it, or the file is damaged</translation>
+    </message>
+    <message>
         <source>播放不了这个视频：这台电脑没有它的解码器，或者文件已损坏</source>
         <translation>Cannot play this video: this PC has no decoder for it, or the file is damaged</translation>
     </message>
@@ -15042,6 +15103,13 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>%1 · 有新版本 %2</source>
         <translation>%1 · %2 available</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 · %n 个插件有新版本</source>
+        <translation>
+            <numerusform>%1 · %n plugin has a newer version</numerusform>
+            <numerusform>%1 · %n plugins have newer versions</numerusform>
+        </translation>
     </message>
     <message>
         <source>保持唤醒（到 %1）</source>
@@ -16274,6 +16342,26 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>合并保存为一个文件…</source>
         <translation>Save all in one file…</translation>
+    </message>
+    <message>
+        <source>用 %1 比较</source>
+        <translation>Compare in %1</translation>
+    </message>
+    <message>
+        <source>1 先复制的</source>
+        <translation>1 copied first</translation>
+    </message>
+    <message>
+        <source>2 后复制的</source>
+        <translation>2 copied later</translation>
+    </message>
+    <message>
+        <source>没能写入临时文件，无法比较，请检查磁盘空间</source>
+        <translation>The temporary files could not be written, so there is nothing to compare; check the disk space</translation>
+    </message>
+    <message>
+        <source>%1 没能启动（错误 %2），请确认它能正常打开</source>
+        <translation>%1 did not start (error %2); check that it opens on its own</translation>
     </message>
     <message>
         <source>保存到哪个文件夹</source>
@@ -18129,6 +18217,38 @@ Run it with normal rights to preview this file</translation>
         <translation>Date modified</translation>
     </message>
     <message>
+        <source>这张图片显示不了：这台电脑读不了它的格式，或者它已经损坏</source>
+        <translation>This picture cannot be shown: this PC does not read its format, or it is damaged</translation>
+    </message>
+    <message>
+        <source>这张图片加了密码，解压时输入密码才能看</source>
+        <translation>This picture is behind a password: extract it with the password to see it</translation>
+    </message>
+    <message>
+        <source>这张图片太大（超过 64 MB），解压出来再看</source>
+        <translation>This picture is too large (over 64 MB): extract it to see it</translation>
+    </message>
+    <message>
+        <source>没能从压缩包里取出这张图片：压缩包可能改动过或已损坏</source>
+        <translation>Could not take this picture out of the archive: it may have changed or be damaged</translation>
+    </message>
+    <message>
+        <source>这会儿取不出这张图片：读压缩包的后台程序没能启动，稍后再点一次</source>
+        <translation>This picture cannot be taken out just now: the background reader for archives did not start. Try again in a moment</translation>
+    </message>
+    <message>
+        <source>标题</source>
+        <translation>Title</translation>
+    </message>
+    <message>
+        <source>艺术家</source>
+        <translation>Artist</translation>
+    </message>
+    <message>
+        <source>专辑</source>
+        <translation>Album</translation>
+    </message>
+    <message>
         <source>创建时间</source>
         <translation>Date created</translation>
     </message>
@@ -18197,6 +18317,45 @@ Run it with normal rights to preview this file</translation>
     <message>
         <source>里面的文件</source>
         <translation>Inside</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n 页</source>
+        <translation>
+            <numerusform>%n page</numerusform>
+            <numerusform>%n pages</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>这份 PDF 太大（超过 64 MB），没有读取里面的文字</source>
+        <translation>This PDF is too large (over 64 MB) for its text to be read</translation>
+    </message>
+    <message>
+        <source>这份 PDF 里没有可以复制的文字，多半是扫描的图片</source>
+        <translation>There is no text to copy in this PDF: most likely it is a scan</translation>
+    </message>
+    <message>
+        <source>没能读出这份 PDF 里的文字</source>
+        <translation>The text of this PDF could not be read</translation>
+    </message>
+    <message>
+        <source>预览</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>读取 PDF 的后台程序没能启动，稍后再试；一直这样，请重启 Win顺</source>
+        <translation>The background program that reads PDFs did not start. Try again in a moment; if it keeps happening, restart WinShun</translation>
+    </message>
+    <message>
+        <source>加了密码，要用 PDF 阅读器打开并输入密码才能看</source>
+        <translation>Password-protected: open it in a PDF reader and enter the password</translation>
+    </message>
+    <message>
+        <source>没能读出来：文件可能正被别的程序占用，或者内容太复杂</source>
+        <translation>It could not be read: another program may be using it, or it is too complex</translation>
+    </message>
+    <message>
+        <source>读不出来：文件已损坏，或者不是真正的 PDF</source>
+        <translation>It cannot be read: the file is damaged, or not really a PDF</translation>
     </message>
     <message>
         <source>%1，%2</source>

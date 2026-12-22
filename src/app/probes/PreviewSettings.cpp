@@ -67,6 +67,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJSValue>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QWheelEvent>
@@ -102,6 +103,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <numbers>
 
 // Half the time this file takes to compile went into optimizing it, after every edit. On again at the
 // end, where the templates it shares with the rest of the program are made.
@@ -466,13 +468,11 @@ bool previewCommandIcons(QQuickWindow* window, SettingsEditor* editor, Favorites
     return saved;
 }
 
-// ---- --preview-settings --lazy-pages ------------------------------------------------------
+// ---- The pages ----------------------------------------------------------------------------
 // The settings window makes a page when first needed (SettingsWindow.loadPage,
 // PageSlot): with the window only the page on show; a way in from elsewhere only
-// its own; a word typed all of them (the search needs every row); the search box
-// taking the keyboard the rest one at a time (fillInBackground, fillTimer).
-// After the first frame the others one at a time too (refreshAfterOpen): a
-// press in the list finds its page made.
+// its own; the search those with the results in view (lookUp). The previews
+// keep every page once made (pagesKept).
 
 // The ids of SettingsWindow.pageSlots' PageSlots, in the order of the pages (the
 // page's index in `pages` is its place here); the last, 运行状况's, is not counted.
@@ -566,6 +566,7 @@ bool previewPageMemory(QQuickWindow* window, const QStringList& args, const QDir
     };
     const auto pageOf = [&](int index) { return named(window, kSlotIds[index])->property("item").value<QObject*>(); };
 
+    window->setProperty("pagesKept", pageCount + 1); // none put away until the end
     row(u"window, page 0"_s, pageOf(0));
     { // What the window is made of besides its pages: each part's objects, the largest first.
         QList<std::pair<int, QString>> parts;
@@ -652,6 +653,7 @@ bool previewPageMemory(QQuickWindow* window, const QStringList& args, const QDir
                 .arg(byType.size()).arg(byFile.size()));
     }
     // Left for half a minute (leftPages), all but the one on show go: what stays.
+    window->setProperty("pagesKept", 3);
     window->setProperty("leftPagesMs", 50);
     QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, 0), Q_ARG(QVariant, 0));
     settle(window);
@@ -794,10 +796,17 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         int page;
         int tab;
     };
-    const bool english = args.contains(u"--english"_s);
+    // Words in the language the window is in (--english, --russian): a word typed in another
+    // one finds nothing. A probe of Chinese words only is left out in the others (no word).
+    const QString language = previewLanguage(args);
+    const bool chinese = language == u"zh";
+    const bool english = language == u"en";
+    // The English keywords of 命令行 and 终端 keep the Chinese words, typed by those who read
+    // Chinese with the window in English; the Russian ones do not.
+    const bool keepsChinese = chinese || english;
     const QVariantList pages = window->property("pages").toList();
-    const QString quickPasteProbe = english
-        ? QCoreApplication::translate("SettingsWindow", "不打开面板直接粘贴") : u"无需面板"_s;
+    const QString quickPasteProbe = chinese
+        ? u"无需面板"_s : QCoreApplication::translate("SettingsWindow", "不打开面板直接粘贴");
     const int aiPage = window->property("aiPage").toInt();
     const int pluginsPage = window->property("pluginsPage").toInt();
     const int favoritesPage = window->property("favoritesPage").toInt();
@@ -830,12 +839,11 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         // Apart from 自动检查更新 since 0.56.0; "自动更新" finds both.
         {QCoreApplication::translate("SettingsWindow", "自动更新插件"), window->property("generalPage").toInt(), 0},
         {u"AI"_s, aiPage, 0},
-        {u"命令行"_s, aiPage, 0},
-        {u"ws"_s, aiPage, 0},
+        {keepsChinese ? u"命令行"_s : QString(), aiPage, 0},
+        {u"ws"_s, aiPage, 0}, // the word itself before the WSL folders it starts (Russian: "Команда ws")
         {u"command line"_s, aiPage, 0},
         // A setting titled with the word comes first: 在终端中打开 (GitHub #386), above the AI page's keyword.
-        // In English typed in Chinese too: its keywords keep 终端, as the AI page's do.
-        {u"终端"_s, resultsPage, 2},
+        {keepsChinese ? u"终端"_s : QString(), resultsPage, 2},
         {english ? u"terminal"_s : QCoreApplication::translate("SettingsWindow", "在终端中打开"), resultsPage, 2},
         // "Favorites" also matches the opening-menu option; use this page's exact setting title.
         {QCoreApplication::translate("FavoritesSection", "拖文件时按 ` 键或点中键，弹出收藏圆盘"), favoritesPage, 0},
@@ -851,7 +859,7 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         {QCoreApplication::translate("SettingsWindow", "收藏图标最多显示行数"), resultsPage, 1}, // feedback 2026-11-28
         {QCoreApplication::translate("SettingsWindow", "每次打开时清空搜索"), resultsPage, 2},
         // "File types" also matches preferred types in English; its visible prefix is unambiguous.
-        {english ? u":folder"_s : u"文件类型"_s, resultsPage, 3},
+        {chinese ? u"文件类型"_s : u":folder"_s, resultsPage, 3},
     };
     QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, QVariant(u"general"_s)), Q_ARG(QVariant, QVariant(0)));
     window->setHeight(height);
@@ -864,7 +872,7 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
     if (auto* searchObj = qobject_cast<SettingsSearch*>(settingsSearch))
         countsConn = QObject::connect(searchObj, &SettingsSearch::countsChanged, [&countsEmitted] { ++countsEmitted; });
     for (const Probe& probe : probes) {
-        if (onlyPage >= 0 && probe.page != onlyPage)
+        if (probe.word.isEmpty() || (onlyPage >= 0 && probe.page != onlyPage))
             continue;
         ++tried;
         const bool readyBefore = window->property("searchReady").toBool();
@@ -1198,6 +1206,7 @@ int runSettings(const QStringList& args)
     // The pages made as users have them, a piece at a time in the background (PageSlot.prefetch): one
     // made at once can look right where that one does not (GitHub #750).
     engine.setIncubationController(window->incubationController());
+    window->setProperty("pagesKept", kSettingsPages + 2); // more than there are: all stay as they were made
     QMetaObject::invokeMethod(window, "fillInBackground");
     QElapsedTimer filling;
     filling.start();
@@ -1311,6 +1320,116 @@ int runSettings(const QStringList& args)
             saved = saveGrab(window, out.filePath(u"wsl-bottom.png"_s)) && saved;
         }
         return finish(window, saved);
+    }
+
+    // A file type dragged down two places by its grip (FileTypesSection), on a
+    // page that scrolls: the drag is the row's, not the page's. A page taking
+    // a drag up or down over scrolled instead and left the row where it was.
+    if (args.contains(u"--file-type-drag"_s)) {
+        bool ok = true;
+        const auto check = [&](bool condition, const QString& message) {
+            say((condition ? u"ok: "_s : u"FAILED: "_s) + message);
+            ok = condition && ok;
+        };
+        QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, QVariant(window->property("resultsPage").toInt())),
+            Q_ARG(QVariant, QVariant(3))); // 结果 › 文件类型
+        window->setWidth(760);
+        window->setHeight(420); // the supported minimum: the page scrolls
+        settle(window, 3);
+        // The handle: the item the DragHandler is in (Repeater rows are in the visual tree only).
+        std::function<QQuickItem*(QQuickItem*, const QString&)> handleOf = [&](QQuickItem* item, const QString& name) -> QQuickItem* {
+            for (QObject* child : item->children())
+                if (child->objectName() == name)
+                    return item;
+            for (QQuickItem* inner : item->childItems())
+                if (QQuickItem* found = handleOf(inner, name))
+                    return found;
+            return nullptr;
+        };
+        const auto nameAt = [&](int row) {
+            QQuickItem* item = visualNamed(window->contentItem(), u"fileTypeRow_%1"_s.arg(row));
+            QVariant data = item ? item->property("modelData") : QVariant();
+            if (data.metaType() == QMetaType::fromType<QJSValue>())
+                data = data.value<QJSValue>().toVariant();
+            return data.toMap().value(u"name"_s).toString();
+        };
+        QQuickItem* grip = handleOf(window->contentItem(), u"fileTypeGrip_0"_s);
+        auto* content = flick ? qvariant_cast<QQuickItem*>(flick->property("contentItem")) : nullptr;
+        if (!grip || !content) {
+            check(false, u"the first file type's handle and the page"_s);
+            return finish(window, false);
+        }
+        // The handle in the middle of the page, room to scroll either way.
+        const qreal handleY = grip->mapToItem(content, QPointF(0, grip->height() / 2)).y();
+        flick->setProperty("contentY", std::clamp(handleY - flick->property("height").toReal() / 2, 1.0,
+                                                  flick->property("contentHeight").toReal() - flick->property("height").toReal() - 1));
+        settle(window, 2);
+        const QString first = nameAt(0);
+        const QString third = nameAt(2);
+        const qreal pageAt = flick->property("contentY").toReal();
+        const QQuickItem* row = visualNamed(window->contentItem(), u"fileTypeRow_0"_s);
+        const qreal down = 2.6 * (row->height() + 6); // past the middle of the third row
+        const QPointF from = grip->mapToScene(QPointF(grip->width() / 2, grip->height() / 2));
+        systemMouse(window, QEvent::MouseMove, from);
+        systemMouse(window, QEvent::MouseButtonPress, from);
+        for (int step = 1; step <= 10; ++step) {
+            systemMouse(window, QEvent::MouseMove, from + QPointF(0, down * step / 10));
+            pump(15);
+        }
+        systemMouse(window, QEvent::MouseButtonRelease, from + QPointF(0, down));
+        settle(window, 3);
+        const qreal pageMoved = flick->property("contentY").toReal() - pageAt;
+        check(qFuzzyIsNull(std::round(pageMoved)), u"the page stayed where it was (moved %1 px)"_s.arg(pageMoved));
+        check(!first.isEmpty() && nameAt(2) == first && nameAt(1) == third,
+            u"%1 went from the first place to the third (%2, %3, %4)"_s.arg(first, nameAt(0), nameAt(1), nameAt(2)));
+        ok = saveGrab(window, out.filePath(u"file-type-drag.png"_s)) && ok;
+        return finish(window, ok);
+    }
+
+    // A key of 结果行按钮 (RowActionsEditor) dragged two places on, the hand
+    // wandering down a little on the way, on a page that scrolls: the key's
+    // drag, not the page's (as with the screenshot settings' toolbar keys).
+    if (args.contains(u"--row-action-drag"_s)) {
+        bool ok = true;
+        const auto check = [&](bool condition, const QString& message) {
+            say((condition ? u"ok: "_s : u"FAILED: "_s) + message);
+            ok = condition && ok;
+        };
+        QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, QVariant(window->property("resultsPage").toInt())),
+            Q_ARG(QVariant, QVariant(1))); // 结果 › 结果行按钮
+        window->setWidth(760);
+        window->setHeight(420); // the supported minimum: the page scrolls
+        settle(window, 3);
+        const QStringList before = editor->property("rowActions").toStringList();
+        QQuickItem* key = before.isEmpty() ? nullptr : visualNamed(window->contentItem(), u"rowActionKey_"_s + before.first());
+        auto* content = flick ? qvariant_cast<QQuickItem*>(flick->property("contentItem")) : nullptr;
+        if (before.size() < 3 || !key || !content) {
+            check(false, u"three keys shown and the page (%1)"_s.arg(before.join(u',')));
+            return finish(window, false);
+        }
+        const qreal keyY = key->mapToItem(content, QPointF(0, key->height() / 2)).y();
+        flick->setProperty("contentY", std::clamp(keyY - flick->property("height").toReal() / 2, 1.0,
+                                                  flick->property("contentHeight").toReal() - flick->property("height").toReal() - 1));
+        settle(window, 2);
+        const qreal pageAt = flick->property("contentY").toReal();
+        const QPointF from = key->mapToScene(QPointF(key->width() / 2, key->height() / 2));
+        const QQuickItem* third = visualNamed(window->contentItem(), u"rowActionKey_"_s + before.at(2));
+        const QPointF to = third->mapToScene(QPointF(third->width() * 0.75, third->height() / 2));
+        systemMouse(window, QEvent::MouseMove, from);
+        systemMouse(window, QEvent::MouseButtonPress, from);
+        for (int step = 1; step <= 10; ++step) { // down 14 px half way, back up by the end
+            const qreal wander = 14 * std::sin(std::numbers::pi * step / 10);
+            systemMouse(window, QEvent::MouseMove, from + (to - from) * (step / 10.0) + QPointF(0, wander));
+            pump(15);
+        }
+        systemMouse(window, QEvent::MouseButtonRelease, to);
+        settle(window, 3);
+        const QStringList after = editor->property("rowActions").toStringList();
+        const qreal pageMoved = flick->property("contentY").toReal() - pageAt;
+        check(qFuzzyIsNull(std::round(pageMoved)), u"the page stayed where it was (moved %1 px)"_s.arg(pageMoved));
+        check(after.indexOf(before.first()) >= 2, u"%1 went two places on (%2 -> %3)"_s.arg(before.first(), before.join(u','), after.join(u',')));
+        ok = saveGrab(window, out.filePath(u"row-action-drag.png"_s)) && ok;
+        return finish(window, ok);
     }
 
     // GitHub #609: a clipboard history of tens of thousands of entries and

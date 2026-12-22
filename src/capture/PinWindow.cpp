@@ -928,6 +928,14 @@ void PinWindow::setGroupHidden(bool hidden)
     applyVisibility();
 }
 
+void PinWindow::setPutAway(bool away)
+{
+    if (m_putAway == away)
+        return;
+    m_putAway = away;
+    applyVisibility();
+}
+
 void PinWindow::applyVisibility()
 {
     if (m_hwnd)
@@ -1882,6 +1890,10 @@ LRESULT PinWindow::handle(UINT message, WPARAM wParam, LPARAM lParam)
             case KeyAction::PinHang: // as the menu: in any form
                 if (m_host.hang)
                     m_host.hang(this);
+                break;
+            case KeyAction::PinCollage: // the same
+                if (m_host.collage)
+                    m_host.collage(this);
                 break;
             case KeyAction::PinCollapseEdge:
                 if (m_form == PinForm::Full)

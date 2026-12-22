@@ -178,6 +178,7 @@ QString outcomeName(CaptureSession::Action action)
     case CaptureSession::Action::SavePdf: return u"saved"_s;
     case CaptureSession::Action::Pin: return u"pinned"_s;
     case CaptureSession::Action::Hang: return u"hung"_s;
+    case CaptureSession::Action::Collage: return u"collage"_s;
     case CaptureSession::Action::Ocr:
     case CaptureSession::Action::OcrCopy:
     case CaptureSession::Action::OcrSearch:
@@ -319,6 +320,7 @@ bool needsDesktopBand(CaptureSession::Action action, bool readsWords)
     case Action::Qr:
     case Action::Long:
     case Action::Record:
+    case Action::Collage: // its window
         return true;
     default:
         return false;
@@ -2121,6 +2123,10 @@ void Capture::finish(CaptureSession::Action action, int screen, const QRect& rec
         if (m_callbacks.hang)
             m_callbacks.hang(picture, project, read);
         break;
+    case CaptureSession::Action::Collage:
+        if (m_callbacks.collage)
+            m_callbacks.collage(picture, QRect(origin, picture.size()));
+        break;
     case CaptureSession::Action::Ocr:
         if (m_callbacks.ocr)
             m_callbacks.ocr(picture, dpr, QRect(origin, picture.size()));
@@ -2440,7 +2446,22 @@ LongCapture& Capture::longCapture()
 {
     if (!m_long) {
         LongCapture::Hooks hooks;
-        hooks.done = [this](const QImage& picture, LongCapture::Output output, QPoint origin) {
+        // Written, it goes into the history; not written (a JPEG too long, a
+        // full disk), it opens for editing: the scrolling cannot be done again.
+        const auto write = [this](const QImage& picture, const QString& path, const QString& sourceApp) {
+            saveImage(m_saver, this, picture, path,
+                [this, picture](const QString& saved, const QString& error) {
+                    if (error.isEmpty() && m_callbacks.record)
+                        m_callbacks.record(picture, {}, {});
+                    if (m_callbacks.saved)
+                        m_callbacks.saved(saved, error);
+                    if (!error.isEmpty() && m_callbacks.longCapture)
+                        m_callbacks.longCapture(picture);
+                },
+                m_callbacks.saveFolder ? m_callbacks.saveFolder() : QString(), {},
+                m_callbacks.saveNameFormat ? m_callbacks.saveNameFormat() : QString(), sourceApp);
+        };
+        hooks.done = [this, write](const QImage& picture, LongCapture::Output output, QPoint origin) {
             switch (output) {
             case LongCapture::Output::Edit:
                 if (m_callbacks.longCapture)
@@ -2451,9 +2472,23 @@ LongCapture& Capture::longCapture()
                     m_callbacks.copy(picture, {}, {}, {}); // a long picture is not the previous regular capture
                 break;
             case LongCapture::Output::Save:
-                save(picture);
-                if (m_callbacks.record)
-                    m_callbacks.record(picture, {}, {});
+                write(picture, {}, m_sourceApp);
+                break;
+            case LongCapture::Output::SaveAs:
+                // Asked once the run has let go of everything (ended()): the
+                // picker waits in an event loop of its own.
+                QMetaObject::invokeMethod(this, [this, write, picture, sourceApp = m_sourceApp] {
+                    const QString nameFormat = m_callbacks.saveNameFormat ? m_callbacks.saveNameFormat() : QString();
+                    const QString path = chooseScreenshotSavePath(nullptr, SaveFormat::Png, {}, nameFormat, picture.size(), sourceApp);
+                    if (path.isEmpty()) {
+                        // Kept in the editing window, where every other way out is.
+                        qInfo() << "Long screenshot: save as cancelled, opened for editing";
+                        if (m_callbacks.longCapture)
+                            m_callbacks.longCapture(picture);
+                        return;
+                    }
+                    write(picture, path, sourceApp);
+                }, Qt::QueuedConnection);
                 break;
             case LongCapture::Output::Pin:
                 // Taller than the screen as a rule: shown fitted, its top
@@ -2477,8 +2512,16 @@ LongCapture& Capture::longCapture()
         hooks.graphicsReleased = m_callbacks.graphicsReleased;
         m_long = std::make_unique<LongCapture>(m_engine, std::move(hooks));
         m_long->setKeys(m_keys);
+        m_long->setSaveDirect(m_session.saveDirect());
     }
     return *m_long;
+}
+
+void Capture::setSaveDirect(bool on)
+{
+    m_session.setSaveDirect(on);
+    if (m_long)
+        m_long->setSaveDirect(on);
 }
 
 void Capture::captureCursorPatches()

@@ -11,6 +11,7 @@
 #include "AnnotationStyles.h"
 #include "EditView.h"
 #include "Geometry.h"
+#include "PictureBlur.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -36,6 +37,7 @@
 #include <iterator>
 #include <memory>
 #include <numbers>
+#include <numeric>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -373,8 +375,10 @@ Item randomItem(Rng& rng, const QRect& region, const QList<Series>& series)
             item.pinned = rng.range(1, 120);
         break;
     }
-    if (item.kind == Kind::Redact)
+    if (item.kind == Kind::Redact) {
         item.seed = rng.next();
+        item.ofPicture = item.seed & 1;
+    }
     return item;
 }
 
@@ -895,6 +899,121 @@ private slots:
         QVERIFY(straightUs >= 0 && bezierUs >= 0 && hollowBezierUs >= 0);
         qInfo("Tapered arrow build avg: straight %.1f us, bezier %.1f us, hollow bezier %.1f us",
             straightUs, bezierUs, hollowBezierUs);
+    }
+
+    // Double arrow (#811): the same head at each end, tips on the two points,
+    // for every kind of line, solid, dashed and hollow; short ones share
+    // their length between the heads.
+    void doubleArrowHasAHeadAtEachEnd()
+    {
+        QList<Item> arrows;
+        Item straight = lineItem(Kind::Arrow, {40.5, 60.5}, {240.5, 60.5});
+        straight.style.width = 6;
+        straight.style.doubleArrow = true;
+        arrows.append(straight);
+        Item slanted = lineItem(Kind::Arrow, {40.5, 100.5}, {233.5, 187.5});
+        slanted.style = straight.style;
+        arrows.append(slanted);
+        Item dashed = translated(slanted, {0, 40});
+        dashed.style.lineStyle = LineStyle::Dashed;
+        arrows.append(dashed);
+        Item bent = lineItem(Kind::Arrow, {40.5, 300.5}, {180.5, 300.5});
+        bent.style = straight.style;
+        bent.style.lineMode = LineMode::Polyline;
+        bent.points << QPointF(220.5, 250.5) << QPointF(420.5, 250.5);
+        arrows.append(bent);
+        Item curve = lineItem(Kind::Arrow, {300.5, 60.5}, {500.5, 60.5});
+        curve.style = straight.style;
+        curve.style.lineMode = LineMode::Bezier;
+        curve.points << QPointF(340.5, 10.5) << QPointF(460.5, 110.5);
+        arrows.append(curve);
+        Item spline = lineItem(Kind::Arrow, {300.5, 160.5}, {360.5, 200.5});
+        spline.style = straight.style;
+        spline.style.lineMode = LineMode::Spline;
+        spline.points << QPointF(430.5, 140.5) << QPointF(500.5, 210.5);
+        arrows.append(spline);
+        for (qsizetype i = arrows.size() - 1; i >= 0; --i) {
+            Item hollow = translated(arrows[i], {10, 330});
+            hollow.style.hollowArrow = true;
+            arrows.append(hollow);
+        }
+
+        const qreal head = arrowHeadLength(6, 1);
+        Document doc = emptyDoc(QSize(560, 700));
+        for (const Item& item : std::as_const(arrows)) {
+            Item single = item;
+            single.style.doubleArrow = false;
+            const QPainterPath two = arrowPath(item, 1), one = arrowPath(single, 1);
+            // Drawn the other way round it is the same arrow (a curve's controls change places).
+            Item back = item;
+            if (item.style.lineMode == LineMode::Bezier)
+                back.points = {item.points[1], item.points[0], item.points[3], item.points[2]};
+            else
+                std::ranges::reverse(back.points);
+            single.points = back.points;
+            const QPainterPath oneBack = arrowPath(single, 1);
+            const QRectF box = two.boundingRect();
+            QVERIFY(bounds(item, 1).contains(box));
+            // Each end has the head a single arrow has there. Compared where the
+            // line's own width is left behind: within a head's length of the tip.
+            const QPointF start = item.points.first();
+            const QPointF end = item.style.lineMode == LineMode::Bezier ? item.points[1] : item.points.last();
+            for (const auto& [tip, like] : {std::pair(end, one), std::pair(start, oneBack)}) {
+                int inHead = 0;
+                for (qreal y = -head; y <= head; y += 1.5) {
+                    for (qreal x = -head; x <= head; x += 1.5) {
+                        const QPointF p = tip + QPointF(x, y);
+                        if (std::hypot(x, y) > head * 0.85)
+                            continue;
+                        QCOMPARE(two.contains(p), like.contains(p));
+                        inHead += two.contains(p);
+                    }
+                }
+                QVERIFY(inHead > 10);
+            }
+            addItem(doc, item);
+        }
+
+        // The start is a tip: nothing half a pixel behind it, as a single arrow's tail has.
+        QCOMPARE(arrowPath(straight, 1).boundingRect().left(), alignedPoints(straight)[0].x());
+        // Taken hold of at the wing of either head; a single arrow has none at its start.
+        Document one = emptyDoc(doc.canvas);
+        addItem(one, straight);
+        const QPointF wing(40.5 + head * 0.9, 60.5 + head * 0.36);
+        QVERIFY(hitTest(one, wing, 0));
+        one.items[0].style.doubleArrow = false;
+        QVERIFY(!hitTest(one, wing, 0));
+
+        // Shorter than its two heads: each takes half, tip to tip as drawn.
+        for (const qreal length : {3.0, 20.0, 2 * head - 1}) {
+            for (const LineStyle ls : {LineStyle::Solid, LineStyle::Dashed}) {
+                Item tiny = straight;
+                tiny.style.lineStyle = ls;
+                tiny.points[1] = tiny.points[0] + QPointF(length, 0);
+                const QRectF box = arrowPath(tiny, 1).boundingRect();
+                QVERIFY(std::abs(box.width() - length) < 0.01);
+                QVERIFY(std::abs(box.height() - 0.45 * length) < 0.01);
+            }
+        }
+        Item zero = straight;
+        zero.points[1] = zero.points[0];
+        QVERIFY(arrowPath(zero, 1).isEmpty());
+
+        // Tiles match the whole; an edit file keeps it, and one that asks for a tapered double arrow gets the tapered one.
+        const QImage base = plainImage(doc.canvas, kWhite);
+        Compositor wholeCompositor;
+        const QImage whole = renderArea(wholeCompositor, doc, base, base.rect(), base.rect());
+        for (int tile : {64, 127, 256}) {
+            Compositor tiledCompositor;
+            QCOMPARE(renderTiled(tiledCompositor, doc, base, base.rect(), base.rect(), {13, -19}, tile), whole);
+        }
+        const auto reopened = fromJson(toJson(doc), nullptr);
+        QVERIFY(reopened);
+        Compositor loadedCompositor;
+        QCOMPARE(loadedCompositor.exportImage(*reopened, base, base.rect()), whole);
+        doc.items[0].style.taperedArrow = true;
+        const auto both = fromJson(toJson(doc), nullptr);
+        QVERIFY(both && both->items[0].style.taperedArrow && !both->items[0].style.doubleArrow);
     }
 
     // Smooth multi-node spline (#785): passes through every bend node with C1
@@ -1462,6 +1581,118 @@ private slots:
         QVERIFY(change.dirty.contains(bounds(doc, *findItem(doc, id))));
         command.apply(doc);
         QCOMPARE(findItem(doc, id)->style.textStrokeColor, kBlue);
+    }
+
+    // --- the watermark: a text over the whole picture (#805) --------------------
+
+    static Item watermark(QPoint topLeft, const QString& text, int angle = 30, int gap = 40)
+    {
+        Item item = textItem(topLeft, text, 24, true);
+        item.style.tiled = true;
+        item.style.tileAngle = angle;
+        item.style.tileGap = gap;
+        return item;
+    }
+
+    void watermarkFormat()
+    {
+        Document doc = emptyDoc(QSize(300, 200));
+        addItem(doc, watermark(QPoint(20, 20), u"内部资料"_s, -45, 77));
+        addItem(doc, textItem(QPoint(20, 80), u"plain"_s));
+        QJsonObject json = toJson(doc);
+        const std::optional<Document> back = fromJson(json, nullptr);
+        QVERIFY(back);
+        QCOMPARE(*back, doc);
+        QJsonArray items = json.value(u"items"_s).toArray();
+        QVERIFY(!items[1].toObject().value(u"style"_s).toObject().contains(u"tiled"_s)); // as before for every other text
+        // Values no panel can set fall back to the defaults.
+        QJsonObject item = items[0].toObject();
+        QJsonObject style = item.value(u"style"_s).toObject();
+        style[u"tileOpacity"_s] = 0;
+        style[u"tileAngle"_s] = 1000;
+        style[u"tileGap"_s] = -5;
+        item[u"style"_s] = style;
+        items[0] = item;
+        json[u"items"_s] = items;
+        const std::optional<Document> tamed = fromJson(json, nullptr);
+        QVERIFY(tamed);
+        QCOMPARE(tamed->items[0].style.tileOpacity, Style {}.tileOpacity);
+        QCOMPARE(tamed->items[0].style.tileAngle, Style {}.tileAngle);
+        QCOMPARE(tamed->items[0].style.tileGap, Style {}.tileGap);
+    }
+
+    // It reaches every part of the selection and nothing round it, the same in tiles as whole.
+    void watermarkCoversTheSelection()
+    {
+        const QImage base = noiseImage(QSize(900, 700), 5);
+        const QRect all(QPoint(0, 0), base.size());
+        const QRect sample(100, 60, 700, 560);
+        for (const int angle : {0, 30, -45, 90}) {
+            Document doc = emptyDoc(base.size());
+            // Put down off the picture: where its own words are makes no difference.
+            addItem(doc, watermark(QPoint(-3000, 5000), u"内部资料\nWin顺 😀"_s, angle));
+            Compositor compositor;
+            const QImage whole = renderArea(compositor, doc, base, sample, all);
+            Compositor tiles;
+            const Diff d = compare(renderTiled(tiles, doc, base, sample, all, {17, -23}, 256), whole);
+            QVERIFY2(d.count == 0, qPrintable(describe(d)));
+            for (int y = 0; y < base.height(); y += 20) {
+                for (int x = 0; x < base.width(); x += 20) {
+                    const QRect cell(x, y, 20, 20);
+                    if (!cell.intersects(sample))
+                        QCOMPARE(whole.copy(cell), base.copy(cell));
+                }
+            }
+            for (int y = sample.top(); y + 160 <= sample.bottom(); y += 100) {
+                for (int x = sample.left(); x + 280 <= sample.right(); x += 100)
+                    QVERIFY2(compare(whole.copy(x, y, 280, 160), base.copy(x, y, 280, 160)).count > 200, qPrintable(u"%1° at %2,%3"_s.arg(angle).arg(x).arg(y)));
+            }
+        }
+    }
+
+    // The mouse finds it on its words, and only where nothing else is, though it lies on top.
+    void watermarkUnderTheMouse()
+    {
+        Document doc = emptyDoc(QSize(900, 700));
+        const quint32 box = addItem(doc, boxItem(Kind::Redact, QRect(100, 100, 200, 100), kDark));
+        const quint32 mark = addItem(doc, watermark(QPoint(400, 300), u"内部资料"_s));
+        const TileGrid grid = tileGrid(*findItem(doc, mark));
+        QCOMPARE(hitTest(doc, grid.centre, 0), mark);
+        QCOMPARE(hitTest(doc, grid.at(3, 1), 0), mark);
+        QCOMPARE(grid.copyAt(grid.at(-2, 3)), grid.at(-2, 3));
+        const QPoint between = (grid.at(0, 0) + grid.at(1, 0)) / 2;
+        QVERIFY(!hitTest(doc, between, 4));
+        int over = 0;
+        for (const QPoint& copy : grid.copiesIn(QRectF(100, 100, 200, 100))) {
+            QCOMPARE(hitTest(doc, copy, 4), box);
+            ++over;
+        }
+        QVERIFY(over > 0);
+    }
+
+    // Kept apart from the text tool's own style, with its words.
+    void watermarkMemory()
+    {
+        StyleMemory memory;
+        QVERIFY(!memory.toJson().contains(u"watermark"_s));
+        const Style text = memory.forTool(Kind::Text, 1.5);
+        Style s = memory.watermarkStyle(1.5);
+        QVERIFY(s.tiled);
+        s.color = kBlue;
+        s.tileGap = toImagePx(90, 1.5);
+        s.tileAngle = -20;
+        memory.rememberWatermark(s, 1.5);
+        memory.setWatermarkWords(u"样稿"_s);
+        memory.setWatermarkWords(QString(500, u'x')); // too long to keep: the last ones stay
+        QCOMPARE(memory.watermarkStyle(1.5), s);
+        QCOMPARE(memory.forTool(Kind::Text, 1.5), text);
+        const StyleMemory back = StyleMemory::fromJson(memory.toJson());
+        QVERIFY(back == memory);
+        QCOMPARE(back.watermark().words, u"样稿"_s);
+        const StyleMemory odd = StyleMemory::fromJson(u"{\"version\":1,\"watermark\":{\"gap\":-3,\"angle\":999,\"opacity\":1}}"_s);
+        QCOMPARE(odd.watermark().gap, kMinTileGap);
+        QCOMPARE(odd.watermark().angle, 90);
+        QCOMPARE(odd.watermark().opacity, 30);
     }
 
     // --- tiles == whole ---------------------------------------------------------
@@ -2669,6 +2900,219 @@ private slots:
                 }
             }
         }
+    }
+
+    // --- a blur of the picture itself (#814) -------------------------------------
+
+    static Item pictureBlur(const QRect& box, int strength, quint64 seed)
+    {
+        Item item = redactItem(box, RedactMode::Blur, strength, seed);
+        item.ofPicture = true;
+        return item;
+    }
+
+    static QImage blurOf(const QImage& base, const Item& item, qreal dpr = 1.0)
+    {
+        Document doc = emptyDoc(base.size());
+        addItem(doc, item);
+        return redactionPatch(base, base.rect(), closedMask(doc, base.rect()), doc.items.first(), dpr);
+    }
+
+    // The largest difference between two pixels at one place.
+    static int farthest(const QImage& a, const QImage& b)
+    {
+        int most = 0;
+        for (int y = 0; y < a.height(); ++y) {
+            for (int x = 0; x < a.width(); ++x) {
+                const QRgb p = a.pixel(x, y);
+                const QRgb q = b.pixel(x, y);
+                most = std::max({most, std::abs(qRed(p) - qRed(q)), std::abs(qGreen(p) - qGreen(q)), std::abs(qBlue(p) - qBlue(q))});
+            }
+        }
+        return most;
+    }
+
+    void pictureBlurShowsColoursNotDetail()
+    {
+        // Red on the left, blue on the right, a fine grid over both.
+        QImage base = plainImage(QSize(400, 260), qRgb(200, 40, 40));
+        QPainter painter(&base);
+        painter.fillRect(QRect(200, 0, 200, 260), QColor(40, 40, 200));
+        painter.end();
+        for (int y = 0; y < base.height(); ++y) {
+            for (int x = y % 2; x < base.width(); x += 2)
+                base.setPixel(x, y, base.pixel(x, y) & 0xff7f7f7fu);
+        }
+        for (const int strength : {3, 12, 64}) {
+            const QImage patch = blurOf(base, pictureBlur(QRect(20, 20, 360, 220), strength, 814));
+            QCOMPARE(patch.size(), QSize(360, 220));
+            QCOMPARE(patch.offset(), QPoint(20, 20));
+            const QRgb left = patch.pixel(20, 110);
+            const QRgb right = patch.pixel(340, 110);
+            QVERIFY(qRed(left) > qBlue(left) + 60 && qBlue(right) > qRed(right) + 60);
+            for (int y = 0; y < patch.height(); ++y) {
+                for (int x = 1; x < patch.width(); ++x)
+                    QVERIFY(std::abs(qRed(patch.pixel(x, y)) - qRed(patch.pixel(x - 1, y))) <= 8);
+            }
+        }
+        // Stronger spreads the edge farther; flat ground stays exactly what it was.
+        const auto edge = [&](int strength) {
+            const QImage patch = blurOf(base, pictureBlur(QRect(20, 20, 360, 220), strength, 814));
+            int between = 0;
+            for (int x = 0; x < patch.width(); ++x)
+                between += std::abs(qRed(patch.pixel(x, 110)) - qBlue(patch.pixel(x, 110))) < 60;
+            return between;
+        };
+        QVERIFY(edge(3) < edge(12) && edge(12) < edge(64));
+        for (const QRgb flat : {qRgb(255, 255, 255), qRgb(0, 0, 0), qRgb(31, 119, 200)}) {
+            const QImage plain = plainImage(QSize(300, 200), flat);
+            QCOMPARE(farthest(blurOf(plain, pictureBlur(QRect(0, 0, 300, 200), 12, 5)), plain), 0);
+        }
+    }
+
+    // Nobody can try every digit and see which one fits: with the seed unknown the weakest blur tells
+    // no more than guessing. With the seed known the same comparison names them all, so it is a real one.
+    void pictureBlurHidesDigits()
+    {
+        QFont font;
+        font.setPixelSize(24);
+        const int width = QFontMetrics(font).horizontalAdvance(u'0');
+        const QRect box(10, 10, 5 * width + 20, 40);
+        const auto picture = [&](int digit) {
+            QImage base = plainImage(QSize(box.width() + 20, 60), qRgb(255, 255, 255));
+            QPainter painter(&base);
+            painter.setFont(font);
+            painter.setPen(Qt::black);
+            painter.drawText(QPoint(20, 40), u"58%1"_s.arg(digit) + u"07"_s);
+            return base;
+        };
+        using Look = std::vector<double>;
+        const auto look = [&](int digit, quint64 seed) {
+            const QImage patch = blurOf(picture(digit), pictureBlur(box, 4, seed), 1.5); // 3 on the panel at 150 %
+            Look out;
+            for (int y = 0; y < patch.height(); y += 4) {
+                for (int x = 0; x < patch.width(); x += 4)
+                    out.push_back(qGreen(patch.pixel(x, y)));
+            }
+            return out;
+        };
+        const auto nearest = [](const std::vector<Look>& known, const Look& seen) {
+            const auto distance = [&](const Look& a) {
+                return std::transform_reduce(a.begin(), a.end(), seen.begin(), 0.0, std::plus(), [](double p, double q) { return (p - q) * (p - q); });
+            };
+            return int(std::ranges::min_element(known, {}, distance) - known.begin());
+        };
+        Rng rng(814);
+        std::vector<Look> usual;
+        for (int digit = 0; digit < 10; ++digit) {
+            Look mean = look(digit, rng.next());
+            constexpr int kSeen = 40;
+            for (int i = 1; i < kSeen; ++i)
+                std::ranges::transform(mean, look(digit, rng.next()), mean.begin(), std::plus());
+            for (double& v : mean)
+                v /= kSeen;
+            usual.push_back(std::move(mean));
+        }
+        int named = 0;
+        int namedWithSeed = 0;
+        constexpr int kTries = 20;
+        for (int digit = 0; digit < 10; ++digit) {
+            for (int i = 0; i < kTries; ++i)
+                named += nearest(usual, look(digit, rng.next())) == digit;
+            const quint64 seed = rng.next();
+            std::vector<Look> exact;
+            for (int other = 0; other < 10; ++other)
+                exact.push_back(look(other, seed));
+            namedWithSeed += nearest(exact, look(digit, seed)) == digit;
+        }
+        QCOMPARE(namedWithSeed, 10);
+        QVERIFY2(named <= 10 * kTries / 4, qPrintable(u"%1 of %2 digits named"_s.arg(named).arg(10 * kTries)));
+    }
+
+    // It shows nothing of what another redaction hides, beside it or under it, and nothing outside S.
+    void pictureBlurKeepsOffWhatOthersHide()
+    {
+        const QImage base = noiseImage(QSize(420, 300), 21);
+        const QRect all(QPoint(0, 0), base.size());
+        const QRect selection(20, 20, 380, 260);
+        for (const RedactMode mode : {RedactMode::Mosaic, RedactMode::Blur, RedactMode::Solid, RedactMode::Smooth}) {
+            Document doc = emptyDoc(base.size());
+            const quint32 blurred = addItem(doc, pictureBlur(QRect(0, 40, 240, 160), 6, 1));
+            addItem(doc, redactItem(QRect(200, 100, 120, 60), mode, 10, 2)); // as 智能打码 puts it
+            addItem(doc, brushItem({{60.5, 220.5}, {200.5, 220.5}}, 24, mode, 10, 3));
+            const QImage closed = closedMask(doc, selection);
+            const Item item = *findItem(doc, blurred);
+            const QImage before = redactionPatch(base, selection, closed, item);
+            QImage changed = base;
+            for (int y = 0; y < base.height(); ++y) {
+                for (int x = 0; x < base.width(); ++x) {
+                    const QPoint in = QPoint(x, y) - selection.topLeft();
+                    if (!selection.contains(x, y) || closed.constScanLine(in.y())[in.x()])
+                        changed.setPixel(x, y, base.pixel(x, y) ^ 0x00ffffffu);
+                }
+            }
+            QCOMPARE(compare(redactionPatch(changed, selection, closed, item), before).count, 0);
+            // Exported the same, whichever of the two lies on top; and what lies under the blur alone does count.
+            QCOMPARE(compare(Compositor().exportImage(doc, changed, selection).copy(QRect(20, 20, 200, 160)),
+                         Compositor().exportImage(doc, base, selection).copy(QRect(20, 20, 200, 160))).count, 0);
+            changed.fill(Qt::black);
+            QVERIFY(farthest(redactionPatch(changed, selection, closed, item), before) > 40);
+        }
+        // Everything near it hidden: the ground, not black.
+        Document doc = emptyDoc(base.size());
+        const quint32 blurred = addItem(doc, pictureBlur(QRect(140, 100, 60, 60), 3, 1));
+        addItem(doc, redactItem(all, RedactMode::Solid, 10, 2));
+        const QImage patch = redactionPatch(base, all, closedMask(doc, all), *findItem(doc, blurred));
+        QCOMPARE(farthest(patch, plainImage(patch.size(), qRgb(128, 128, 128))), 0);
+    }
+
+    // The patches kept are made again when another item stops or starts hiding what is under it.
+    void pictureBlurFollowsTheOthers()
+    {
+        const QImage base = noiseImage(QSize(360, 210), 8);
+        Document doc = emptyDoc(base.size());
+        addItem(doc, pictureBlur(QRect(20, 20, 180, 120), 6, 1));
+        const quint32 other = addItem(doc, pictureBlur(QRect(150, 60, 120, 60), 6, 2));
+        Compositor compositor;
+        compositor.exportImage(doc, base, base.rect());
+        for (const RedactMode mode : {RedactMode::Solid, RedactMode::Blur}) {
+            Style style = findItem(doc, other)->style;
+            style.redact = mode;
+            const Change change = Restyle(doc, {other}, {style}).apply(doc);
+            QVERIFY(change.redactions);
+            compositor.invalidate(change);
+            QCOMPARE(compare(compositor.exportImage(doc, base, base.rect()), Compositor().exportImage(doc, base, base.rect())).count, 0);
+        }
+    }
+
+    // A box drawn larger keeps what it showed but at its edge: the frosted glass stands still over the picture.
+    void pictureBlurStandsStill()
+    {
+        const QImage base = noiseImage(QSize(500, 1500), 13);
+        const QRect small(101, 77, 251, 240);
+        const QRect large(60, 21, 400, 1400); // longer than one band
+        const QImage one = blurOf(base, pictureBlur(small, 9, 4), 1.25);
+        const QImage two = blurOf(base, pictureBlur(large, 9, 4), 1.25);
+        const int edge = 5 * int(PictureBlur::sigmaOf(9, 1.25)); // what lies farther in never saw the edge
+        const QRect inner = small.adjusted(edge, edge, -edge, -edge);
+        QVERIFY(inner.width() > 80 && inner.height() > 80);
+        QVERIFY(farthest(one.copy(inner.translated(-small.topLeft())), two.copy(inner.translated(-large.topLeft()))) <= 1);
+        QVERIFY(farthest(one, two.copy(small.translated(-large.topLeft()))) > 1);
+    }
+
+    // What lies beside the box does not colour it.
+    void pictureBlurTakesNothingFromBeside()
+    {
+        QImage base = noiseImage(QSize(300, 200), 14);
+        const QRect box(80, 60, 140, 80);
+        const QImage before = blurOf(base, pictureBlur(box, 30, 4));
+        for (int y = 0; y < base.height(); ++y) {
+            for (int x = 0; x < base.width(); ++x) {
+                if (!box.contains(x, y))
+                    base.setPixel(x, y, qRgb(0, 90, 255));
+            }
+        }
+        QVERIFY(farthest(blurOf(base, pictureBlur(box, 30, 4)), before) <= 1); // the ground's share, 1 in 4096
     }
 
     // The overlay reads only its selection (S): pixels outside it never matter.

@@ -726,10 +726,14 @@ private:
         m_changesLost = true;
         std::vector<EntryId>().swap(m_changes);
     }
+    // The versions and m_live change under the write lock only (or in an index
+    // no one else has yet): one writer, so a plain read and write will do. A
+    // locked add would be paid once per entry, a million times in a load.
     static void bumpVersion(std::atomic<std::uint64_t>& v) noexcept
     {
         v.store(v.load(std::memory_order_relaxed) + 1, std::memory_order_release);
     }
+    void setLive(std::size_t live) noexcept { m_live.store(live, std::memory_order_relaxed); }
     void noteAccelMoved(EntryId id);
 
     mutable std::shared_mutex m_mutex;

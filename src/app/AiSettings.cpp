@@ -947,7 +947,7 @@ std::vector<Entry> buildCatalog()
                     "Pinned (Ctrl+T), the search box stays over every other window, except what is opened from it (a file, a program), which comes up in front. Off: another window clicked covers it like any window, and the shortcut brings it back to the front."},
         &Settings::pinnedOnTop));
     add(boolean({"Launcher/EnglishOnOpen", QT_TRANSLATE_NOOP("AiSettings", "打开时切换为英文输入"), "results", 2,
-                    "Each time the search box opens, a Chinese input method there goes into its English mode, so letters and pinyin initials go straight into the search. Switching back in the box is kept for that opening; on closing it is put back as it was."},
+                    "Each time the search box opens, a Chinese input method there goes into its English mode, so letters and pinyin initials go straight into the search. Switching back in the box is kept for that opening; on closing it is put back as it was. A few input methods ignore the switch; pinyin typed in Chinese mode is searched while it is still being composed, so it is not needed for that."},
         &Settings::englishOnOpen));
     add(integer({"Launcher/ClipboardFill", QT_TRANSLATE_NOOP("AiSettings", "打开时填入刚复制的文字"), "results", 2,
                     "Seconds: one line of text copied in another program at most that long before the search box is opened "
@@ -1104,10 +1104,11 @@ std::vector<Entry> buildCatalog()
     add(boolean({"Clipboard/PreviewRestore", QT_TRANSLATE_NOOP("AiSettings", "剪贴板再次打开时恢复预览"), "clipboard", 0,
                     "A side preview left open when the clipboard window closes opens again with it next time; off: it closes with the window."},
         &Settings::clipboardPreviewRestore));
-    add(boolean({"Clipboard/LinkTitles", QT_TRANSLATE_NOOP("AiSettings", "预览链接时读取网页标题"), "clipboard", 0,
+    add(boolean({"Clipboard/LinkTitles", QT_TRANSLATE_NOOP("AiSettings", "链接显示网页标题"), "clipboard", 0,
                     "Looking at a copied link's preview in the clipboard history asks that address for its page and shows the page's "
-                    "title and description; the link's row then lists the title. Nothing is asked for when a link is copied. "
-                    "Off: no page is asked for; titles already known stay."},
+                    "title and description; the link's row then lists the title and the address. Nothing is asked for when a link is copied. "
+                    "Off: no page is asked for, and links are listed, previewed and searched by their address alone, also those whose "
+                    "title is known already or came with the copy (Edge)."},
         &Settings::clipboardLinkTitles));
     add(boolean({"Clipboard/MaskSecrets", QT_TRANSLATE_NOOP("AiSettings", "自动遮住密钥和令牌"), "clipboard", 0,
                     "A text copied that holds an API key or a token (sk-…, ghp_…, AKIA…, a JWT, a private key, NAME_KEY=value) is "

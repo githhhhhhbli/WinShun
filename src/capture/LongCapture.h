@@ -99,7 +99,9 @@ public:
     };
     Q_ENUM(Speed)
 
-    enum class Output { Edit, Copy, Save, Pin };
+    // SaveAs: the run ends first, then the picker asks where; cancelled, the
+    // picture opens in the editing window instead of being lost.
+    enum class Output { Edit, Copy, Save, Pin, SaveAs };
     Q_ENUM(Output)
 
     struct Hooks {
@@ -119,6 +121,9 @@ public:
     // while this runs or between two of them.
     void start(const QRect& region, HMONITOR monitor, double dpr, std::shared_ptr<Grabber> grabber);
     void setKeys(const CaptureKeys& keys);
+    // The save key as in the capture (#194): a save folder chosen, straight
+    // into it (保存); none, it asks where (另存为…). The buttons are both there.
+    void setSaveDirect(bool on) { m_saveDirect = on; }
     bool running() const { return m_run != nullptr; }
 
     Status status() const { return m_status; }
@@ -146,7 +151,7 @@ public:
     // shows what was captured already (Status::Behind).
     Q_INVOKABLE void cutHere();
     Q_INVOKABLE void finish(); // 编辑 (it opens in the editing window), Enter, the capture hotkey
-    Q_INVOKABLE void exportTo(Output output); // the toolbar's copy, save and pin
+    Q_INVOKABLE void exportTo(Output output); // the toolbar's copy, save, save as and pin
     Q_INVOKABLE void cancel(); // 取消, Esc
     // 改选区 (GitHub #794): over with nothing kept, and the region goes back
     // to the capture to be changed. Widened half way, what had scrolled by
@@ -194,6 +199,7 @@ private:
     QQmlEngine* m_engine;
     Hooks m_hooks;
     CaptureKeys m_keys;
+    bool m_saveDirect = false;
     std::unique_ptr<Run> m_run;
     std::jthread m_thread;
     std::unique_ptr<Border> m_border;

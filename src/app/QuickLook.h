@@ -90,7 +90,7 @@ public:
     bool isShowing() const; // up, or about to be
     bool hasText() const; // showing selectable text or Markdown
     bool hasTextPicked() const;
-    bool holdsFile() const; // a video or a document: the file is still open
+    bool holdsFile() const; // a video, a sound or a document: the file is still open
     bool singleColumn() const; // the list shown is single-column (Details / Content; #762)
     bool canScroll() const; // scrollable/pageable preview content (#795)
     bool canZoom() const; // zoomable picture preview (#795)
@@ -119,6 +119,7 @@ private:
     bool externalInFront() const;
     void stepSelection(unsigned vk);
     void typeAfterClosing(unsigned vk);
+    bool giveSpaceBack();
     void countForHint();
     void journal(const QString& step, QJsonObject details = {});
 
@@ -131,6 +132,7 @@ private:
     bool m_waiting = false; // opened, not yet told what is selected
     bool m_looking = false; // asked, no answer yet
     bool m_lookAgain = false;
+    int m_afterSpace = 0; // giveSpaceBack: how often it was asked since
     bool m_buttonWasDown = false; // watchOpus: a click, once the button is up
     bool m_hint = false;
     bool m_pinned = false; // togglePin, until closed
