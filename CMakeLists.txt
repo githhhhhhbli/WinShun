@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(WinShun
-    VERSION 0.99.21
+    VERSION 0.99.22
     DESCRIPTION "Fast file, folder and text-content search launcher for Windows"
     LANGUAGES C CXX) # C: miniz
 
@@ -94,7 +94,7 @@ foreach(folder IN ITEMS extract core mcp plugin cli
         tools-plugin kill-plugin switches-plugin # these three come with Win顺
         archive-plugin bookmarks-plugin break-plugin cloudbackup-plugin expander-plugin explorer-tabs-plugin gestures-plugin localmodel-plugin
         localsend-plugin mic-feedback-plugin otp-plugin semantic-plugin sync-plugin topmost-plugin translate-plugin web-plugin window-find-plugin
-        capture capture-plugin ocr-search-plugin devtools-plugin modelview-plugin
+        capture capture-plugin ocr-search-plugin devtools-plugin modelview-plugin media-plugin
         app stub service updater)
     add_subdirectory(src/${folder})
 endforeach()

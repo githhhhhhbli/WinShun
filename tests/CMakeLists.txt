@@ -137,6 +137,17 @@ winshun_test(tst_modelview
                 WS_MODELS_MANIFEST="${CMAKE_BINARY_DIR}/generated/winshun.models.json"
     DEPENDS tst_modelview_app WinShunModels)
 
+# winshun.media: MP4/hvcC/LPCM/WAV container probe, plugin manifest, and
+# isolated FFmpeg fallback decoding (Sony 10-bit 4:2:2 HEVC + LPCM MP4, 32-bit float WAV, damaged files).
+winshun_test(tst_mediapreview
+    SOURCES app/MediaProbe.cpp app/MediaProbe.h app/MediaDecoderClient.cpp app/MediaDecoderClient.h
+    INCLUDES app plugins-common
+    LIBRARIES wsplugin Qt6::Gui
+    DEFINITIONS WS_MEDIA_MANIFEST="${CMAKE_BINARY_DIR}/generated/winshun.media.json"
+                WS_MEDIA_HELPER_EXE="$<TARGET_FILE:WinShunMediaDecode>"
+    DEPENDS WinShunMediaDecode
+    PROPERTIES TIMEOUT 90)
+
 winshun_test(tst_ocrsearch
     LIBRARIES wsocrsearch wsplugin miniz
     DEFINITIONS WINSHUN_OCR_MANIFEST="${CMAKE_BINARY_DIR}/generated/winshun.ocr-search.json" WINSHUN_OCR_APP_DIR="${ocr_app_dir}"
@@ -402,12 +413,15 @@ winshun_test(tst_settings
 winshun_test(tst_capturesettings
     SOURCES capture-plugin/CaptureSettings.cpp capture-plugin/OcrBubbleWatch.cpp app/platform/IniStore.cpp capture/PinGroups.cpp
     INCLUDES capture-plugin capture app core
-    LIBRARIES Qt6::Gui Qt6::Qml user32)
+    LIBRARIES Qt6::Gui Qt6::Qml dwmapi user32)
 
 # The screen capture's geometry, HDR mapping and state machine (src/capture),
 # without windows.
 winshun_test(tst_capture SOURCES capture/CaptureSession.cpp capture/AnnotationModel.cpp LIBRARIES wscapture Qt6::Qml)
 # Qt6::Qml only for QML_ELEMENT's macros: no QML imports to look for.
+
+# HDR scRGB -> sRGB tone mapping parity & speed, and warm HDR Grabber trimming.
+winshun_test(tst_hdr LIBRARIES wscapture pdh)
 
 # Space-hold-to-move gestures in CaptureSession (selection drag, resize, annotations).
 winshun_test(tst_capturespace SOURCES capture/CaptureSession.cpp capture/AnnotationModel.cpp LIBRARIES wscapture Qt6::Qml)
@@ -508,7 +522,9 @@ qt_add_executable(tst_appearance tst_appearance.cpp
     ${PROJECT_SOURCE_DIR}/src/app/platform/WindowEffects.cpp
     ${PROJECT_SOURCE_DIR}/src/app/platform/Foreground.cpp)
 target_include_directories(tst_appearance PRIVATE ${PROJECT_SOURCE_DIR}/src/app ${PROJECT_SOURCE_DIR}/src/core)
-target_compile_definitions(tst_appearance PRIVATE WINSHUN_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml")
+target_compile_definitions(tst_appearance PRIVATE
+    WINSHUN_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml"
+    WINSHUN_CAPTURE_QML_DIR="${PROJECT_SOURCE_DIR}/src/capture-plugin/qml")
 qt_add_resources(tst_appearance "phosphor"
     PREFIX /fonts
     BASE "${PROJECT_SOURCE_DIR}/third_party/phosphor"

@@ -67,7 +67,7 @@
 | 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器和桌面选中文件按**空格**，不打开就能看图片、文档、PDF（不用另装阅读器）、视频和压缩包里的照片，听音乐和录音，还能固定在旁边当预览窗格；搜索框里按 `Alt+P` |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；解压就用的便携软件也能加进来，应用可以起别名；可以加一个把应用排成图标网格的“应用”标签，还能切换已打开的窗口 |
 | 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持分组查找、悬停预览、单条快捷键与自定义面板快捷键；能从 CopyQ、Ditto 搬过来 |
-| 📂 | [“打开”“另存为”对话框](docs/使用说明.md#打开另存为对话框) ² | 对话框旁多一个搜索框，在文件列表里直接打字就搜；`Ctrl+G` 转到文件管理器正开着的文件夹 |
+| 📂 | [“打开”“另存为”对话框](docs/使用说明.md#打开另存为对话框) ² | 对话框旁多一个搜索框，在文件列表里直接打字就搜，支持预览确认文件（`Alt+P` / 中键 / 空框按空格）；`Ctrl+G` 转到文件管理器正开着的文件夹 |
 | 🖱️ | [在资源管理器里](docs/使用说明.md#在资源管理器里) ² | 双击空白处弹出常用文件夹，可一层层走进子文件夹；在文件列表里直接打字就搜 |
 | ⭐ | [收藏夹](docs/使用说明.md#收藏夹) | 给常用的文件、文件夹、应用起个关键词，一打就开；点列头按名称、日期、类型、大小排好；还能自定义命令（也可放进文件的右键菜单）、收藏快捷键和插件的功能 |
 | 🔎 | [任务栏搜索框](docs/使用说明.md#任务栏搜索框) ² | 在 Windows 10 / 11 任务栏上放一个 Win顺 的搜索框 |
@@ -107,6 +107,7 @@
 | [云备份](docs/使用说明.md#外观设置和备份) | 设置自动备份到 WebDAV（坚果云、NAS）或 GitHub 私有仓库，`cloud` 立即备份；云端的备份可选内容恢复、存到本机或删除 | 插件库 |
 | 开发工具 | `json` 格式化、压缩、转义剪贴板里的 JSON，`Enter` 打开树形窗口查看、搜索键名和值；直接粘贴 JSON 也认 | 插件库 |
 | [模型预览](src/modelview-plugin/package/README.md) | 打开 FBX、OBJ 模型，旋转、平移、缩放着看；在搜索结果里右键选“预览模型”，也可以在窗口里打开开关，让双击直接打开；`模型` 开窗 | 插件库 |
+| [媒体预览增强](src/media-plugin/package/README.md) | 为空格预览补充独立进程 FFmpeg 解码器：自动接管系统播不了的索尼 H.265 10-bit 4:2:2 + LPCM MP4、MKV/MOV/MXF/ProRes 及高精度 WAV，关窗即释放全部内存 | 插件库 |
 | [麦克风反馈](src/mic-feedback-plugin/package/README.md) | 说话时在屏幕底部实时显示紧凑的本机麦克风波形条与占用程序图标；仅本机信号，不录制、不上传 | 插件库 |
 
 想自己写插件：零代码的 `plugin.json`、任意语言的脚本都行，附 Python / PowerShell / C++ SDK，并支持零依赖的主程序原生界面（`hostUi`），见 [插件文档](docs/plugins.md)。
@@ -159,7 +160,7 @@
 |---|---|
 | **安装版** `WinShun-版本号-x64-setup.exe` | 大多数人。选“为所有用户安装”（管理员账户默认就是它，一个人用的电脑也一样）：带索引服务，最快；“只为我安装”给没有管理员权限的账户，只索引你选的文件夹 |
 | **便携版** `WinShun-版本号-x64-portable.zip` | 不想安装。解压后运行 `WinShun.exe`，设置和索引都在旁边的 `data` 文件夹，可以整个带走；不要了就在设置 › 常规里点“清理并退出”，再删文件夹 |
-| **离线安装版** `WinShun-版本号-x64-offline-setup.exe` | 没网的电脑（内网）。自带增强文字识别组件，和除“本地模型”外的官方插件：插件库连不上时，设置 › 插件 › 插件库就列出安装包自带的这一份 |
+| **离线安装版** `WinShun-版本号-x64-offline-setup.exe` | 没网的电脑（内网）。自带增强文字识别组件，和除“本地模型”和“媒体预览增强”外的官方插件：插件库连不上时，设置 › 插件 › 插件库就列出安装包自带的这一份 |
 | **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`，再 `scoop install winshun` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
@@ -209,6 +210,13 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.22**
+
+- 🎬 **媒体预览增强插件**（媒体预览增强 1.0.0）：为空格预览和预览窗补充独立的 FFmpeg（LGPL）解码兜底，自动接管系统播不了的索尼 H.265 10-bit 4:2:2 + LPCM MP4、未装 HEVC/AV1 扩展的视频、MKV/MOV/MXF/ProRes 与高精度 WAV/FLAC，关窗立即退出释放全部内存；👀 打开/另存为对话框旁的搜索栏支持空框按空格、`Alt+P` 或中键快速预览文件（#836）。
+- ⚡ **HDR 截图更稳更快与交互修复**（截图与录屏 1.5.2）：HDR 抓屏改用 DXGI Desktop Duplication 消除显存泄漏，LUT 并行色调映射加预热降低延迟；修复快捷 OCR 气泡移至按钮时意外关闭（#838），并自动清扫遗留的 OCR/截图临时文件。
+
+详见 [0.99.22 发布说明](docs/release-notes/v0.99.22.md)。
+
 **0.99.21**
 
 - ☁️ **云备份 WebDAV 真读写校验与流式进度上传**（云备份 1.4.0）：测试连接升级为真实读写探针，消除“测试通过、备份报 404”的假绿灯；新增可选 WebDAV 备份目录、逐级递归建目录、64 KB 流式分块上传实时进度条、Digest 认证与 429/5xx 限流重试。
@@ -228,14 +236,7 @@ winget install LingCore.WinShun
 - ⚡ **首次搜索更快、更省内存**（#822）：搜索加速表改为按需构建，在 317 万项真实索引上冷启动首次搜索内存下降约 11 MB、耗时降低 24%–31%。
 - 🛡️ **开机自启与托盘更稳**：校验计划任务触发器与 `StartupApproved` 拦截并自动修复过期用户标识，登录时托盘图标自动重试；修复截图选中标注变黑（截图与录屏 1.4.1，#824）、Win10 圆角说明（#825），并在备份设置页新增云备份（WebDAV / GitHub）直达入口。
 
-详见 [0.99.19 发布说明](docs/release-notes/v0.99.19.md)。
-
-**0.99.18**
-
-- ⌨️ **用 `Win+Shift+S` 打开 Win顺 截图**（截图与录屏 1.4.0，#820）：在截图设置里点“接管”就行，`Win+S` 照旧打开 Windows 搜索；🗜️ 截图能存成小得多的 WebP，🖼️ 选区边框可以加粗（#823），👕 晾衣绳在屏幕顶边哪里都能叫出来。
-- 🧮 **算出选中的算式**：在能打字的地方选中 `128*7+35=`，按一下快捷键，结果就写在后面；🕘 “最近修改”可以只看你选的几个文件夹；拖文件时收藏圆盘不再闪烁。
-
-详见 [0.99.18 发布说明](docs/release-notes/v0.99.18.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.99.19 发布说明](docs/release-notes/v0.99.19.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -396,6 +397,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | [Cloud backup](docs/features.en.md#looks-and-settings) | Keeps the settings backup on a WebDAV server or in a private GitHub repository; `cloud` backs up; the cloud's backups restore with a choice of parts, save to this PC or are removed | Plugin library |
 | Developer tools | `json` formats, minifies or escapes the JSON on the clipboard, `Enter` opens a tree to browse and search it; JSON pasted into the box works too | Plugin library |
 | [Model preview](src/modelview-plugin/package/README.md) | Look at an FBX or OBJ model: turn, move and zoom it; right-click a result for Preview model, or turn on the switch in the window to have a double-click open it; `model` opens the window | Plugin library |
+| [Media preview](src/media-plugin/package/README.md) | Isolated FFmpeg (LGPL) fallback decoder for Space and `Alt+P` previews: takes over Sony H.265 10-bit 4:2:2 + LPCM MP4, MKV/MOV/AV1/ProRes and high-bit-depth WAV/FLAC when Windows cannot play them, exiting on close to free all memory | Plugin library |
 | [Microphone feedback](src/mic-feedback-plugin/package/README.md) | Shows a compact live local microphone waveform overlay and active app icon at the bottom of the screen; local input only, never records or uploads | Plugin library |
 
 Write your own: a zero-code `plugin.json` or scripts in any language, with SDKs for Python, PowerShell and C++ plus zero-SDK host-rendered native UI (`hostUi`). See [docs/plugins.en.md](docs/plugins.en.md).
@@ -448,7 +450,7 @@ Get it from the [Releases page](https://github.com/LingCore/WinShun/releases/lat
 |---|---|
 | **Setup** `WinShun-<version>-x64-setup.exe` | Most people. Take “for all users” (the default for an administrator account, also on a computer only you use): it comes with the index service, the fastest; “for me only” is for accounts without administrator rights and indexes only the folders you choose |
 | **Portable** `WinShun-<version>-x64-portable.zip` | No installer. Unzip and run `WinShun.exe`; settings and index live in the `data` folder beside it, so the whole folder can travel |
-| **Offline setup** `WinShun-<version>-x64-offline-setup.exe` | PCs without internet (an intranet). Includes enhanced text recognition and the official plugins except Local models: when the plugin library cannot be reached, Settings › Plugins › Plugin library lists the setup's own copy |
+| **Offline setup** `WinShun-<version>-x64-offline-setup.exe` | PCs without internet (an intranet). Includes enhanced text recognition and the official plugins except Local models and Media preview: when the plugin library cannot be reached, Settings › Plugins › Plugin library lists the setup's own copy |
 | **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`, then `scoop install winshun` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
@@ -498,6 +500,13 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.22**
+
+- 🎬 **Media preview plugin with FFmpeg fallback** (Media preview 1.0.0): optional isolated FFmpeg (LGPL) decoder for Space and `Alt+P` previews, automatically taking over Sony H.265 10-bit 4:2:2 + LPCM MP4, HEVC/AV1 without Windows extensions, MKV/MOV/MXF/ProRes, and high-bit-depth WAV/FLAC and freeing all memory on close; 👀 Open / Save dialog search bar now supports quick file preview via empty-box `Space`, `Alt+P`, middle-click, or context menu (#836).
+- ⚡ **Faster, leak-free HDR screenshots & hover fixes** (Screenshot and recording 1.5.2): switches HDR grabs to DXGI Desktop Duplication to eliminate WGC VRAM leaks with LUT + parallel tone mapping and warm-up; keeps the quick OCR bubble and settings notice open while hovering buttons (#838) and sweeps stale OCR/capture temp files with storage breakdown diagnostics.
+
+See the [0.99.22 release notes](docs/release-notes/v0.99.22.md).
+
 **0.99.21**
 
 - ☁️ **Real WebDAV verification & streaming progress in Cloud Backup** (Cloud Backup 1.4.0): Test connection now runs a real multistatus + folder + 2-byte write/delete probe (eliminating false-positive 404s on backup); adds an optional WebDAV backup subfolder, recursive `MKCOL`, 64 KB chunked streaming uploads with live progress bars, Digest auth, and 429/5xx retry backoff.
@@ -517,14 +526,7 @@ See the [0.99.20 release notes](docs/release-notes/v0.99.20.md).
 - ⚡ **Faster, lighter first search** (#822): search acceleration tables are built lazily on first use, cutting cold-search peak private memory by ~11 MB and cold query time by 24%–31% on a 3.17M-entry index.
 - 🛡️ **More reliable startup & tray**: verifies logon triggers and `StartupApproved` blocks with automatic repair, retries tray icon registration at logon, fixes selected capture annotations turning black (Screenshot and recording 1.4.1, #824), clarifies Win10 rounded corners (#825), and adds a direct Cloud Backup (WebDAV / GitHub) row in Settings.
 
-See the [0.99.19 release notes](docs/release-notes/v0.99.19.md).
-
-**0.99.18**
-
-- ⌨️ **`Win+Shift+S` for WinShun's screenshot** (Screenshot and recording 1.4.0, #820): click Take over in the capture settings; `Win+S` still opens Windows search. 🗜️ Screenshots can be saved as much smaller WebP files, 🖼️ the selection frame can be thicker (#823), and 👕 the clothesline comes from anywhere along the top edge.
-- 🧮 **Answer the selected sum**: select `128*7+35=` wherever you can type, press a shortcut, and the result is written after it; 🕘 Recently modified can list only the folders you choose; the favorites pie no longer flickers while you drag a file.
-
-See the [0.99.18 release notes](docs/release-notes/v0.99.18.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.99.19 release notes](docs/release-notes/v0.99.19.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 

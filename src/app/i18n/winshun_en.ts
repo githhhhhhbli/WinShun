@@ -12135,12 +12135,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Click to preview</translation>
     </message>
     <message>
-        <source>在搜索结果里按它预览选中的文件，再按一次关闭</source>
-        <translation>In the search results, press it to preview the selected file, and again to close</translation>
+        <source>在搜索结果和对话框搜索框里按它预览选中的文件，再按一次关闭</source>
+        <translation>In search results and the dialog search bar, press it to preview the selected file, and again to close</translation>
     </message>
     <message>
-        <source>鼠标中键点一行也行。可直接录制空格：刚输入完时空格照常输入，选过结果或打开预览后才开关预览；Shift+空格始终输入空格。Backspace 清除，Esc 取消。</source>
-        <translation>Middle-clicking a row does it too. You can record Space itself: right after typing, Space types a space as usual, and it toggles the preview only after you have selected a result or opened the preview; Shift+Space always types a space. Backspace clears, Esc cancels.</translation>
+        <source>鼠标中键点一行也行，对话框旁的搜索框同样生效（空框时也可直接按空格）。可直接录制空格：刚输入完时空格照常输入，空框、选过结果或打开预览后才开关预览；Shift+空格始终输入空格。Backspace 清除，Esc 取消。</source>
+        <translation>Middle-clicking a row does it too, and it also applies in the dialog search bar (where Space works directly when the box is empty). You can record Space itself: right after typing, Space types a space as usual, and it toggles the preview when the box is empty or after you have selected a result or opened the preview; Shift+Space always types a space. Backspace clears, Esc cancels.</translation>
     </message>
     <message>
         <source>回到上次的位置</source>
@@ -14775,6 +14775,65 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>音量</source>
         <translation>Volume</translation>
+    </message>
+    <message>
+        <source>安装「媒体预览增强」插件</source>
+        <translation>Install Media preview plugin</translation>
+    </message>
+    <message>
+        <source>正在导出…</source>
+        <translation>Exporting…</translation>
+    </message>
+    <message>
+        <source>导出诊断</source>
+        <translation>Export diagnostics</translation>
+    </message>
+</context>
+<context>
+    <name>ws::VideoView</name>
+    <message>
+        <source>系统解码器不支持这个视频（%1）。在「设置 › 插件 › 插件库」安装「媒体预览增强」插件即可预览。</source>
+        <translation>Windows cannot decode this video (%1). Install the Media preview plugin from Settings › Plugins › Library to preview it.</translation>
+    </message>
+    <message>
+        <source>系统解码器不支持这个音频（%1）。在「设置 › 插件 › 插件库」安装「媒体预览增强」插件即可预览。</source>
+        <translation>Windows cannot decode this sound (%1). Install the Media preview plugin from Settings › Plugins › Library to preview it.</translation>
+    </message>
+    <message>
+        <source>系统播不了这个音频：这台电脑缺少对应解码器，或文件已损坏。可安装「媒体预览增强」插件重试。</source>
+        <translation>Windows cannot play this sound: a decoder is missing on this PC, or the file is damaged. Try installing the Media preview plugin.</translation>
+    </message>
+    <message>
+        <source>系统播不了这个视频：这台电脑缺少对应解码器（如 HEVC / 10-bit 4:2:2 / 相机原片），或文件已损坏。可安装「媒体预览增强」插件重试。</source>
+        <translation>Windows cannot play this video: a decoder is missing on this PC (such as HEVC, 10-bit 4:2:2, or camera footage), or the file is damaged. Try installing the Media preview plugin.</translation>
+    </message>
+    <message>
+        <source>媒体预览增强插件没能启动（%1），请重新安装该插件；若仍失败，请到「设置 › 常规 › 诊断日志」导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>The Media preview plugin failed to start (%1). Reinstall the plugin; if it still fails, export WinShun-diagnostics.zip from Settings › General › Diagnostic log for the developer.</translation>
+    </message>
+    <message>
+        <source>播放不了这个文件（%1，阶段 %2）：文件可能已损坏或编码不受支持。异常问题请导出诊断日志发给开发者。</source>
+        <translation>Cannot play this file (%1, stage %2): it may be damaged or use an unsupported codec. Export diagnostic logs for the developer if unexpected.</translation>
+    </message>
+    <message>
+        <source>播放不了这个音频（阶段 %1）：文件可能已损坏。异常问题请导出诊断日志发给开发者。</source>
+        <translation>Cannot play this sound (stage %1): the file may be damaged. Export diagnostic logs for the developer if unexpected.</translation>
+    </message>
+    <message>
+        <source>播放不了这个视频（阶段 %1）：文件可能已损坏。异常问题请导出诊断日志发给开发者。</source>
+        <translation>Cannot play this video (stage %1): the file may be damaged. Export diagnostic logs for the developer if unexpected.</translation>
+    </message>
+    <message>
+        <source>系统解码器不支持这个文件（%1），或者文件已损坏。</source>
+        <translation>Windows cannot decode this file (%1), or the file is damaged.</translation>
+    </message>
+    <message>
+        <source>播放不了这个音频：这台电脑没有它的解码器，或者文件已损坏</source>
+        <translation>Cannot play this sound: this PC has no decoder for it, or the file is damaged</translation>
+    </message>
+    <message>
+        <source>播放不了这个视频：这台电脑没有它的解码器，或者文件已损坏</source>
+        <translation>Cannot play this video: this PC has no decoder for it, or the file is damaged</translation>
     </message>
 </context>
 <context>
@@ -17700,6 +17759,18 @@ Content index: %5</translation>
     <message>
         <source>在列表中展开</source>
         <translation>Expand in the list</translation>
+    </message>
+    <message>
+        <source>预览</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>这一行没有可预览的文件</source>
+        <translation>Nothing to preview on this row</translation>
+    </message>
+    <message>
+        <source>没有选中的结果</source>
+        <translation>No result selected</translation>
     </message>
     <message>
         <source>复制路径</source>

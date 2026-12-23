@@ -70,7 +70,8 @@ jobs:
           # Preserve original Microsoft clipboard payloads, including byte offsets.
           fixtures=(tests/data/clipboard/powerpoint-column.html tests/data/clipboard/powerpoint-empty-row.html)
           git diff --exit-code "$upstream" HEAD -- "${fixtures[@]}"
-          git diff --check "$base" HEAD -- . ":(exclude)${fixtures[0]}" ":(exclude)${fixtures[1]}"
+          # Check fork-introduced changes against upstream, which may vendor files with intentional whitespace.
+          git diff --check "$upstream" HEAD -- . ":(exclude)${fixtures[0]}" ":(exclude)${fixtures[1]}"
           {
             echo "base=$base"
             echo "upstream=$upstream"
