@@ -189,6 +189,8 @@ class Launcher : public QObject {
     // With nothing typed: what was opened last, or the files written last
     // (the footer's switch there, Ctrl+S).
     Q_PROPERTY(StartList startList READ startList WRITE setStartList NOTIFY startListChanged FINAL)
+    // The files written last are those of chosen folders alone (Settings::newestFolders).
+    Q_PROPERTY(bool newestInFolders READ newestInFolders NOTIFY newestFoldersChanged FINAL)
     // Rows say when each file or folder was last written.
     Q_PROPERTY(bool showModified READ showModified NOTIFY resultOptionsChanged FINAL)
     Q_PROPERTY(bool showFileSize READ showFileSize NOTIFY resultOptionsChanged FINAL)
@@ -743,6 +745,8 @@ public:
     void setSort(Sort sort);
     StartList startList() const { return m_startList; }
     void setStartList(StartList list);
+    bool newestInFolders() const { return !m_newestFolders.isEmpty(); }
+    void setNewestFolders(const QStringList& folders);
     void setStartOptions(int recentItems, bool favorites);
     // Ctrl+S: with nothing typed, the other start list; else the next order
     // (best match, newest, oldest).
@@ -1314,6 +1318,7 @@ signals:
     void keyHintsChanged();
     void sortChanged();
     void startListChanged();
+    void newestFoldersChanged();
     void homeAppsChanged();
     void homeAppsHiddenChanged();
     void homeAppsSettingsRequested(); // the settings' row for the row of apps
@@ -1742,6 +1747,7 @@ private:
     SortOrder m_shownOrder;
     Sort m_shownSort = BestMatch;
     StartList m_shownStartList = RecentlyOpened;
+    QStringList m_shownNewestFolders;
     KindOrder m_shownKindOrder = KindOrder::FilesFirst;
     QStringList m_shownPreferredTypes;
     QStringList m_shownPreferredFolders;
@@ -1988,6 +1994,7 @@ private:
     QStringList m_excludedFileNames; // ... nor so named (Settings::excludedFileNames)
     Sort m_sort = BestMatch;
     StartList m_startList = RecentlyOpened;
+    QStringList m_newestFolders; // RecentlyModified: from these alone
     int m_recentItems = 5;
     bool m_favoritesOnStart = true;
     bool m_showModified = true;
@@ -2148,7 +2155,7 @@ private:
     int m_tabBeforePreview = 1; // the details' tab Alt+P left for 预览 (匹配 at first): Alt+P again goes back
     void setPreviewWanted(bool on);
     bool m_switchPageTold = false; // "要打开设置页：Ctrl+Enter", said once for good (state.ini)
-    // A file opened, unpinned, and with which words: back soon with the same,
+    // A file or its folder opened, unpinned, and with which words: back soon with the same,
     // the footer says what pinning is for (tellPinHint), kPinHints times at
     // most (state.ini).
     static constexpr int kPinHints = 2;
@@ -2157,6 +2164,7 @@ private:
     QString m_openedWords; // the words searched for as the rows tagged 已打开 were opened (markOpened)
     int m_pinHintsTold = kPinHints;
     void setPinHintsTold(int told);
+    void leftToLook(); // starts that minute
     void tellPinHint();
     // The box expanded with Ctrl+E or its button, though the shortcut that
     // opened it could do that (and does not yet): the footer says so with a

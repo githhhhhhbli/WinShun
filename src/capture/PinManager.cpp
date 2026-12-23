@@ -1,5 +1,6 @@
 #include "PinManager.h"
 
+#include "PictureSave.h"
 #include "PictureWrite.h"
 #include "platform/Shell.h"
 
@@ -232,7 +233,7 @@ PinWindow* PinManager::add(const QImage& image, QPoint origin, bool screenshot, 
     // The screenshot flag identifies the source, not the pixel format.
     auto pin = kept
         ? std::make_unique<PinWindow>(image, origin, std::move(host), std::nullopt, kept->framed,
-              PinWindow::Kept {kept->zoom, kept->fitZoom, kept->opacity, kept->topmost})
+              PinWindow::Kept {kept->zoom, kept->fitZoom, kept->opacity, kept->topmost, kept->scroll})
         : std::make_unique<PinWindow>(image, origin, std::move(host), fitAbout, m_framed);
     pin->setScreenshot(screenshot);
     pin->setProject(std::move(project));
@@ -662,7 +663,7 @@ void PinManager::syncHints()
     bool shown = false;
     if (pin && m_hints.shown() && !m_hidden && pin->form() == PinForm::Full && pin->hwnd()) {
         const bool ocr = m_callbacks.readLines && m_callbacks.ocrAvailable && m_callbacks.ocrAvailable();
-        const std::vector<PinKeyRow> rows = pinKeyRows(m_keys, ocr, pin->hasOtherSide(), pin->translationShown(), canHang());
+        const std::vector<PinKeyRow> rows = pinKeyRows(m_keys, ocr, pin->hasOtherSide(), pin->translationShown(), canHang(), pin->canScroll());
         const PinKeyCard::Look look = m_callbacks.keyCardLook ? m_callbacks.keyCardLook()
                                                               : PinKeyCard::Look::fallback(m_callbacks.dark && m_callbacks.dark());
         MONITORINFO monitor {};
@@ -950,32 +951,22 @@ void PinManager::showMenu(PinWindow* pin, POINT at)
     case SavePdfCommand: {
         const bool pdf = chosen == SavePdfCommand;
         const QString source = pin->sourcePath();
-        const std::vector<shell::SaveFileFilter> filters {
-            {tr("PNG 图片"), u"*.png"_s, u"png"_s},
-            {tr("PDF 文档"), u"*.pdf"_s, u"pdf"_s},
-            {tr("JPEG 图片"), u"*.jpg;*.jpeg"_s, u"jpg"_s},
-            {tr("BMP 图片"), u"*.bmp"_s, u"bmp"_s},
-            {tr("TIFF 图片"), u"*.tif;*.tiff"_s, u"tiff"_s},
-        };
-        int filterIndex = 0;
-        if (pdf) {
-            filterIndex = 1;
-        } else if (!source.isEmpty()) {
+        const SavePrefs prefs = m_callbacks.savePrefs ? m_callbacks.savePrefs() : SavePrefs();
+        SaveFormat format = pdf ? SaveFormat::Pdf : source.isEmpty() ? prefs.format : SaveFormat::Png;
+        if (!pdf && !source.isEmpty()) { // as the file it came from
             const QString suffix = QFileInfo(source).suffix().toLower();
             if (suffix == u"jpg" || suffix == u"jpeg" || suffix == u"jpe" || suffix == u"jfif")
-                filterIndex = 2;
+                format = SaveFormat::Jpeg;
+            else if (suffix == u"webp")
+                format = SaveFormat::Webp;
             else if (suffix == u"bmp" || suffix == u"dib")
-                filterIndex = 3;
+                format = SaveFormat::Bmp;
             else if (suffix == u"tif" || suffix == u"tiff")
-                filterIndex = 4;
+                format = SaveFormat::Tiff;
         }
-        const QString nameFormat = m_callbacks.saveNameFormat ? m_callbacks.saveNameFormat() : QString();
-        const QString baseName = source.isEmpty()
-            ? QFileInfo(screenshotFileName(QDateTime::currentDateTime(), {}, nameFormat, pin->image().size())).completeBaseName()
-            : QFileInfo(source).completeBaseName();
-        const QString name = baseName + u'.' + filters[static_cast<std::size_t>(filterIndex)].extension;
-        const QString title = pdf ? tr("保存为 PDF") : tr("另存为");
-        const QString path = shell::pickSaveFile(hwnd, title, name, filters, filterIndex);
+        const QString path = choosePictureSavePath(hwnd, pdf ? tr("保存为 PDF") : tr("另存为"), format,
+            source.isEmpty() ? QString() : QFileInfo(source).completeBaseName(),
+            prefs.nameFormat, pin->image().size());
         if (!path.isEmpty() && m_callbacks.save && std::ranges::find(m_pins, pin, &std::unique_ptr<PinWindow>::get) != m_pins.end())
             m_callbacks.save(pin->image(), path);
         break;
@@ -1104,6 +1095,7 @@ pinkeep::State keptState(const PinWindow& pin)
     state.zoom = pin.fullZoom();
     state.fitZoom = pin.pinnedZoom();
     state.opacity = pin.opacity();
+    state.scroll = pin.fullScroll();
     state.topmost = pin.topmost();
     state.clickThrough = pin.clickThrough();
     state.framed = pin.framed();

@@ -163,6 +163,7 @@ winshun_app_test(tst_clipboardclear 90 --preview-results --clipboard-clear --ren
 winshun_test(tst_querysyntax LIBRARIES wscore)
 
 winshun_test(tst_fuzzymatch LIBRARIES wscore)
+winshun_test(tst_searchaccel LIBRARIES wscore)
 winshun_test(tst_packagedapp LIBRARIES wscore)
 # The types and folders listed first (Settings::preferredTypes, preferredFolders).
 winshun_test(tst_preferred LIBRARIES wscore)
@@ -213,6 +214,7 @@ winshun_app_test(tst_onboarding 90 --probe-runtime --onboarding-probe fresh --re
 
 # The settings search finds, without their pages, what the pages have (GitHub #807); the last few pages stay, no more.
 winshun_app_test(tst_settingssearch 90 --probe-runtime --settings-search-check --renderer d3d11)
+winshun_app_test(tst_plugindetailscroll 90 --preview-settings --plugin-detail-scroll --renderer d3d11)
 
 # When a portable copy offers to update the index service it installed (GitHub #243).
 winshun_test(tst_serviceupdate INCLUDES app)
@@ -482,7 +484,7 @@ winshun_test(tst_presenter
     PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
 winshun_test(tst_traymenu
-    SOURCES capture/PinManager.cpp capture/PinWindow.cpp app/platform/ShellDialogs.cpp app/platform/DragOut.cpp app/TrayMenu.cpp
+    SOURCES capture/PinManager.cpp capture/PictureSave.cpp capture/PinWindow.cpp app/platform/ShellDialogs.cpp app/platform/DragOut.cpp app/TrayMenu.cpp
             app/SystemTheme.cpp app/Phosphor.cpp app/platform/WindowEffects.cpp app/platform/Foreground.cpp
     INCLUDES app
     LIBRARIES wscore wscapture Qt6::Quick comctl32 dwmapi gdi32 imm32 ole32 oleacc oleaut32 shcore shell32 user32
@@ -662,6 +664,9 @@ winshun_test(tst_savedue INCLUDES core LIBRARIES Qt6::Core)
 # Recent shortcuts listed newest first without touching their targets.
 winshun_test(tst_recentfolders SOURCES app/RecentFolders.cpp INCLUDES app LIBRARIES Qt6::Core ole32 shell32)
 
+# Where chat programs keep the files somebody sent, offered for 最近修改.
+winshun_test(tst_receivedfolders SOURCES app/ReceivedFolders.cpp INCLUDES app LIBRARIES Qt6::Core)
+
 # Backups of the settings: what goes in, unchanged ones skipped, old ones
 # removed, and restoring (a path leaving the folder refused), some parts only
 # (GitHub #502); the plugins' passwords sealed with the backup password, in
@@ -737,6 +742,15 @@ winshun_test(tst_switchplugin
 # the registry writes, in HKCU redirected to a scratch key (never the real one).
 winshun_test(tst_winkeys SOURCES app/platform/WinV.cpp app/platform/Integrity.cpp INCLUDES app/platform LIBRARIES wscore advapi32)
 
+# Autostart task, LogonTrigger checks, StartupApproved\Run and diagnostics
+# (platform/Shell.cpp): tested against a temporary task name and scratch HKCU
+# keys, never touching the user's real WinShun autostart entries.
+winshun_test(tst_autostart
+    SOURCES app/platform/Shell.cpp app/platform/FileManagers.cpp app/platform/IniStore.cpp
+            app/platform/FolderViewHit.cpp app/platform/Integrity.cpp
+    INCLUDES app
+    LIBRARIES wscore Qt6::Gui ole32 oleaut32 oleacc shell32 shlwapi user32 advapi32 taskschd userenv)
+
 # Explorer's 贴到屏幕（Win顺）(src/app/platform/ShellMenu): a verb for each
 # picture extension, earlier versions' taken away, nothing empty left behind.
 # In a scratch key that stands in for HKCU; with the stub beside the test, as
@@ -782,7 +796,7 @@ winshun_test(tst_cli
 # again: the calculator and the conversions have edges (division by zero,
 # overflow, bad input) worth pinning down.
 winshun_test(tst_tools
-    SOURCES tools-plugin/Calc.cpp tools-plugin/Units.cpp tools-plugin/CalcHistory.cpp tools-plugin/Color.cpp tools-plugin/Codec.cpp
+    SOURCES tools-plugin/Calc.cpp tools-plugin/Units.cpp tools-plugin/CalcHistory.cpp tools-plugin/CalcSelection.cpp tools-plugin/Color.cpp tools-plugin/Codec.cpp
     INCLUDES tools-plugin plugins-common
     LIBRARIES bcrypt
     DEFINITIONS WINSHUN_TOOLS_MANIFEST="${PROJECT_SOURCE_DIR}/plugins/winshun.tools/plugin.json")
@@ -1012,10 +1026,13 @@ winshun_test(tst_pluginsdk
     INCLUDES plugins-sdk
     DEFINITIONS WINSHUN_SDK_SETTINGS_DEMO="$<TARGET_FILE:sdk_settings_demo>"
     DEPENDS sdk_settings_demo)
+# Who may open the pipe of an elevated runner (website 9af88c2d).
+winshun_test(tst_elevatedpipe LIBRARIES wsplugin advapi32)
 winshun_test(tst_plugin
     # ... and a Scintilla editor's selection
     SOURCES app/platform/Power.cpp # Power: the power tool, with the test's performer
-            app/platform/SelectedText.cpp app/platform/ComWorker.cpp # the selected_text tool
+            app/platform/SelectedText.cpp app/platform/ComWorker.cpp # the selected_text and replace_selection tools
+            app/platform/Paster.cpp app/platform/Foreground.cpp
             app/platform/ScintillaText.cpp)
 qt_add_executable(plugin_qt plugin_qt.cpp)
 target_link_libraries(plugin_qt PRIVATE winshun_options Qt6::Quick)
@@ -1158,7 +1175,7 @@ winshun_test(tst_collage LIBRARIES wscapture)
 # Pin groups (#451): pure group store CRUD/cycling/JSON serialization plus real
 # PinManager visibility switching, moving, non-destructive deletion, and closeOthers.
 winshun_test(tst_pingroups
-    SOURCES capture/PinManager.cpp capture/PinWindow.cpp
+    SOURCES capture/PinManager.cpp capture/PictureSave.cpp capture/PinWindow.cpp
     INCLUDES app core
     LIBRARIES wscapture dwmapi gdi32 imm32 shcore user32
     PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -1168,7 +1185,7 @@ winshun_test(tst_pingroups
 # a pin goes when its monitor is gone, and the real PinManager keeping pins
 # as they change and bringing them back without the focus.
 winshun_test(tst_pinkeep
-    SOURCES capture/PinManager.cpp capture/PinWindow.cpp
+    SOURCES capture/PinManager.cpp capture/PictureSave.cpp capture/PinWindow.cpp
     INCLUDES app core
     LIBRARIES wscapture dwmapi gdi32 imm32 shcore user32
     PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -1178,7 +1195,7 @@ winshun_test(tst_pinkeep
 winshun_test(tst_picturewrite
     SOURCES app/PictureFile.cpp
     INCLUDES app
-    LIBRARIES wscapture wsextract pdfium ole32 windowscodecs
+    LIBRARIES wscapture wsextract pdfium webp ole32 windowscodecs
     PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Dialog search bar suggestion sources (#438): selective source filtering,

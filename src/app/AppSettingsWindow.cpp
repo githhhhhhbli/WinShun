@@ -83,6 +83,7 @@
 #include "SwitchPlugin.h"
 #include "platform/SelectionMark.h"
 #include "platform/TextCaret.h"
+#include "platform/TypeToSearch.h"
 #include "platform/WinV.h"
 #include "platform/WindowEffects.h"
 #include "platform/WindowGraphics.h"
@@ -514,6 +515,7 @@ void App::showSettingsNow(const std::function<void(QQuickWindow*)>& at)
         // What the app tells the editor as it changes, from now on (hidden or not):
         // where it stands now.
         updateScreenshotPlugin();
+        updateCloudBackupPlugin();
         applyHotkey(); // shows whether the current hotkey works
         applyClipboardHotkeys(); // ... and where Win+V stands
         applyTaskbarHotkeys(); // ... and Win+S
@@ -978,6 +980,30 @@ void App::exportDiagnostics(std::function<void(const QString&)> done)
         {u"key"_s, m_settings.doubleTapKey}, {u"elevated"_s, integrity::processElevated()},
         {u"listening"_s, m_keyListener && m_keyListener->isActive()},
         {u"over_administrator_windows"_s, QString::fromLatin1(admintap::name(tapListener()))}};
+    // Space preview hook & QuickLook state (GitHub #831; no paths or titles).
+    {
+        QJsonObject spacePreview {
+            {u"enabled"_s, m_settings.spacePreview},
+            {u"folders"_s, m_settings.spacePreviewFolders},
+            {u"skip_types_count"_s, static_cast<int>(m_settings.spacePreviewSkipTypes.size())},
+            {u"typing_running"_s, m_typing != nullptr},
+        };
+        if (m_typing) {
+            const TypeToSearch::DiagnosticStatus ts = m_typing->diagnosticStatus();
+            spacePreview[u"hooked"_s] = ts.hooked;
+            spacePreview[u"hook_events"_s] = static_cast<qint64>(ts.hookEvents);
+            spacePreview[u"front_ours"_s] = ts.frontOurs;
+            spacePreview[u"explorer_front"_s] = ts.explorerFront;
+            spacePreview[u"opus_front"_s] = ts.opusFront;
+            spacePreview[u"desktop_front"_s] = ts.desktopFront;
+            spacePreview[u"waiting_behind"_s] = ts.waitingBehind;
+            spacePreview[u"routed"_s] = static_cast<int>(ts.routed);
+            spacePreview[u"preview_state"_s] = static_cast<int>(ts.previewState);
+        }
+        if (m_quickLook)
+            spacePreview[u"quicklook"_s] = m_quickLook->diagnosticStatus();
+        context[u"space_preview"_s] = spacePreview;
+    }
     if (m_clipWatcher)
         context[u"clipboard"_s] = m_clipWatcher->diagnosticStatus();
     // "The clipboard stalls" (官网反馈 dcc3b147): how long its history is, a
@@ -1017,7 +1043,7 @@ void App::exportDiagnostics(std::function<void(const QString&)> done)
         QStringList refused = m_settingHotkeyErrors.keys(); // "plugin/key"
         refused.sort();
         context[u"hotkeys"_s] = QJsonObject {{u"plugins"_s, held},
-            {u"plugin_refused"_s, QJsonArray::fromStringList(refused)}, {u"win_s"_s, m_winSState},
+            {u"plugin_refused"_s, QJsonArray::fromStringList(refused)}, {u"win_s"_s, m_winSState}, {u"win_shift_s"_s, m_settings.winShiftS},
             {u"win_v"_s, m_winVState}, {u"explorer_without_s"_s, winv::releasedByExplorer(L'S')},
             {u"explorer_without_v"_s, winv::releasedByExplorer(L'V')},
             // PrintScreenKeyForSnippingEnabled: anything but 0 is the Snipping Tool's.
@@ -1114,6 +1140,8 @@ void App::exportDiagnostics(std::function<void(const QString&)> done)
             // Who may refuse to start Win顺's programs (a plugin's "错误 5").
             context[u"security"_s] = QJsonObject {{u"products"_s, diagnostics::securityProducts()},
                 {u"blocks"_s, diagnostics::programBlocks()}};
+            // Autostart task, Run key, StartupApproved and RUNASADMIN state (no user names or personal paths).
+            context[u"autostart"_s] = autostart::diagnosticStatus();
             // Office / PDF preview handlers registered on this PC and recent failures (GitHub #764).
             context[u"preview"_s] = FilePreview::diagnosticStatus();
             exported = diagnostics::exportArchive(*log, dataFolder, serviceFolder, std::move(context));

@@ -47,6 +47,9 @@ class CaptureScreen : public QObject {
     Q_PROPERTY(QPoint origin READ origin NOTIFY geometryChanged FINAL) // its top left, physical, virtual desktop
     // Without the taskbar: physical, its own (the whole monitor when unknown).
     Q_PROPERTY(QRect workArea READ workArea NOTIFY geometryChanged FINAL)
+    // Where the toolbar may sit (physical, its own): normally the whole monitor,
+    // narrowed if a taskbar window stays above the overlay (GitHub #834).
+    Q_PROPERTY(QRect toolbarBounds READ toolbarBounds NOTIFY toolbarBoundsChanged FINAL)
     // What a click would pick, and the selection; null when none here. One over
     // several monitors (GitHub #409) is given whole, in this monitor's own
     // pixels, beyond its edges: what lies elsewhere is cut by the window.
@@ -97,6 +100,7 @@ public:
     QPoint origin() const { return m_rect.topLeft(); }
     QRect bounds() const { return QRect(QPoint(0, 0), m_rect.size()); } // physical, its own
     QRect workArea() const;
+    QRect toolbarBounds() const;
     qreal dpr() const { return m_dpr; }
     qreal scaleX() const { return m_scaleX; }
     qreal scaleY() const { return m_scaleY; }
@@ -126,6 +130,7 @@ public:
     // window's logical size, which the scale follows.
     void setGeometry(const QRect& rect, qreal dpr, QSize logicalWindow);
     void setWorkArea(const QRect& rect); // physical, virtual desktop (the monitor's rcWork)
+    void setToolbarBounds(const QRect& rect); // physical, its own; empty: whole monitor
     void setImage(const QImage& image);
     // The format the colour is written in; the magnifier shows it at once.
     void setColorFormat(ColorFormat format);
@@ -144,6 +149,7 @@ public:
 signals:
     void imageChanged();
     void geometryChanged();
+    void toolbarBoundsChanged();
     void changed();
     void hoverVisualChanged();
     void cursorChanged();
@@ -166,6 +172,7 @@ private:
     QImage m_image;
     QRect m_rect;
     QRect m_work; // physical, virtual desktop; null: the whole monitor
+    QRect m_toolbarBounds; // physical, its own; null: the whole monitor
     qreal m_dpr = 1;
     qreal m_scaleX = 1;
     qreal m_scaleY = 1;
@@ -269,6 +276,8 @@ class CaptureSession : public QObject {
     // a drag, a stroke or a text is under way.
     // 选区显示三分线: two lines each way over the selection, to frame a picture by (CaptureOverlay.qml).
     Q_PROPERTY(bool gridLines READ gridLines NOTIFY gridLinesChanged FINAL)
+    // 选区边框粗细 (#823): Geometry.h's LineWeight, for the two below.
+    Q_PROPERTY(int frameWeight READ frameWeight NOTIFY frameWeightChanged FINAL)
     Q_PROPERTY(bool keyHintsEnabled READ keyHintsEnabled NOTIFY keyHintsChanged FINAL)
     Q_PROPERTY(bool keyHintsShown READ keyHintsShown NOTIFY keyHintsChanged FINAL)
     Q_PROPERTY(QStringList keyHints READ keyHints NOTIFY keyHintsChanged FINAL)
@@ -456,6 +465,16 @@ public:
         if (std::exchange(m_gridLines, on) != on)
             emit gridLinesChanged();
     }
+    LineWeight lineWeight() const { return m_lineWeight; }
+    int frameWeight() const { return static_cast<int>(m_lineWeight); }
+    void setLineWeight(LineWeight weight)
+    {
+        if (std::exchange(m_lineWeight, weight) != weight)
+            emit frameWeightChanged();
+    }
+    // Geometry.h's selectionLine() and selectionHandle(), for the overlay.
+    Q_INVOKABLE static int frameLine(double dpr, int weight) { return selectionLine(dpr, static_cast<LineWeight>(weight)); }
+    Q_INVOKABLE static int frameHandle(double dpr, int weight) { return selectionHandle(dpr, static_cast<LineWeight>(weight)); }
     // The tools last in hand, newest first, by their names in the settings
     // (annot::kindName(); empty: none yet). Kept whether the switch is on or
     // not, so turning it on brings the tool the user had just now.
@@ -629,6 +648,7 @@ signals:
     void toolsAsideChanged();
     void toolHintSeenChanged();
     void gridLinesChanged();
+    void frameWeightChanged();
     void selectionHistoryChanged();
     void keyHintsChanged();
     void keyHintsKept(bool on); // the panel's button: [Capture] KeyHints
@@ -758,6 +778,7 @@ private:
     bool m_copyOnSelect = false;
     bool m_keepTool = false;
     bool m_gridLines = false;
+    LineWeight m_lineWeight = LineWeight::Thin;
     QStringList m_lastTools; // in this capture or an earlier one
     int m_lastTool = -1; // the first of them, an index into annot::tools()
     int m_handTool = -1; // what a new selection of this capture starts with (m_keepTool)

@@ -2141,6 +2141,109 @@ private slots:
         drag.press(100, 100, 6);
         drag.drop();
         QCOMPARE(drag.release(), Step::None);
+
+        // Esc cancels an active drag: further moves do nothing and releasing swallows the up.
+        drag.press(100, 100, 6);
+        QCOMPARE(drag.move(120, 100), Step::Begin);
+        drag.cancel();
+        QCOMPARE(drag.state(), WindowDrag::State::Canceled);
+        QCOMPARE(drag.move(200, 200), Step::None);
+        QCOMPARE(drag.release(), Step::Cancel);
+        QCOMPARE(drag.state(), WindowDrag::State::Idle);
+    }
+
+    // GitHub #829: constrained modifier + mouse button combos for move & resize.
+    void dragCombosAreConstrainedAndNormalized()
+    {
+        QVERIFY(!Settings {}.altResize);
+        QCOMPARE(Settings {}.dragCombo, kDefaultMoveCombo);
+        QCOMPARE(Settings {}.resizeCombo, kDefaultResizeCombo);
+        QVERIFY(Settings {}.dragCombo != Settings {}.resizeCombo);
+
+        const auto left = parseDragCombo("Alt + Left");
+        QVERIFY(left.has_value());
+        QCOMPARE(left->modifiers, kModAlt);
+        QCOMPARE(left->button, MouseButton::Left);
+        QCOMPARE(formatDragCombo(*left), std::string("alt+left"));
+
+        const auto ctrlAltX1 = parseDragCombo("ALT+CTRL+X1");
+        QVERIFY(ctrlAltX1.has_value());
+        QCOMPARE(formatDragCombo(*ctrlAltX1), std::string("ctrl+alt+x1"));
+
+        const auto ctrlShift = parseDragCombo("shift+ctrl+right");
+        QVERIFY(ctrlShift.has_value());
+        QCOMPARE(formatDragCombo(*ctrlShift), std::string("ctrl+shift+right"));
+
+        const auto altShift = parseDragCombo("alt+shift+x2");
+        QVERIFY(altShift.has_value());
+        QCOMPARE(formatDragCombo(*altShift), std::string("alt+shift+x2"));
+
+        // Bare buttons, Ctrl-only, Shift-only, Win, triple modifiers and unknowns are rejected.
+        for (const std::string_view bad : {"", "left", "middle", "ctrl+left", "shift+right", "win+left",
+                 "ctrl+alt+shift+left", "alt+any", "alt+wheel", "alt+", "+left"}) {
+            QVERIFY2(!parseDragCombo(bad).has_value(), std::string(bad).c_str());
+        }
+        QCOMPARE(parseDragComboOr("ctrl+left", kDefaultMoveCombo), kDefaultMoveCombo);
+
+        // Conflict avoidance keeps modifiers and picks a free button.
+        const DragCombo resolved = nonConflictingDragCombo({kModAlt, MouseButton::Left}, {kModAlt, MouseButton::Left});
+        QCOMPARE(resolved.modifiers, kModAlt);
+        QVERIFY(resolved.button != MouseButton::Left);
+        QCOMPARE(nonConflictingDragCombo({kModAlt, MouseButton::Left}, {kModAlt, MouseButton::Right}),
+            (DragCombo {kModAlt, MouseButton::Left}));
+    }
+
+    // GitHub #829: 3x3 proportional hit-testing and anchored resize math.
+    void windowResizeUsesThreeByThreeZonesAndKeepsAnchorEdges()
+    {
+        const Rect win {100, 200, 700, 500}; // 600 x 300 -> thirds are 200 x 100
+        QCOMPARE(resizeEdgesAt(150, 220, win), static_cast<ResizeEdges>(kResizeLeft | kResizeTop));
+        QCOMPARE(resizeEdgesAt(400, 220, win), kResizeTop);
+        QCOMPARE(resizeEdgesAt(650, 220, win), static_cast<ResizeEdges>(kResizeRight | kResizeTop));
+        QCOMPARE(resizeEdgesAt(150, 350, win), kResizeLeft);
+        QCOMPARE(resizeEdgesAt(400, 350, win), static_cast<ResizeEdges>(kResizeRight | kResizeBottom)); // center -> BR
+        QCOMPARE(resizeEdgesAt(650, 350, win), kResizeRight);
+        QCOMPARE(resizeEdgesAt(150, 480, win), static_cast<ResizeEdges>(kResizeLeft | kResizeBottom));
+        QCOMPARE(resizeEdgesAt(400, 480, win), kResizeBottom);
+        QCOMPARE(resizeEdgesAt(650, 480, win), static_cast<ResizeEdges>(kResizeRight | kResizeBottom));
+
+        // Small window (300 x 180): thirds scale cleanly with zero overlap.
+        const Rect small {0, 0, 300, 180};
+        QCOMPARE(resizeEdgesAt(150, 30, small), kResizeTop);
+        QCOMPARE(resizeEdgesAt(30, 90, small), kResizeLeft);
+
+        const ResizeLimits limits {.minWidth = 200, .minHeight = 150, .maxWidth = 800, .maxHeight = 500};
+        // Top-left drag inward past min size clamps without sliding right/bottom anchors.
+        const ResizeGrab tl {.origin = win, .downX = 120, .downY = 220, .edges = kResizeLeft | kResizeTop};
+        const Rect shrunk = resizedTo(tl, 700, 700, limits);
+        QCOMPARE(shrunk.right, win.right);
+        QCOMPARE(shrunk.bottom, win.bottom);
+        QCOMPARE(shrunk.right - shrunk.left, 200);
+        QCOMPARE(shrunk.bottom - shrunk.top, 150);
+
+        // Top-left drag outward past max size clamps without sliding anchors.
+        const Rect grown = resizedTo(tl, -500, -500, limits);
+        QCOMPARE(grown.right, win.right);
+        QCOMPARE(grown.bottom, win.bottom);
+        QCOMPARE(grown.right - grown.left, 800);
+        QCOMPARE(grown.bottom - grown.top, 500);
+
+        // Right-edge-only drag never changes top or bottom.
+        const ResizeGrab rightOnly {.origin = win, .downX = 650, .downY = 350, .edges = kResizeRight};
+        const Rect widened = resizedTo(rightOnly, 750, 490, limits);
+        QCOMPARE(widened.left, win.left);
+        QCOMPARE(widened.right, win.right + 100);
+        QCOMPARE(widened.top, win.top);
+        QCOMPARE(widened.bottom, win.bottom);
+
+        // Negative multi-monitor coordinates work identically.
+        const Rect leftScreen {-1600, -100, -1000, 300};
+        const ResizeGrab br {.origin = leftScreen, .downX = -1050, .downY = 250, .edges = kResizeRight | kResizeBottom};
+        const Rect moved = resizedTo(br, -950, 350, limits);
+        QCOMPARE(moved.left, -1600);
+        QCOMPARE(moved.top, -100);
+        QCOMPARE(moved.right, -900);
+        QCOMPARE(moved.bottom, 400);
     }
 
     void theSameShareOfTheWindowStaysUnderThePointer()
@@ -2186,6 +2289,114 @@ private slots:
         // Opt-in on the selection bar: not pushed into the default bar buttons.
         for (const Rule& r : defaultBarRules())
             QVERIFY(r.action != parsed);
+    }
+
+    // GitHub #826: named program groups share gestures across programs, while
+    // single-program rules override group rules regardless of rule order.
+    void programGroupsMatchAndOverrideCleanly()
+    {
+        std::vector<AppGroup> groups {
+            {.id = "browsers", .name = L"浏览器", .apps = {L"chrome.exe", L"msedge.exe", L"centbrowser.exe"}},
+            {.id = "chromium", .name = L"Chromium", .apps = {L"centbrowser.exe", L"vivaldi.exe"}},
+            {.id = "empty", .name = L"空分组", .apps = {}},
+        };
+        std::vector<Rule> rules;
+        auto add = [&](const char* on, Action action, std::string group = {}, std::vector<std::wstring> apps = {},
+                       bool selection = false, Zone where = Zone::Anywhere) {
+            Rule r;
+            r.on = on;
+            r.action = std::move(action);
+            r.group = std::move(group);
+            r.apps = std::move(apps);
+            r.selection = selection;
+            r.where = where;
+            rules.push_back(std::move(r));
+        };
+        // Global UD = Search, group "browsers" UD = Refresh, single app centbrowser.exe UD = Ctrl+Shift+R.
+        // Put the single-app rule AFTER the group rule to verify specificity wins regardless of list order.
+        add("UD", builtinAction(Builtin::Search));
+        add("UD", builtinAction(Builtin::Refresh), "browsers");
+        add("UD", keysAction(L"Ctrl+Shift+R"), "", {L"centbrowser.exe"});
+        // Group rule vs single-app Nothing (disable group gesture in msedge.exe).
+        add("LR", builtinAction(Builtin::CloseTab), "browsers");
+        add("LR", Action {}, "", {L"msedge.exe"});
+        // Overlapping groups: "chromium" comes after "browsers" in `groups`, so it overrides "browsers"
+        // even when its rule appears earlier in `rules`.
+        add("DU", keysAction(L"Ctrl+T"), "chromium");
+        add("DU", builtinAction(Builtin::Top), "browsers");
+        // Legacy multi-app rule vs single-app rule: single-app wins even when placed later.
+        add("RL", builtinAction(Builtin::Back), "", {L"chrome.exe", L"msedge.exe"});
+        add("RL", builtinAction(Builtin::Forward), "", {L"chrome.exe"});
+        // Group wheel, modifier-wheel, chord, and selection rules.
+        add("wheel:up", builtinAction(Builtin::PrevTab), "browsers");
+        add("shift:R", builtinAction(Builtin::NextTab), "browsers");
+        add("D+l", builtinAction(Builtin::ReopenTab), "browsers");
+        add("U", builtinAction(Builtin::WebSearch), "browsers", {}, true);
+
+        // Round-trip through JSON, preserving empty groups and dropping dangling group rules.
+        const std::string json = rulesJson(rules, groups);
+        const auto parsed = parseRulesData(json);
+        QVERIFY(parsed.has_value());
+        QVERIFY(parsed->groups == groups);
+        QVERIFY(parsed->rules == rules);
+        QVERIFY(rulesJson(defaultRules()).find("\"groups\"") == std::string::npos);
+
+        const auto dangling = parseRulesData(R"({"version":2,"groups":[{"id":"g1","name":"Browsers","apps":["Chrome","msedge.exe"]}],)"
+                                             R"("rules":[{"on":"UD","group":"g1","do":"refresh"},{"on":"LR","group":"missing","do":"close"}]})");
+        QVERIFY(dangling.has_value());
+        QCOMPARE(dangling->groups.size(), 1u);
+        QCOMPARE(dangling->groups[0].apps, (std::vector<std::wstring> {L"chrome.exe", L"msedge.exe"}));
+        // Unknown group rule must be dropped, never turned into a global rule.
+        QCOMPARE(dangling->rules.size(), 1u);
+        QCOMPARE(dangling->rules[0].group, std::string("g1"));
+
+        const Context notepad {.program = L"notepad.exe", .button = MouseButton::Right};
+        const Context chrome {.program = L"chrome.exe", .button = MouseButton::Right};
+        const Context edge {.program = L"msedge.exe", .button = MouseButton::Right};
+        const Context cent {.program = L"centbrowser.exe", .button = MouseButton::Right};
+
+        // Global < Group < Single app.
+        QCOMPARE(match(rules, "UD", notepad, groups)->action.builtin, Builtin::Search);
+        QCOMPARE(match(rules, "UD", chrome, groups)->action.builtin, Builtin::Refresh);
+        QCOMPARE(match(rules, "UD", edge, groups)->action.builtin, Builtin::Refresh);
+        QCOMPARE(match(rules, "UD", cent, groups)->action.text, std::wstring(L"Ctrl+Shift+R"));
+
+        // Single-app Nothing disables group rule.
+        QCOMPARE(match(rules, "LR", chrome, groups)->action.builtin, Builtin::CloseTab);
+        QCOMPARE(match(rules, "LR", edge, groups)->action.kind, Action::Kind::Nothing);
+        QVERIFY(match(rules, "LR", notepad, groups) == nullptr);
+
+        // Overlapping groups: later group in `groups` wins.
+        QCOMPARE(match(rules, "DU", chrome, groups)->action.builtin, Builtin::Top);
+        QCOMPARE(match(rules, "DU", cent, groups)->action.text, std::wstring(L"Ctrl+T"));
+
+        // Single-app beats legacy multi-app regardless of order.
+        QCOMPARE(match(rules, "RL", chrome, groups)->action.builtin, Builtin::Forward);
+        QCOMPARE(match(rules, "RL", edge, groups)->action.builtin, Builtin::Back);
+
+        // Helpers: selectionMatters, modifiersMatter, chordMatches, settled, GestureSession wheel/chord.
+        QVERIFY(selectionMatters(rules, "U", L"chrome.exe", MouseButton::Right, 0, groups));
+        QVERIFY(!selectionMatters(rules, "U", L"notepad.exe", MouseButton::Right, 0, groups));
+        QVERIFY(modifiersMatter(rules, kModShift, MouseButton::Right, L"chrome.exe", groups));
+        QVERIFY(!modifiersMatter(rules, kModShift, MouseButton::Right, L"notepad.exe", groups));
+        QVERIFY(chordMatches(rules, "D", MouseButton::Left, chrome, groups));
+        QVERIFY(!chordMatches(rules, "D", MouseButton::Left, notepad, groups));
+        QCOMPARE(settled(rules, "UDU", "UD", chrome, "", groups), std::string("UD"));
+
+        Settings settings;
+        settings.rules = rules;
+        settings.groups = groups;
+        GestureSession session;
+        auto down = session.onButtonDown(MouseButton::Right, 100, 100, 6, 20, true, settings, chrome);
+        QVERIFY(down.swallow);
+        auto wheel = session.onWheel(WHEEL_DELTA, true, settings, chrome);
+        QCOMPARE(wheel.event, SessionResult::Event::Wheel);
+        QVERIFY(wheel.wheelUp);
+        session.reset();
+        down = session.onButtonDown(MouseButton::Right, 100, 100, 6, 20, true, settings, notepad);
+        QVERIFY(down.swallow);
+        wheel = session.onWheel(WHEEL_DELTA, true, settings, notepad);
+        QCOMPARE(wheel.event, SessionResult::Event::None);
     }
 };
 

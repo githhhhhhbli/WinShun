@@ -322,7 +322,7 @@ bool Launcher::matchesShownRows() const
         && keywordKey == m_shownKeyword
         && (m_scope != Content || (m_contentFolder == m_shownContentFolder && pickKey(m_contentPick) == m_shownPick
                                    && contentTypesKey() == m_shownContentTypes))
-        && (!text.isEmpty() || (m_startList == m_shownStartList && m_favoriteGroup == m_shownFavoriteGroup))
+        && (!text.isEmpty() || (m_startList == m_shownStartList && m_newestFolders == m_shownNewestFolders && m_favoriteGroup == m_shownFavoriteGroup))
         && panelKey() == m_shownPanelKey
         && typingKey() == m_shownTyping && regexTerms() == m_shownRegex && m_fuzzyMode == m_shownFuzzyMode
         && (m_scope != Apps || m_appsView == m_shownAppsView);
@@ -553,6 +553,7 @@ void Launcher::search(bool more)
     request.excludedTypes = m_excludedTypes;
     request.excludedFileNames = m_excludedFileNames;
     request.startList = m_startList == RecentlyModified ? ws::StartList::Modified : ws::StartList::Opened;
+    request.newestFolders = m_newestFolders;
     request.recentItems = m_recentItems;
     request.favoritesOnStart = m_favoritesOnStart;
     request.limit = kPage * m_pages;
@@ -732,6 +733,7 @@ void Launcher::showRows(SearchResults rows, QStringList highlights, QStringList 
     m_shownOrder = nameOrder();
     m_shownSort = sort();
     m_shownStartList = m_startList;
+    m_shownNewestFolders = m_newestFolders;
     m_shownFavoriteGroup = m_favoriteGroup;
     m_shownKindOrder = m_kindOrder;
     m_shownPreferredTypes = m_preferredTypes;
@@ -1579,8 +1581,10 @@ void Launcher::onDriveResults(quint64 id, const SearchResults& results)
         for (qsizetype i = 0; i < fresh.size(); ++i)
             m_results.insert(at + static_cast<int>(i), fresh[i]);
     }
-    if (hadNoLocal)
+    if (hadNoLocal) {
         emit betterFirstRow();
+        emit statusChanged();
+    }
 }
 
 void Launcher::onDriveProgress(quint64 id, int seen, bool finished, int unlisted, bool incomplete)

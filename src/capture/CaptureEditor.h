@@ -51,7 +51,7 @@ class CaptureEditor : public QObject {
     Q_PROPERTY(QString copyText READ copyText NOTIFY openChanged FINAL)
     // Short display name of the original image file when opened from a writable file (#427); empty otherwise.
     Q_PROPERTY(QString sourceFileName READ sourceFileName NOTIFY openChanged FINAL)
-    Q_PROPERTY(bool ocrAvailable READ ocrAvailable CONSTANT FINAL)
+    Q_PROPERTY(bool ocrAvailable READ ocrAvailable NOTIFY ocrAvailableChanged FINAL)
     // 挂到晾衣绳 has a button here: the line is on, and the picture is not one lent by a plugin.
     Q_PROPERTY(bool hangable READ hangable NOTIFY hangableChanged FINAL)
     // 加入拼图 has a button here (#802): the picture is not one lent by a plugin.
@@ -120,6 +120,7 @@ public:
         QString sourcePath; // original writable file path (#427), if any
         std::function<bool()> alive;
         std::function<void(bool shown)> setShown;
+        std::function<void(QPoint topLeft)> moveTo; // moved while edited: its picture there from now on
         std::function<void(const QImage&, const QByteArray& project)> replace;
         std::function<void(const QImage&, const QString& path)> saveSource;
     };
@@ -153,9 +154,9 @@ public:
         std::function<void(const QImage&, const QString& path)> save;
         // Direct save-back to an image file's original path (#427); falls back to `save` if unset.
         std::function<void(const QImage&, const QString& path)> saveSource;
-        std::function<QString(QQuickWindow*)> chooseSavePath; // empty path: keep editing
+        std::function<QString(QQuickWindow*, QSize picture)> chooseSavePath; // empty path: keep editing
         // Save as PDF picker (empty path: keep editing); falls back to chooseSavePath if unset.
-        std::function<QString(QQuickWindow*, const QString& baseName)> chooseSavePdfPath;
+        std::function<QString(QQuickWindow*, const QString& baseName, QSize picture)> chooseSavePdfPath;
         // F3: a pin of its own, its picture at `origin` (physical).
         std::function<void(const QImage&, const QByteArray& project, QPoint origin)> pin;
         // Optional richer pin callback carrying `sourcePath` (#427); falls back to `pin` if unset.
@@ -178,6 +179,7 @@ public:
             std::function<void(QQuickWindow*, bool cloaked)> cloak;
             std::function<QRect(QQuickWindow*)> nativeRect;
             std::function<void(QQuickWindow*, QPoint topLeft)> moveTo;
+            std::function<QPoint()> cursor; // physical
             // Called while the window is hidden: on a pin it is a tool window
             // on top of the others like the pin (not in Alt+Tab or the
             // taskbar) and of one size; else an ordinary one again.
@@ -206,7 +208,7 @@ public:
     ~CaptureEditor() override;
 
     void setHooks(Hooks hooks);
-    void setOcrAvailable(bool available) { m_ocrAvailable = available; }
+    void setOcrAvailable(bool available);
     void setLineAvailable(bool available);
     // The window EditWindow.qml made; its size, scale and screen are followed.
     void attach(QQuickWindow* window);
@@ -302,6 +304,11 @@ public:
     Q_INVOKABLE void mouseMoved(qreal x, qreal y, int modifiers);
     Q_INVOKABLE void mouseReleased(qreal x, qreal y, int button);
     Q_INVOKABLE void mouseDoubleClicked(qreal x, qreal y);
+    // On a pin: the band taken hold of beside the toolbar moves the window,
+    // and the pin with it, whatever becomes of the changes.
+    Q_INVOKABLE void bandPressed();
+    Q_INVOKABLE void bandDragged();
+    Q_INVOKABLE void bandReleased();
     Q_INVOKABLE void mouseLeft();
     Q_INVOKABLE void wheeled(qreal x, qreal y, int angleDeltaY, int angleDeltaX, int modifiers);
     Q_INVOKABLE bool keyPressed(int key, int modifiers);
@@ -355,6 +362,7 @@ public:
 
 signals:
     void openChanged();
+    void ocrAvailableChanged();
     void hangableChanged();
     void layoutChanged();
     void keysChanged();
@@ -428,6 +436,8 @@ private:
     QRect m_viewDev;
     // On a pin
     bool m_pinMode = false;
+    std::optional<QPoint> m_bandGrab; // the pin's picture from the cursor that moves it
+    bool m_bandMoved = false;
     bool m_toolbarBelow = false;
     int m_pinCanvasX = 0; // device px in the window
     int m_chromeWidth = 0;

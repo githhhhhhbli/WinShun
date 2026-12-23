@@ -676,17 +676,18 @@ std::vector<Settings::KnownFolder> Settings::knownFolders()
     struct Known {
         const KNOWNFOLDERID* id;
         const char* name;
+        KnownFolder::Id which = KnownFolder::Other;
     };
     static const Known kKnown[] {
-        {&FOLDERID_Desktop, QT_TRANSLATE_NOOP("ws::Settings", "桌面")},
+        {&FOLDERID_Desktop, QT_TRANSLATE_NOOP("ws::Settings", "桌面"), KnownFolder::Desktop},
         {&FOLDERID_Documents, QT_TRANSLATE_NOOP("ws::Settings", "文档")},
-        {&FOLDERID_Downloads, QT_TRANSLATE_NOOP("ws::Settings", "下载")},
+        {&FOLDERID_Downloads, QT_TRANSLATE_NOOP("ws::Settings", "下载"), KnownFolder::Downloads},
         {&FOLDERID_Pictures, QT_TRANSLATE_NOOP("ws::Settings", "图片")},
         {&FOLDERID_Videos, QT_TRANSLATE_NOOP("ws::Settings", "视频")},
         {&FOLDERID_Music, QT_TRANSLATE_NOOP("ws::Settings", "音乐")},
     };
     std::vector<KnownFolder> known;
-    const auto add = [&known](const QString& name, QString path) {
+    const auto add = [&known](const QString& name, QString path, KnownFolder::Id id = KnownFolder::Other) {
         path = QDir::toNativeSeparators(path.trimmed());
         while (path.size() > 3 && path.endsWith(u'\\'))
             path.chop(1);
@@ -699,13 +700,13 @@ std::vector<Settings::KnownFolder> Settings::knownFolders()
             if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY))
                 return;
         }
-        known.push_back({name.isEmpty() ? path : name, path, network});
+        known.push_back({name.isEmpty() ? path : name, path, network, id});
     };
     for (const Known& k : kKnown) {
         PWSTR folder = nullptr;
         // Not checked by Windows: that looks on the server for a folder redirected there.
         if (SUCCEEDED(::SHGetKnownFolderPath(*k.id, KF_FLAG_DONT_VERIFY, nullptr, &folder)))
-            add(QCoreApplication::translate("ws::Settings", k.name), QString::fromWCharArray(folder));
+            add(QCoreApplication::translate("ws::Settings", k.name), QString::fromWCharArray(folder), k.which);
         ::CoTaskMemFree(folder);
     }
     // OneDrive's roots, personal and work, named as they are ("OneDrive - Contoso").
@@ -717,6 +718,15 @@ std::vector<Settings::KnownFolder> Settings::knownFolders()
         }
     }
     return known;
+}
+
+QString Settings::localDocuments()
+{
+    PWSTR folder = nullptr;
+    const HRESULT got = ::SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DONT_VERIFY, nullptr, &folder);
+    const QString path = SUCCEEDED(got) ? QString::fromWCharArray(folder) : QString();
+    ::CoTaskMemFree(folder);
+    return isNetworkPath(path) ? QString() : path;
 }
 
 QStringList Settings::defaultIndexFolders()
@@ -1288,6 +1298,7 @@ void Settings::load()
     if (preferredTypes == d.preferredTypes)
         s.remove(kPreferredTypesKey); // as the first build with it wrote it
     preferredFolders = readOrDefault(s, u"Results/PreferredFolders"_s, d.preferredFolders);
+    newestFolders = readOrDefault(s, u"Results/NewestFolders"_s, d.newestFolders);
     showModified = readOrDefault(s, u"Results/ShowModified"_s, d.showModified);
     showModifiedTime = readOrDefault(s, u"Results/ShowModifiedTime"_s, d.showModifiedTime);
     showFileSize = readOrDefault(s, u"Results/ShowFileSize"_s, d.showFileSize);
@@ -1342,6 +1353,7 @@ void Settings::load()
     reopenWhereLeft = readOrDefault(s, u"Launcher/ReopenWhereLeft"_s, d.reopenWhereLeft);
     pinnedOnTop = readOrDefault(s, u"Launcher/PinnedOnTop"_s, d.pinnedOnTop);
     keepPinned = readOrDefault(s, u"Launcher/KeepPinned"_s, d.keepPinned);
+    pinnedCloses = readOrDefault(s, u"Launcher/PinnedCloses"_s, d.pinnedCloses);
     englishOnOpen = readOrDefault(s, u"Launcher/EnglishOnOpen"_s, d.englishOnOpen);
     clipboardFillSeconds = std::clamp(readOrDefault(s, u"Launcher/ClipboardFill"_s, d.clipboardFillSeconds), 0, 60);
     numberKeys = readOrDefault(s, u"Results/NumberKeys"_s, d.numberKeys).trimmed().toLower();
@@ -1655,6 +1667,7 @@ void Settings::load()
     }
 
     taskbarWinS = readOrDefault(s, u"Taskbar/WinS"_s, d.taskbarWinS);
+    winShiftS = readOrDefault(s, u"Taskbar/WinShiftS"_s, d.winShiftS);
     taskbarStartTyping = readOrDefault(s, u"Taskbar/StartMenuTyping"_s, d.taskbarStartTyping);
     taskbarSearchBox = readOrDefault(s, u"Taskbar/SearchBox"_s, d.taskbarSearchBox);
     taskbarSearchBoxStyle = readOrDefault(s, u"Taskbar/SearchBoxStyle"_s, d.taskbarSearchBoxStyle).trimmed().toLower();
@@ -1901,6 +1914,7 @@ void Settings::writeTo(QSettings& s) const
     else
         s.setValue(kPreferredTypesKey, preferredTypes);
     s.setValue(u"Results/PreferredFolders"_s, preferredFolders);
+    s.setValue(u"Results/NewestFolders"_s, newestFolders);
     s.setValue(u"Results/ShowModified"_s, showModified);
     s.setValue(u"Results/ShowModifiedTime"_s, showModifiedTime);
     s.setValue(u"Results/ShowFileSize"_s, showFileSize);
@@ -1942,6 +1956,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/ReopenWhereLeft"_s, reopenWhereLeft);
     s.setValue(u"Launcher/PinnedOnTop"_s, pinnedOnTop);
     s.setValue(u"Launcher/KeepPinned"_s, keepPinned);
+    s.setValue(u"Launcher/PinnedCloses"_s, pinnedCloses);
     s.setValue(u"Launcher/EnglishOnOpen"_s, englishOnOpen);
     s.setValue(u"Launcher/ClipboardFill"_s, clipboardFillSeconds);
     s.setValue(u"Results/NumberKeys"_s, numberKeys);
@@ -2097,6 +2112,7 @@ void Settings::writeTo(QSettings& s) const
             s.setValue(name, clipboardKeys.portable(a.action));
     }
     s.setValue(u"Taskbar/WinS"_s, taskbarWinS);
+    s.setValue(u"Taskbar/WinShiftS"_s, winShiftS);
     s.setValue(u"Taskbar/StartMenuTyping"_s, taskbarStartTyping);
     s.setValue(u"Taskbar/SearchBox"_s, taskbarSearchBox);
     s.setValue(u"Taskbar/SearchBoxStyle"_s, taskbarSearchBoxStyle);

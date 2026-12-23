@@ -21,9 +21,9 @@ Window {
     readonly property real sx: screenModel.scaleX
     readonly property real sy: screenModel.scaleY
     readonly property real dpr: screenModel.dpr
-    // The line round what is chosen, in whole screen pixels: as Geometry.h's
-    // selectionLine(), which draws it while a long screenshot or a recording runs.
-    readonly property int line: Math.max(2, Math.round(1.5 * dpr))
+    // The line round what is chosen, in whole screen pixels: the same one a
+    // long screenshot and a recording have.
+    readonly property int line: session.frameLine(dpr, session.frameWeight)
     readonly property rect selection: screenModel.selection
     readonly property bool selectedHere: selection.width > 0
     readonly property bool hoverMotionOn: SystemTheme.animations && session.hoverAnimation !== "off"
@@ -170,18 +170,24 @@ Window {
         width: overlay.px(overlay.hover.width)
         height: overlay.py(overlay.hover.height)
 
+        readonly property real lineX: overlay.px(overlay.line)
+        readonly property real lineY: overlay.py(overlay.line)
+
         Rectangle {
+            visible: overlay.addHoverHere
             anchors.fill: parent
-            color: overlay.addHoverHere ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : "transparent"
-            border.width: overlay.px(overlay.line)
-            border.color: Theme.accent
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
         }
+        Rectangle { x: 0; y: 0; width: parent.width; height: parent.lineY; color: Theme.accent }
+        Rectangle { x: 0; y: parent.height - parent.lineY; width: parent.width; height: parent.lineY; color: Theme.accent }
+        Rectangle { x: 0; y: parent.lineY; width: parent.lineX; height: Math.max(0, parent.height - 2 * parent.lineY); color: Theme.accent }
+        Rectangle { x: parent.width - parent.lineX; y: parent.lineY; width: parent.lineX; height: Math.max(0, parent.height - 2 * parent.lineY); color: Theme.accent }
     }
 
     Item { // the selection's frame, just outside it, and its eight handles
         id: frame
 
-        readonly property int handle: Math.round(7 * overlay.dpr) | 1 // odd: centred on the edge line
+        readonly property int handle: overlay.session.frameHandle(overlay.dpr, overlay.session.frameWeight) // odd: centred on the edge line
 
         visible: overlay.selectedHere
         x: overlay.px(overlay.selection.x)
@@ -189,14 +195,19 @@ Window {
         width: overlay.px(overlay.selection.width)
         height: overlay.py(overlay.selection.height)
 
-        Rectangle {
-            x: -overlay.px(overlay.line)
-            y: -overlay.py(overlay.line)
-            width: parent.width + 2 * overlay.px(overlay.line)
-            height: parent.height + 2 * overlay.py(overlay.line)
-            color: "transparent"
-            border.width: overlay.px(overlay.line)
-            border.color: Theme.accent
+        Item { // four solid edges leave the selection uncovered (#498, #824)
+            readonly property real lineX: overlay.px(overlay.line)
+            readonly property real lineY: overlay.py(overlay.line)
+
+            x: -lineX
+            y: -lineY
+            width: parent.width + 2 * lineX
+            height: parent.height + 2 * lineY
+
+            Rectangle { x: 0; y: 0; width: parent.width; height: parent.lineY; color: Theme.accent }
+            Rectangle { x: 0; y: parent.height - parent.lineY; width: parent.width; height: parent.lineY; color: Theme.accent }
+            Rectangle { x: 0; y: parent.lineY; width: parent.lineX; height: Math.max(0, parent.height - 2 * parent.lineY); color: Theme.accent }
+            Rectangle { x: parent.width - parent.lineX; y: parent.lineY; width: parent.lineX; height: Math.max(0, parent.height - 2 * parent.lineY); color: Theme.accent }
         }
 
         Repeater {
@@ -341,12 +352,18 @@ Window {
         }
         onVisibleChanged: chooseEnd()
         Component.onCompleted: chooseEnd()
-        // The x of a row `wide` in this item: at the chosen end, kept on the screen when it is wider than the toolbar.
+        readonly property rect toolbarArea: overlay.screenModel.toolbarBounds
+        // The x of a row `wide` in this item: at the chosen end, kept within toolbarArea when wider than the toolbar.
         function rowX(wide) {
-            return Math.round(Math.max(4 - x, Math.min(atEnd ? width - wide : 0, overlay.width - 4 - x - wide)) * overlay.dpr) / overlay.dpr
+            const left = overlay.px(toolbarArea.x) + 4
+            const right = overlay.px(toolbarArea.x + toolbarArea.width) - 4
+            return Math.round(Math.max(left - x, Math.min(atEnd ? width - wide : 0, right - x - wide)) * overlay.dpr) / overlay.dpr
         }
         // Placed as two rows always, so the toolbar stays put when the panel comes and goes.
-        readonly property point place: overlay.screenModel.placeToolbar(overlay.selection, bar.width, bar.height + gap + panelHeight)
+        readonly property point place: {
+            const area = toolbarArea // re-evaluate if a taskbar above the overlay narrows the free area (#834)
+            return area.width >= 0 ? overlay.screenModel.placeToolbar(overlay.selection, bar.width, bar.height + gap + panelHeight) : Qt.point(0, 0)
+        }
         // Where placeToolbar put it: below the selection, above it, or inside at its bottom.
         readonly property string side: manuallyPlaced ? manualSide
                                       : place.y >= overlay.py(overlay.selection.y + overlay.selection.height) ? "below"
@@ -550,14 +567,19 @@ Window {
                 height: parent.height
                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
             }
-            Rectangle { // the pixel under the cursor
+            Item { // the pixel under the cursor
+                readonly property real edgeX: overlay.px(1)
+                readonly property real edgeY: overlay.py(1)
+
                 x: overlay.px((magnifier.cells - 1) / 2 * magnifier.cell)
                 y: overlay.py((magnifier.cells - 1) / 2 * magnifier.cell)
                 width: overlay.px(magnifier.cell)
                 height: overlay.py(magnifier.cell)
-                color: "transparent"
-                border.width: overlay.px(1)
-                border.color: Theme.accentText
+
+                Rectangle { x: 0; y: 0; width: parent.width; height: parent.edgeY; color: Theme.accentText }
+                Rectangle { x: 0; y: parent.height - parent.edgeY; width: parent.width; height: parent.edgeY; color: Theme.accentText }
+                Rectangle { x: 0; y: parent.edgeY; width: parent.edgeX; height: Math.max(0, parent.height - 2 * parent.edgeY); color: Theme.accentText }
+                Rectangle { x: parent.width - parent.edgeX; y: parent.edgeY; width: parent.edgeX; height: Math.max(0, parent.height - 2 * parent.edgeY); color: Theme.accentText }
             }
         }
 

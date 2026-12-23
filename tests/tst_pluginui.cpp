@@ -57,6 +57,20 @@ QQuickItem* findVisual(QQuickItem* root, const QString& objectName)
 
 } // namespace
 
+class FakeTipHost : public QObject {
+    Q_OBJECT
+public:
+    QRectF area {0, 0, 1920, 1080};
+    int prepared = 0;
+    Q_INVOKABLE QRectF screenArea(QPointF) const { return area; }
+    Q_INVOKABLE void prepareMenuWindow(QWindow* w)
+    {
+        if (w)
+            w->setProperty("_q_showWithoutActivating", true);
+        ++prepared;
+    }
+};
+
 class TestPluginUi : public QObject {
     Q_OBJECT
 
@@ -747,6 +761,157 @@ private slots:
         host.stop(u"me.hostuidemo"_s);
         QTRY_VERIFY_WITH_TIMEOUT(!manager.hasVisibleWindow(u"me.hostuidemo"_s), 10000);
         host.shutdown(false);
+    }
+
+    // HoverTip.floor (#833): when a native overlay covers the window below
+    // `floor` (e.g. PreviewHost under PreviewWindow's header), a header tip
+    // detaches into its own top-most window right below the button rather than
+    // dropping behind the native overlay or jumping past the window's bottom.
+    void hoverTipFloorDetachesBelowAnchor()
+    {
+        FakeTipHost tipHost;
+        QQmlApplicationEngine engine;
+        engine.addImportPath(QCoreApplication::applicationDirPath() + u"/tst_pluginui_qml"_s);
+        QQmlComponent comp(&engine);
+        comp.setData(R"QML(
+            import QtQuick
+            import WinShun
+            Window {
+                id: win
+                width: 600
+                height: 500
+                x: 100
+                y: 100
+                flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+                property QtObject tipHost: null
+                property real tipFloor: 0
+                property bool hovered: false
+                Item {
+                    id: btn
+                    x: 420
+                    y: 8
+                    width: 32
+                    height: 32
+                    HoverTip {
+                        id: tip
+                        objectName: "testTip"
+                        target: win.hovered ? btn : null
+                        text: "固定在旁边，切到别的窗口也不关"
+                        delay: 0
+                        dpr: 1
+                        host: win.tipHost
+                        floor: win.tipFloor
+                    }
+                }
+            }
+        )QML", QUrl(u"qrc:/test_hovertip_floor.qml"_s));
+        QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+        std::unique_ptr<QObject> root(comp.createWithInitialProperties({
+            {u"tipHost"_s, QVariant::fromValue<QObject*>(&tipHost)},
+        }));
+        auto* win = qobject_cast<QQuickWindow*>(root.get());
+        QVERIFY(win);
+        win->setProperty("_q_showWithoutActivating", true);
+        win->show();
+        QTRY_VERIFY(win->contentItem()->height() >= 400);
+        win->setProperty("hovered", true);
+        auto* tip = win->findChild<QObject*>(u"testTip"_s);
+        QVERIFY(tip);
+        QTRY_VERIFY(tip->property("shown").toBool());
+        // Without a floor, the tip stays inside the tall window below the button.
+        QCOMPARE(tip->property("detached").toBool(), false);
+        QVERIFY(tip->property("bubbleY").toReal() >= 40.0);
+
+        // With floor = header height (48), the tip detaches right below the button,
+        // NOT pushed below the 500 px window edge (y = 604).
+        win->setProperty("tipFloor", 48.0);
+        QTRY_VERIFY(tip->property("detached").toBool());
+        QVERIFY(tipHost.prepared >= 1);
+        auto* popup = tip->property("detachedPopup").value<QWindow*>();
+        QVERIFY(popup);
+        const int btnBottom = static_cast<int>(win->y()) + 40;
+        QTRY_VERIFY(popup->y() >= btnBottom && popup->y() < btnBottom + 40);
+
+        // Clearing floor puts the tip back inside the window.
+        win->setProperty("tipFloor", 0.0);
+        QTRY_COMPARE(tip->property("detached").toBool(), false);
+        win->close();
+    }
+
+    // DropMenu disabled entries (#832): shown as non-interactive explanation
+    // (e.g. bundled plugins cannot be uninstalled) and ignore clicks.
+    void dropMenuDisabledEntryIgnoresClick()
+    {
+        QQmlApplicationEngine engine;
+        engine.addImportPath(QCoreApplication::applicationDirPath() + u"/tst_pluginui_qml"_s);
+        QQmlComponent comp(&engine);
+        comp.setData(R"QML(
+            import QtQuick
+            import WinShun
+            Window {
+                id: win
+                width: 400
+                height: 300
+                flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+                property int lastActivated: -1
+                Item {
+                    id: anchor
+                    x: 200
+                    y: 20
+                    width: 32
+                    height: 32
+                    DropMenu {
+                        id: menu
+                        objectName: "testDropMenu"
+                        anchor: anchor
+                        entries: [
+                            { text: "查看日志", glyph: "\uE9D5", danger: false, enabled: true },
+                            { text: "随包提供，暂不支持单独卸载", glyph: "\uE74D", danger: false, enabled: false }
+                        ]
+                        onActivated: (index) => win.lastActivated = index
+                    }
+                }
+            }
+        )QML", QUrl(u"qrc:/test_dropmenu_disabled.qml"_s));
+        QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+        std::unique_ptr<QObject> root(comp.create());
+        auto* win = qobject_cast<QQuickWindow*>(root.get());
+        QVERIFY(win);
+        win->setProperty("_q_showWithoutActivating", true);
+        win->show();
+        QTRY_VERIFY(win->contentItem()->height() >= 200);
+        auto* menu = win->findChild<QQuickItem*>(u"testDropMenu"_s);
+        QVERIFY(menu);
+        menu->setProperty("open", true);
+        auto* enabledEntry = findVisual(win->contentItem(), u"dropMenuEntry-0"_s);
+        auto* disabledEntry = findVisual(win->contentItem(), u"dropMenuEntry-1"_s);
+        QVERIFY(enabledEntry && disabledEntry);
+        QCOMPARE(enabledEntry->property("entryEnabled").toBool(), true);
+        QCOMPARE(disabledEntry->property("entryEnabled").toBool(), false);
+        const auto areaOf = [](QQuickItem* item) -> QQuickItem* {
+            for (QQuickItem* c : item->childItems())
+                if (c->metaObject()->className() == QByteArrayLiteral("QQuickMouseArea"))
+                    return c;
+            return nullptr;
+        };
+        QQuickItem* enabledArea = areaOf(enabledEntry);
+        QQuickItem* disabledArea = areaOf(disabledEntry);
+        QVERIFY(enabledArea && disabledArea);
+        QCOMPARE(enabledArea->property("enabled").toBool(), true);
+        QCOMPARE(disabledArea->property("enabled").toBool(), false);
+
+        // Clicking the disabled row neither closes the menu nor fires activated().
+        const QPoint disabledPt = disabledEntry->mapToScene(QPointF(disabledEntry->width() / 2, disabledEntry->height() / 2)).toPoint();
+        QTest::mouseClick(win, Qt::LeftButton, Qt::NoModifier, disabledPt);
+        QCOMPARE(win->property("lastActivated").toInt(), -1);
+        QCOMPARE(menu->property("open").toBool(), true);
+
+        // Clicking the enabled row closes the menu and fires activated(0).
+        const QPoint enabledPt = enabledEntry->mapToScene(QPointF(enabledEntry->width() / 2, enabledEntry->height() / 2)).toPoint();
+        QTest::mouseClick(win, Qt::LeftButton, Qt::NoModifier, enabledPt);
+        QCOMPARE(win->property("lastActivated").toInt(), 0);
+        QCOMPARE(menu->property("open").toBool(), false);
+        win->close();
     }
 };
 

@@ -989,6 +989,8 @@ int runSettings(const QStringList& args)
     if (args.contains(u"--preferred-folders"_s)) { // 优先显示的文件夹 filled in: one too long for its line, one not in the index
         settings.preferredFolders = {u"D:\\Work\\客户资料"_s, u"%USERPROFILE%\\Documents\\2026 年度合同与补充协议\\华东区\\已签署\\扫描件与归档副本"_s,
             u"E:\\旧项目"_s};
+        settings.startList = u"modified"_s; // 最近修改's folders too, one of those offered chosen
+        settings.newestFolders = {u"D:\\Work\\客户资料"_s, u"C:\\Users\\me\\Documents\\WXWork\\1688850000000000\\Cache\\File"_s};
     }
     if (args.contains(u"--share-excluded"_s)) { // a share in a folder of 排除目录: its card says so
         settings.shares.append({u"\\\\nas\\video"_s, {}});
@@ -1055,7 +1057,7 @@ int runSettings(const QStringList& args)
         editor->userApps()->setCatalog(previewApps);
     }
     editor->plugins()->setLocale(settings.language == u"system" ? u"zh"_s : settings.language);
-    if (!args.contains(u"--plugin-offline-gallery"_s))
+    if (!args.contains(u"--plugin-offline-gallery"_s) && !args.contains(u"--plugin-detail-scroll"_s))
         editor->plugins()->loadPreview(); // a plugin::Host would start WinShunPluginHost.exe: made-up cards instead
     editor->setMcpStatus(u"已连接：Claude Desktop（12 次调用）"_s);
     if (!args.contains(u"--no-cli-tally"_s)) // (the row's text before any run)
@@ -1121,8 +1123,13 @@ int runSettings(const QStringList& args)
     editor->setMonitor(HealthMonitor::demo(editor, args.contains(u"--health-idle"_s), memoryLoad, held));
     editor->setHistoryCount(128);
     editor->setClipboardCount(args.contains(u"--clipboard-disabled"_s) ? -1 : 57);
+    if (!settings.newestFolders.isEmpty()) {
+        const QString documents = u"C:\\Users\\me\\Documents\\"_s;
+        editor->setReceivedFolders({{u"微信收到的文件"_s, {documents + u"xwechat_files\\wxid_1\\msg\\file"_s}},
+            {u"企业微信收到的文件"_s, {documents + u"WXWork\\1688850000000000\\Cache\\File"_s}}});
+    }
     if (!settings.preferredFolders.isEmpty())
-        editor->setIdlePreferredFolders({settings.preferredFolders.last()});
+        editor->setIdleFolders({settings.preferredFolders.last()}, {});
     { // 打开时显示's list, as Clipboard::openTabChoices gives it with two groups of the user's
         QVariantList tabs;
         for (const auto& [value, text] : std::initializer_list<std::pair<QString, QString>> {{u"all"_s, u"全部"_s},
@@ -1222,6 +1229,8 @@ int runSettings(const QStringList& args)
         return finish(window, checkNavigationSettings(window, editor, out));
     if (args.contains(u"--plugin-offline-gallery"_s))
         return finish(window, checkPluginOfflineGallery(window, editor, out, valueAfter(args, u"--offline-library")));
+    if (args.contains(u"--plugin-detail-scroll"_s)) // returning from a plugin card keeps the grid scroll position (GitHub #830)
+        return finish(window, checkPluginDetailScroll(window, editor, out));
     if (args.contains(u"--dialog-rule-settings"_s)) // + --fixture tests\fixtures\wpf-file-window.ps1
         return finish(window, checkDialogRuleSettings(window, editor, out, valueAfter(args, u"--fixture")));
     if (args.contains(u"--donate-place"_s)) // the 捐赠 button to the 拾穗计划 page and back (GitHub #402)

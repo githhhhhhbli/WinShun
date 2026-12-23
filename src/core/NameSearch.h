@@ -163,8 +163,10 @@ struct NameSearchOutput {
 NameSearchOutput searchNames(const FileIndex& index, const NameMatcher& matcher, const NameSearchOptions& options,
     WorkerPool& pool, const std::function<bool()>& isCancelled);
 
-// Prebuilds SearchAccel ahead of the first search (e.g. while the launcher opens
-// after IdleTrim). Single-flight per FileIndex; no-op when already warm or ineligible.
+// Prebuilds SearchAccel's always-needed core tables ahead of the first search
+// (e.g. while the launcher opens after IdleTrim). Pinyin-name, extension and
+// entry tables are built on first use by NameSearch. Single-flight per FileIndex;
+// no-op when already warm or ineligible.
 // Caller holds index.readLock() or index.longReadLock().
 bool warmSearchAccel(const FileIndex& index, WorkerPool& pool = WorkerPool::sharedNamesPool());
 
@@ -193,6 +195,11 @@ struct NewestOptions {
     std::vector<std::string> excludedExtensions;
     std::vector<std::string> excludedFileNames;
     std::shared_ptr<const HiddenFolders> hiddenFolders; // ParsedQuery::hiddenFolders
+    // Only files in one of these folders, at any depth; sorted, empty: any
+    // file. A tool folder, build folder or hidden one is left out as
+    // elsewhere, unless the one chosen is such itself or in one: WeCom
+    // (企业微信) keeps the files it receives in a folder named Cache.
+    std::vector<EntryId> within;
 };
 
 struct NewestOutput {

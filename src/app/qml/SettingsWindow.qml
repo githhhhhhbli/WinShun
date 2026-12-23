@@ -357,8 +357,7 @@ Window {
         revealAfterFrame = ""
         scrollAfterFrame = null
         scrollToBottomAfterFrame = false
-        fadeOut.stop()
-        snapshot.source = ""
+        oldLook.drop()
         pluginGridY = 0
         galleryGridY = 0
         navFlick.contentY = 0
@@ -1616,6 +1615,7 @@ Window {
                 return
             }
             plugins.expand(pluginId) // its settings are what was asked for
+            pluginGridY = 0
             layoutNow()
             revealRow(card)
             plugins.reveal(pluginId)
@@ -1641,29 +1641,23 @@ Window {
             return
         const targetTab = tab ?? 0
         const previousY = flick.contentY
+        const onTarget = !searching && currentPage === pluginsPage && currentTab === targetTab
         flick.stopScrolling()
         edgeGate.cancel()
         if (open) {
-            if (targetTab === 1)
-                galleryGridY = previousY
-            else
-                pluginGridY = previousY
+            if (targetTab === 1) galleryGridY = previousY; else pluginGridY = previousY
             flick.contentY = 0
-            if (visible && !searching && currentPage === pluginsPage && currentTab === targetTab) {
-                navHistory.updateScroll(previousY)
-                recordPlace(0)
-                edgeGate.noteSwitched(0)
-            }
+            if (onTarget) { navHistory.updateScroll(previousY); recordPlace(0); edgeGate.noteSwitched(0) }
             return
         }
         const savedY = targetTab === 1 ? galleryGridY : pluginGridY
-        if (visible && !searching && currentPage === pluginsPage && currentTab === targetTab) {
-            navHistory.updateScroll(previousY)
-            recordPlace(savedY)
-            edgeGate.noteSwitched(0)
-        }
-        layoutNow()
-        Qt.callLater(() => flick.contentY = Math.max(0, Math.min(savedY, flick.contentHeight - flick.height)))
+        if (onTarget) { navHistory.updateScroll(previousY); recordPlace(savedY); edgeGate.noteSwitched(0) }
+        Qt.callLater(() => {
+            if (searching || currentPage !== pluginsPage || currentTab !== targetTab || pluginDetailActive) return
+            layoutNow()
+            flick.contentY = Math.max(0, Math.min(savedY, flick.contentHeight - flick.height))
+            navHistory.updateScroll(flick.contentY)
+        })
     }
     function showPluginLibrary(pluginId) {
         pageItem(pluginsPage)?.parts.pluginGallerySection?.closeDetail()
@@ -1776,20 +1770,6 @@ Window {
 
     function navItemAt(index) {
         return index === gleaningPage ? gleaningNav : navItems.itemAt(index)?.item ?? null
-    }
-
-    // Theme and language change everything at once; the old look fades out
-    // over the new one instead of snapping.
-    function changeAppearance(change) {
-        if (!SystemTheme.animations || !window.visible || fadeOut.running) {
-            change()
-            return
-        }
-        window.contentItem.grabToImage(result => {
-            snapshot.source = result.url
-            change()
-            fadeOut.restart()
-        })
     }
 
     onVisibleChanged: {
@@ -2646,7 +2626,7 @@ Window {
                     readonly property bool on: window.editor.backupFolder.length > 0
 
                     title: qsTr("自动备份设置")
-                    tip: qsTr("选同步盘里的文件夹（OneDrive、坚果云，或用 alist、RaiDrive 挂载的 WebDAV 盘），备份就跟着同步到云上。")
+                    tip: qsTr("选同步盘里的文件夹（OneDrive、坚果云等），备份会跟着同步到云上；要直连 WebDAV 或 GitHub 私有仓库，请用下方的“云备份”插件。")
                     keywords: qsTr("备份;同步;云;WebDAV;坚果云;OneDrive;网盘;导出;backup;sync").split(";")
                     unlocks: [backupKeepRow]
                     description: !on ? qsTr("设置有变化时自动备份到你选的文件夹")
@@ -2699,18 +2679,31 @@ Window {
                 }
 
                 SettingRow {
+                    objectName: "cloudBackupRow"
+                    title: qsTr("云备份（WebDAV / GitHub）")
+                    keywords: qsTr("云备份;WebDAV;坚果云;Nextcloud;NAS;alist;GitHub;云端;备份;同步;cloud;backup;sync").split(";")
+                    description: !window.backup.cloud.installed ? qsTr("安装官方“云备份”插件，可将设置和收藏自动备份并同步到 WebDAV（坚果云、NAS 等）或 GitHub 私有仓库")
+                               : !window.backup.cloud.enabled ? qsTr("“云备份”插件未开启：在插件卡片上打开并填好 WebDAV 或 GitHub 私有仓库地址即可使用")
+                               : window.backup.cloud.ready ? qsTr("已配置 WebDAV / GitHub：在“云备份”插件卡片上可查看状态、立即备份或修改地址")
+                               : qsTr("已安装“云备份”插件：填上 WebDAV（坚果云、NAS 等）或 GitHub 私有仓库地址即可使用")
+                    FlatButton {
+                        dpr: window.dpr
+                        objectName: "cloudBackupButton"
+                        text: window.backup.cloud.installed ? qsTr("去设置") : qsTr("去插件库")
+                        onClicked: window.showPluginPage("winshun.cloudbackup")
+                    }
+                }
+                SettingRow {
                     id: syncRow
                     objectName: "settingsSyncRow"
-
                     readonly property var sync: window.backup.sync
                     readonly property var others: sync.others ?? []
-
                     title: qsTr("多台电脑同步")
                     tip: qsTr("同步收藏、快捷键、外观等设置和插件里的选项。不同步：搜哪些盘和文件夹、代理、界面大小、剪贴板历史、装了哪些插件和开没开、截图插件自己的设置。别的电脑的改动合进来之前，这台电脑原来的设置先存一份到数据文件夹的 backups 里。")
-                    keywords: qsTr("同步;多台电脑;公司电脑;家里;换电脑;云;sync").split(";")
+                    keywords: qsTr("同步;多台电脑;公司电脑;家里;换电脑;云;WebDAV;GitHub;坚果云;云备份;sync;cloud").split(";")
                     description: {
                         if (!window.editor.settingsSync)
-                            return qsTr("几台电脑的收藏和设置保持一致，改一台，另一台几分钟内跟着变")
+                            return qsTr("几台电脑的收藏和设置保持一致，改一台，另一台几分钟内跟着变；可用同步盘文件夹，或通过上方“云备份”插件走 WebDAV / GitHub")
                         if ((sync.problem ?? "").length > 0)
                             return qsTr("没有同步成功：%1").arg(sync.problem)
                         if (!sync.place)
@@ -3810,7 +3803,7 @@ Window {
                                 mode: modelData
                                 label: themeCards.labels[index]
                                 selected: window.editor.theme === modelData
-                                onActivated: if (!selected) window.changeAppearance(() => window.editor.theme = modelData)
+                                onActivated: if (!selected) oldLook.change(() => window.editor.theme = modelData)
                                 Keys.onLeftPressed: themeRepeater.itemAt(Math.max(0, index - 1)).forceActiveFocus()
                                 Keys.onRightPressed: themeRepeater.itemAt(Math.min(2, index + 1)).forceActiveFocus()
                             }
@@ -3847,7 +3840,7 @@ Window {
                                 look: Theme.lookFor(modelData)
                                 label: styleCards.labels[index]
                                 selected: window.editor.uiStyle === modelData
-                                onActivated: if (!selected) window.changeAppearance(() => window.editor.uiStyle = modelData)
+                                onActivated: if (!selected) oldLook.change(() => window.editor.uiStyle = modelData)
                                 Keys.onLeftPressed: styleRepeater.itemAt(Math.max(0, index - 1)).forceActiveFocus()
                                 Keys.onRightPressed: styleRepeater.itemAt(Math.min(styleCards.styles.length - 1, index + 1)).forceActiveFocus()
                                 Keys.onUpPressed: styleRepeater.itemAt(Math.max(0, index - styleCards.columns)).forceActiveFocus()
@@ -3868,7 +3861,7 @@ Window {
                     ToggleSwitch {
                         dpr: window.dpr; objectName: "seasonalThemeToggle"
                         checked: window.editor.seasonalTheme !== "off"
-                        onToggled: (on) => window.changeAppearance(() => window.editor.seasonalTheme = on ? "auto" : "off")
+                        onToggled: (on) => oldLook.change(() => window.editor.seasonalTheme = on ? "auto" : "off")
                     }
                 }
                 SettingRow {
@@ -3882,7 +3875,7 @@ Window {
                     ToggleSwitch {
                         dpr: window.dpr; objectName: "seasonalFullThemeToggle"
                         checked: window.editor.seasonalFullTheme
-                        onToggled: (on) => window.changeAppearance(() => window.editor.seasonalFullTheme = on)
+                        onToggled: (on) => oldLook.change(() => window.editor.seasonalFullTheme = on)
                     }
                 }
 
@@ -3967,7 +3960,9 @@ Window {
                 SettingRow {
                     title: qsTr("圆角", "appearance setting")
                     keywords: qsTr("圆角;直角;方角;尖角;Win10;Windows 10;win10风格;经典;corner;rounded;square").split(";")
-                    description: qsTr("直角时窗口、菜单、按钮和输入框都不带圆角，和 Windows 10 一样")
+                    description: SystemTheme.nativeWindowBorder
+                        ? qsTr("直角时窗口、菜单、按钮和输入框都不带圆角，和 Windows 10 一样")
+                        : qsTr("只影响按钮、输入框和卡片；Windows 10 上窗口和菜单外框固定为直角")
 
                     ScopeTabs {
                         readonly property var corners: ["round", "square"]
@@ -4286,7 +4281,7 @@ Window {
                         current: Math.max(0, window.languages.indexOf(window.editor.language))
                         onActivated: (index) => {
                             if (index !== current)
-                                window.changeAppearance(() => window.editor.language = window.languages[index])
+                                oldLook.change(() => window.editor.language = window.languages[index])
                         }
                     }
                 }
@@ -6182,7 +6177,7 @@ Window {
 
                 SettingRow {
                     title: qsTr("不输入时显示")
-                    unlocks: [recentItemsRow]
+                    unlocks: [recentItemsRow, newestFoldersRow]
                     keywords: qsTr("最近;最近打开;最近修改;最近使用;历史;recent").split(";")
                     description: qsTr("打开搜索框还没输入时列出最近打开或最近修改的项目；底栏也能切换（Ctrl+S）。收藏由下面的开关单独控制")
 
@@ -6218,6 +6213,12 @@ Window {
                             text = Qt.binding(() => String(window.editor.recentItems))
                         }
                     }
+                }
+
+                NewestFoldersRow {
+                    id: newestFoldersRow
+                    shown: window.editor.startList === "modified"
+                    editor: window.editor
                 }
 
                 SettingRow {
@@ -6678,16 +6679,20 @@ Window {
                     }
                 }
 
-                SettingRow { // feedback 2026-11-26: results gone through one after another
-                    title: qsTr("一直钉住搜索框")
+                SettingRow { // feedback 2026-11-26: results gone through one after another; 官网 9259c3d1: gone once one is opened
+                    id: pinRow
+                    readonly property int choice: !window.editor.keepPinned ? 0 : window.editor.pinnedCloses ? 2 : 1
+                    title: qsTr("钉住搜索框")
                     keywords: qsTr("钉住;一直;保持;不消失;不收起;不关闭;连续打开;Ctrl+T;pin;keep open;stay open").split(";")
-                    description: qsTr("不用每次按 Ctrl+T：打开结果、点别的窗口，搜索框都不收起，按 Esc 才关。适合连着查看好几个结果；Ctrl+T 可以临时取消，Win顺 重新启动后又是钉住的")
+                    description: [qsTr("点别的窗口或打开结果后自动收起；这一次想留住它，按 Ctrl+T"), qsTr("不用每次按 Ctrl+T：打开结果、点别的窗口，搜索框都不收起，按 Esc 才关。适合连着查看好几个结果；Ctrl+T 可以临时取消，Win顺 重新启动后又是钉住的"), qsTr("点别的窗口不收起，从它打开了东西才收起，按 Esc 也能关。想先看看别的窗口再选、选好就不用它了，选这个")][choice]
 
-                    ToggleSwitch {
-                        objectName: "keepPinnedSwitch"
-                        dpr: window.dpr
-                        checked: window.editor.keepPinned
-                        onToggled: (on) => window.editor.keepPinned = on
+                    ScopeTabs {
+                        labels: [qsTr("不钉住"), qsTr("一直钉住"), qsTr("打开后收起")]
+                        current: pinRow.choice
+                        onActivated: (index) => {
+                            window.editor.pinnedCloses = index === 2
+                            window.editor.keepPinned = index !== 0
+                        }
                     }
                 }
 
@@ -7452,7 +7457,7 @@ Window {
                         onToggled: (on) => {
                             // Explorer takes the change when it starts again: at once.
                             window.editor.taskbarWinS = on
-                            if (window.editor.canRestartExplorer)
+                            if (window.editor.canRestartExplorer && !window.editor.winShiftS)
                                 window.editor.restartExplorer()
                         }
                     }
@@ -7473,7 +7478,8 @@ Window {
                                 switch (window.editor.winSState) {
                                 case "waiting": return qsTr("资源管理器重启后生效，下次登录 Windows 时也会自动生效")
                                 case "releasing": return qsTr("资源管理器重启后，Win+S 和 Win+Shift+S 回到 Windows 自带的")
-                                case "failed": return window.editor.taskbarWinS
+                                case "lent": return qsTr("截图用着 Win+Shift+S，Win+S 由 Win顺 转给 Windows 搜索。还给 Windows 时资源管理器会重启")
+                                case "failed": return window.editor.taskbarWinS || window.editor.winShiftS
                                                       ? qsTr("没能修改 Windows 的设置，Win+S 仍是 Windows 搜索")
                                                       : qsTr("没能修改 Windows 的设置，Win+S 和 Win+Shift+S 仍被禁用")
                                 case "blocked": return qsTr("Windows 的 Win+S 和 Win+Shift+S 仍被禁用（可能是旧版 Win顺 或其他软件设置的）")
@@ -7486,7 +7492,7 @@ Window {
                         }
                         FlatButton {
                             dpr: window.dpr
-                            visible: window.editor.winSState === "blocked"
+                            visible: window.editor.winSState === "blocked" || window.editor.winSState === "lent"
                                      || (window.editor.winSState === "failed" && !window.editor.taskbarWinS)
                             text: qsTr("还给 Windows")
                             onClicked: window.editor.giveBackToWindows("S")
@@ -8450,8 +8456,9 @@ Window {
 
                 SettingRow {
                     title: qsTr("Ctrl+G 转到文件管理器的文件夹")
-                    keywords: qsTr("跳转;转到;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;jump").split(";")
+                    keywords: qsTr("跳转;转到;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump").split(";")
                     description: qsTr("在“打开”“另存为”里按 Ctrl+G，转到文件管理器当前的文件夹")
+                    tip: qsTr("支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke（0.11 及以上）、Tessoa（0.22 及以上）和 Rustyfiles；开着多个窗口或标签时，连续按 Ctrl+G 依次切换")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -8602,7 +8609,7 @@ Window {
 
                 SettingRow {
                     title: qsTr("对话框自动转到文件管理器的文件夹")
-                    keywords: qsTr("自动跳转;跟随;对话框;另存为;资源管理器").split(";")
+                    keywords: qsTr("自动跳转;跟随;对话框;另存为;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles").split(";")
                     unlocks: [dialogAutoJumpWhenRow]
                     description: qsTr("不用按 Ctrl+G，对话框自己转到文件管理器当前的文件夹")
 
@@ -10497,24 +10504,11 @@ Window {
         Component.onCompleted: window.frame.addPopup(newWorkDialog)
     }
 
-    Image { // the window as it looked before a theme or language change, fading out (see changeAppearance)
-        id: snapshot
+    FadingLook { // the window as it looked before a theme or language change
+        id: oldLook
         z: 2
         anchors.fill: parent
-        visible: fadeOut.running
-        cache: false
-        smooth: true
-
-        NumberAnimation {
-            id: fadeOut
-            target: snapshot
-            property: "opacity"
-            from: 1
-            to: 0
-            duration: 260
-            easing.type: Easing.InOutQuad
-            onFinished: snapshot.source = "" // the picture's memory
-        }
+        content: window.contentItem
     }
 
     UiSizeToast {

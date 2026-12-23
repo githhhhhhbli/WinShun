@@ -175,7 +175,7 @@ qt_add_executable(WinShun WIN32
     platform/Shell.cpp platform/Shell.h platform/ShellDialogs.cpp
     platform/ShellContextMenu.cpp platform/ShellContextMenu.h
     platform/ShellMenu.cpp platform/ShellMenu.h
-    platform/ShortcutCapture.cpp platform/ShortcutCapture.h
+    platform/ShortcutCapture.cpp platform/ShortcutCapture.h platform/ShortcutCaptureAside.cpp
     platform/SiteIcons.cpp platform/SiteIcons.h
     platform/ReadAhead.cpp platform/ReadAhead.h
     platform/RegistryWatch.cpp platform/RegistryWatch.h
@@ -287,6 +287,7 @@ set(qml_files
     qml/HoverTipWindow.qml
     qml/InfoDot.qml
     qml/FolderRows.qml
+    qml/NewestFoldersRow.qml
     qml/ShortcutTip.qml
     qml/Shortcuts.qml
     qml/SearchSyntax.qml
@@ -317,6 +318,7 @@ set(qml_files
     qml/DonateMoveDialog.qml
     qml/DonateSideKey.qml
     qml/NewWorkDialog.qml
+    qml/FadingLook.qml
     qml/WorkShortcuts.qml
     qml/SettingsSection.qml
     qml/SettingsSectionLead.qml
@@ -430,6 +432,7 @@ set(gleaning_images
     ${PROJECT_SOURCE_DIR}/resources/gleaning/avatar.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/winshun.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/macshun.png
+    ${PROJECT_SOURCE_DIR}/resources/gleaning/calip.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/postcard.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/ghxi.png
     ${PROJECT_SOURCE_DIR}/resources/gleaning/qq-group.svg
@@ -523,7 +526,8 @@ qt_add_qml_module(WinShun
         FolderSizes.cpp FolderSizes.h
         PanelColumns.cpp PanelColumns.h
         SettingsCommand.h
-        SettingsEditor.cpp SettingsEditorAi.cpp SettingsEditor.h
+        SettingsEditor.cpp SettingsEditorAi.cpp SettingsEditorFolders.cpp SettingsEditor.h
+        ReceivedFolders.cpp ReceivedFolders.h # where chat programs keep the files somebody sent
         Diagnostics.cpp Diagnostics.h
         DisplayDiagnostics.cpp DisplayDiagnostics.h # how Win顺 draws, for display problems (GitHub #70)
         platform/DisplaySetup.cpp platform/DisplaySetup.h # monitors, graphics switches, display events (#325)

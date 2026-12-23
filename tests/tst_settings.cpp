@@ -46,7 +46,18 @@ QString settled(const QString& file)
 class SettingsTest : public QObject {
     Q_OBJECT
 
+    std::unique_ptr<QTemporaryDir> m_profile; // the function's own, unless it takes another
+
 private slots:
+    // Every function on a profile of its own, run alone too (test.ps1 runs them
+    // so): without one it would be the settings of who runs the tests.
+    void init()
+    {
+        m_profile = std::make_unique<QTemporaryDir>();
+        QVERIFY(m_profile->isValid());
+        ws::Settings::useProfile(m_profile->path());
+    }
+
     void russianLanguagePreference()
     {
         QTemporaryDir profile;
@@ -125,14 +136,18 @@ private slots:
         QVERIFY(settings.preferredFolders.isEmpty());
         const QStringList folders {u"D:\\项目甲,2026"_s, u"%USERPROFILE%\\Documents"_s};
         settings.preferredFolders = folders;
+        QVERIFY(settings.newestFolders.isEmpty()); // 最近修改's (官网 a9c98ca9), kept the same way
+        settings.newestFolders = folders;
         QVERIFY(settings.saveChecked());
         ws::Settings restored;
         restored.load();
         QCOMPARE(restored.preferredFolders, folders);
+        QCOMPARE(restored.newestFolders, folders);
         restored.preferredFolders.clear();
+        restored.newestFolders.clear();
         QVERIFY(restored.saveChecked());
         settings.load();
-        QVERIFY(settings.preferredFolders.isEmpty());
+        QVERIFY(settings.preferredFolders.isEmpty() && settings.newestFolders.isEmpty());
     }
 
     void pureSearchPreference()
@@ -2926,6 +2941,7 @@ private slots:
         QCOMPARE(fresh.favoriteTileLines, 3);
         QVERIFY(fresh.pinnedOnTop);
         QVERIFY(!fresh.keepPinned);
+        QVERIFY(!fresh.pinnedCloses);
         QVERIFY(!fresh.clipboardKeepPinned);
         QVERIFY(fresh.previewFollowsPointer);
         QVERIFY(fresh.previewRestore); // GitHub #258: a preview left open comes back, unless turned off
@@ -2947,6 +2963,7 @@ private slots:
             s.favoriteTileLines = 6;
             s.pinnedOnTop = false;
             s.keepPinned = true;
+            s.pinnedCloses = true;
             s.clipboardKeepPinned = true;
             s.previewFollowsPointer = false;
             s.previewRestore = false;
@@ -2967,6 +2984,7 @@ private slots:
             QCOMPARE(back.favoriteTileLines, 6);
             QVERIFY(!back.pinnedOnTop);
             QVERIFY(back.keepPinned);
+            QVERIFY(back.pinnedCloses);
             QVERIFY(back.clipboardKeepPinned);
             QVERIFY(!back.previewFollowsPointer);
             QVERIFY(!back.previewRestore);

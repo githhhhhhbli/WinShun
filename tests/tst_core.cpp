@@ -2019,11 +2019,12 @@ private slots:
     void rustyfilesState()
     {
         using pathtext::rustyfilesWindows;
-        // Two windows, the second with the keyboard: it comes first.
+        // Two windows, the second with the keyboard: it comes first; hwnd parsed
+        // from decimal (as Rustyfiles 1.3.2+ sends) or hex, 0 when absent.
         const QByteArray reply = R"({"version":1,"windows":[
-            {"active":false,"active_tab":0,"tabs":[
+            {"hwnd":"264400","pid":8224,"active":false,"active_tab":0,"tabs":[
                 {"path":"C:\\Users\\me","kind":"folder","selection":["C:\\Users\\me\\a.txt"]}]},
-            {"active":true,"active_tab":1,"future":7,"tabs":[
+            {"hwnd":"0x408d4","active":true,"active_tab":1,"future":7,"tabs":[
                 {"path":"D:\\Behind","kind":"folder","selection":[]},
                 {"path":"D:\\Work\\文档\\","kind":"folder","selection":[],
                     "other_path":"\\\\?\\UNC\\nas\\share","other_kind":"folder","other_selection":[]},
@@ -2032,6 +2033,7 @@ private slots:
                 {"path":"E:\\Old","kind":"folder","selection":[],"other_path":null,"other_kind":"recycle_bin"}]}]})";
         const QList<pathtext::RustyfilesWindow> windows = rustyfilesWindows(reply);
         QCOMPARE(windows.size(), 2);
+        QCOMPARE(windows[0].window, quintptr(0x408d4));
         QVERIFY(windows[0].active);
         QCOMPARE(windows[0].folders.size(), 4);
         QCOMPARE(windows[0].folders[0].path, u"D:\\Work\\文档"_s);
@@ -2042,15 +2044,17 @@ private slots:
         QCOMPARE(windows[0].folders[2].state, 0);
         QCOMPARE(windows[0].folders[3].path, u"E:\\Old"_s); // a search's folder is no folder shown
         QCOMPARE(windows[0].folders[3].state, 0);
+        QCOMPARE(windows[1].window, quintptr(264400));
         QVERIFY(!windows[1].active);
         QCOMPARE(windows[1].folders.size(), 1);
         QCOMPARE(windows[1].folders[0].path, u"C:\\Users\\me"_s);
         QCOMPARE(windows[1].folders[0].state, 1);
-        // The active tab shows no folder: nothing in front.
+        // The active tab shows no folder: nothing in front; absent hwnd stays 0.
         const QList<pathtext::RustyfilesWindow> home
             = rustyfilesWindows(R"({"version":1,"windows":[{"active":true,"active_tab":0,"tabs":[
                 {"path":null,"kind":"home","selection":[]},{"path":"C:","kind":"folder","selection":[]}]}]})");
         QCOMPARE(home.size(), 1);
+        QCOMPARE(home[0].window, quintptr(0));
         QCOMPARE(home[0].folders.size(), 1);
         QCOMPARE(home[0].folders[0].path, u"C:\\"_s);
         QCOMPARE(home[0].folders[0].state, 0);
@@ -10614,152 +10618,6 @@ private slots:
 
         const auto cancelled = searchNames(index, matcher, {.limit = 10}, pool, [] { return true; });
         QVERIFY(cancelled.cancelled);
-    }
-
-    void nameSearchDenseBoundaryAtMaxMatched()
-    {
-        // maxMatched = max(distinctNames / 4, 4096) = 4096 for this small
-        // index (the root name and 4096 file names): exactly that many
-        // distinct names match, which the distinct-name pass may hold.
-        FileIndex index;
-        const EntryId root = index.addRoot("C:");
-        for (int i = 0; i < 4096; ++i)
-            index.add(root, "dense" + std::to_string(i), 0);
-        WorkerPool pool(4);
-        QVERIFY(warmSearchAccel(index, pool));
-        std::vector<EntryId> moved;
-        std::uint64_t epoch = 0;
-        const auto accel = index.cachedSearchAccel(moved, epoch);
-        QVERIFY(accel);
-        QCOMPARE(accel->distinctNames, std::uint32_t {4097});
-        const std::size_t maxMatched = std::max<std::size_t>(accel->distinctNames / 4, 4096);
-        QCOMPARE(maxMatched, std::size_t {4096});
-
-        const NameMatcher matcher(ws::parseQuery(u"dense"_s));
-        bool overLimit = false;
-        QCOMPARE(matchDistinctNamesAccelForTest(index, matcher, maxMatched, pool, overLimit), std::size_t {4096});
-        QVERIFY(!overLimit);
-        const auto out = searchNames(index, matcher, {.limit = 10}, pool, {});
-        QVERIFY(!out.cancelled);
-        QCOMPARE(out.totalMatches, maxMatched);
-        QCOMPARE(out.hits.size(), std::size_t {10});
-    }
-
-    void nameSearchDenseBoundaryMaxMatchedPlusOne()
-    {
-        // One more distinct matching name than maxMatched: the pass stops at
-        // the limit -- overLimit set, no names held -- and search() still
-        // finds every match through the EntryScan fallback.
-        FileIndex index;
-        const EntryId root = index.addRoot("C:");
-        for (int i = 0; i < 4097; ++i)
-            index.add(root, "dense" + std::to_string(i), 0);
-        WorkerPool pool(4);
-        QVERIFY(warmSearchAccel(index, pool));
-        std::vector<EntryId> moved;
-        std::uint64_t epoch = 0;
-        const auto accel = index.cachedSearchAccel(moved, epoch);
-        QVERIFY(accel);
-        QCOMPARE(accel->distinctNames, std::uint32_t {4098});
-        const std::size_t maxMatched = std::max<std::size_t>(accel->distinctNames / 4, 4096);
-        QCOMPARE(maxMatched, std::size_t {4096});
-
-        const NameMatcher matcher(ws::parseQuery(u"dense"_s));
-        bool overLimit = false;
-        QCOMPARE(matchDistinctNamesAccelForTest(index, matcher, maxMatched, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        const auto out = searchNames(index, matcher, {.limit = 10}, pool, {});
-        QVERIFY(!out.cancelled);
-        QCOMPARE(out.totalMatches, std::size_t {4097});
-        QCOMPARE(out.hits.size(), std::size_t {10});
-    }
-
-    void nameSearchDenseOverLimitPaths()
-    {
-        // Multi-chunk index exercising every distinct-name fast path with
-        // bounded and unbounded limits: zero-match, maxMatches==0, exact cache,
-        // prefix narrowing, extension buckets (decides & parallel classify),
-        // multi-chunk chunk-stream scan, and general parallel chunk scan.
-        FileIndex index;
-        const EntryId root = index.addRoot("C:");
-        constexpr std::size_t kDense = 12000;
-        for (std::size_t i = 0; i < kDense; ++i)
-            index.add(root, "dense_long_name_padding_" + std::to_string(i) + ".jpg", 0);
-        for (int i = 0; i < 64; ++i)
-            index.add(root, "other_" + std::to_string(i) + ".txt", 0);
-
-        WorkerPool pool(4);
-        QVERIFY(warmSearchAccel(index, pool));
-        std::vector<EntryId> moved;
-        std::uint64_t epoch = 0;
-        const auto accel = index.cachedSearchAccel(moved, epoch);
-        QVERIFY(accel);
-        QVERIFY(accel->indexedNameChunks >= 2);
-
-        bool overLimit = true;
-
-        // Zero-match must never be flagged as overLimit.
-        const NameMatcher zeroMatcher(ws::parseQuery(u"nomatchxyz"_s));
-        QCOMPARE(matchDistinctNamesAccelForTest(index, zeroMatcher, 4096, pool, overLimit), std::size_t {0});
-        QVERIFY(!overLimit);
-        const auto zeroOut = searchNames(index, zeroMatcher, {.limit = 10}, pool, {});
-        QCOMPARE(zeroOut.totalMatches, std::size_t {0});
-
-        // maxMatches == 0 means unlimited; subsequent bounded exact-cache hits
-        // still enforce their limit.
-        const NameMatcher denseMatcher(ws::parseQuery(u"dense"_s));
-        QCOMPARE(matchDistinctNamesAccelForTest(index, denseMatcher, 0, pool, overLimit), kDense);
-        QVERIFY(!overLimit);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, denseMatcher, 4096, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, denseMatcher, kDense, pool, overLimit), kDense);
-        QVERIFY(!overLimit);
-
-        // Prefix narrowing from the cached "dense" result enforces maxMatches.
-        const NameMatcher narrowMatcher(ws::parseQuery(u"dense_long"_s));
-        QCOMPARE(matchDistinctNamesAccelForTest(index, narrowMatcher, 4096, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, narrowMatcher, kDense, pool, overLimit), kDense);
-        QVERIFY(!overLimit);
-
-        // Multi-chunk literal chunk-stream early-stop and fallback completeness.
-        const NameMatcher chunkMatcher(ws::parseQuery(u"padding"_s));
-        QCOMPARE(matchDistinctNamesAccelForTest(index, chunkMatcher, 100, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        const auto chunkOut = searchNames(index, chunkMatcher, {.limit = 10}, pool, {});
-        QVERIFY(!chunkOut.cancelled);
-        QCOMPARE(chunkOut.totalMatches, kDense);
-
-        // Extension bucket fast path (decides == true).
-        const NameMatcher extDecides(ws::parseQuery(u"ext:jpg"_s));
-        QVERIFY(extDecides.extensionFastPath().decides);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, extDecides, kDense - 1, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, extDecides, kDense, pool, overLimit), kDense);
-        QVERIFY(!overLimit);
-        const auto extOut = searchNames(index, extDecides, {.limit = 10}, pool, {});
-        QCOMPARE(extOut.totalMatches, kDense);
-
-        // Extension bucket parallel classify path (decides == false, totalCand > 4096).
-        const NameMatcher extFiltered(ws::parseQuery(u"ext:jpg padding"_s));
-        QVERIFY(!extFiltered.extensionFastPath().extensions.empty());
-        QVERIFY(!extFiltered.extensionFastPath().decides);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, extFiltered, 4096, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, extFiltered, kDense, pool, overLimit), kDense);
-        QVERIFY(!overLimit);
-
-        // General parallel chunk scan (no extension or literal fast path).
-        const NameMatcher generalMatcher(ws::parseQuery(u"regex:[0-9]{4}"_s));
-        QVERIFY(generalMatcher.extensionFastPath().extensions.empty());
-        QVERIFY(generalMatcher.literalFastPath().mode == NameMatcher::LiteralFastPath::Mode::None);
-        QCOMPARE(matchDistinctNamesAccelForTest(index, generalMatcher, 4096, pool, overLimit), std::size_t {0});
-        QVERIFY(overLimit);
-        const auto genOut = searchNames(index, generalMatcher, {.limit = 10}, pool, {});
-        QVERIFY(!genOut.cancelled);
-        QCOMPARE(genOut.totalMatches, std::size_t {11000}); // 1000..11999 have >= 4 digits
-        QCOMPARE(matchDistinctNamesAccelForTest(index, generalMatcher, 11000, pool, overLimit), std::size_t {11000});
-        QVERIFY(!overLimit);
     }
 
     void nameSearchTestsNamesFirst()

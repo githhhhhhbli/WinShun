@@ -314,6 +314,10 @@ struct Settings {
     // folders goes before what is found elsewhere, in the launcher and beside 打开/另存为 (SearchEngine::Request::preferredFolders). As
     // chosen or written, %VARS% kept.
     QStringList preferredFolders;
+    // 最近修改 lists the files in these folders alone, all that are new in
+    // them (官网 a9c98ca9; SearchEngine::Request::newestFolders). As chosen or
+    // written, %VARS% kept. Empty: from anywhere.
+    QStringList newestFolders;
     bool showModified = true; // each file and folder found says when it was last written
     bool showModifiedTime = false; // include the time on older dates too
     bool showFileSize = false; // compact results too; size sorting always shows it (GitHub #80)
@@ -415,6 +419,9 @@ struct Settings {
     // Win顺 starts: it stays as results are opened one after another, and goes
     // on Esc (feedback 2026-11-26). Ctrl+T still unpins it until the next start.
     bool keepPinned = false;
+    // With keepPinned: a window clicked leaves it, but it goes once something
+    // is opened from it (官网 9259c3d1).
+    bool pinnedCloses = false;
     // Each time the launcher opens, its input method goes into English mode:
     // letters and pinyin initials find most names (GitHub #201). Switched
     // back in the box, it stays so for that opening; put back on closing.
@@ -835,6 +842,9 @@ struct Settings {
 
     // [Taskbar]: Win顺 in the place of Windows' search (see taskbar::)
     bool taskbarWinS = false; // Win+S opens it over the taskbar, instead of Windows' search (see winv::)
+    // Win+Shift+S taken from Windows for the screenshot plugin (GitHub #820). Explorer
+    // gives up every Win+S key at once: Win+S itself then goes on to Windows' search.
+    bool winShiftS = false;
     bool taskbarStartTyping = false; // typing in the Start menu searches with Win顺 (TypeToSearch)
     bool taskbarSearchBox = false; // Win顺's own search box on the taskbar (taskbar::SearchBox)
     QString taskbarSearchBoxStyle = QStringLiteral("box"); // box | label | icon: the widest form it takes, as Windows' own
@@ -1029,11 +1039,14 @@ struct Settings {
     // ... the same known folders by name (桌面, 文档 …), on a network too,
     // for the settings to offer: {name, path, network}.
     struct KnownFolder {
+        enum Id { Other, Desktop, Downloads };
         QString name; // translated
         QString path; // native separators
         bool network = false; // a share or a mapped drive: 网络共享's
+        Id id = Other;
     };
     static std::vector<KnownFolder> knownFolders();
+    static QString localDocuments(); // 文档; empty when it is on a server
     // A share's place, not one of this PC's disks: "\\host\..." or on a mapped drive.
     static bool isNetworkPath(const QString& path);
 

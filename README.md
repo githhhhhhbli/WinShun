@@ -87,7 +87,7 @@
 | 小工具 | `= 1+2*3` 计算（只打 `=` 列出算过的账），`12 inch to cm` 换算，`#ff8800` 颜色，还有时间戳、UUID、Base64、哈希 | 随包 |
 | 结束进程 | `kill 进程名` | 随包 |
 | [系统开关](docs/使用说明.md#系统开关) | 深色模式、蓝牙、WLAN、音量等一键切换：`关蓝牙`、`静音`、`音量 30`、`保持唤醒 1小时`；还有 `关机`、`重启`、`锁屏`（关机、重启要先确认，可单独关掉） | 随包，默认关 |
-| [截图与录屏](docs/使用说明.md#截图) | 截图、标注、打码、聚光灯、长截图、拼图、贴图（可分组）、截图翻译、录屏和 GIF、演示白板 | 随安装包附带，插件库更新 |
+| [截图与录屏](docs/使用说明.md#截图) | 截图、标注、打码、聚光灯、长截图、拼图、贴图（可分组、可屏蔽文字或仅找回历史截图）、截图翻译、录屏和 GIF、演示白板 | 随安装包附带，插件库更新 |
 | [图片文字搜索](docs/使用说明.md#图片文字搜索) | 搜图片和扫描件里的字，或 `ocr 关键词` | 插件库 |
 | [按意思找](docs/使用说明.md#ai-与模型) | `? 去年报销的规定`，不记得原词也能按意思找到文档 | 插件库 |
 | [翻译](docs/使用说明.md#ai-与模型) | `tr 句子` 翻译，`dict 单词` 查离线英汉词典，`dict ねこ` 查离线日英词典，`aidict 单词` 用 AI 解释；在线翻译默认用智谱 GLM 免费模型，截图翻译也用它 | 插件库 |
@@ -97,7 +97,7 @@
 | 局域网传输 | `传`，和开着 [LocalSend](https://localsend.org) 的手机、电脑互传文件 | 插件库 |
 | [剪贴板同步](src/sync-plugin/package/README.md) | 在自己的几台 Windows 电脑和 Mac（[Mac顺](https://github.com/LingCore/MacShun)）之间同步剪贴板：这边复制，那边直接粘贴文字、图片、文件；端到端加密，不用账号；`同步` 看设备、加新设备 | 插件库 |
 | 休息提醒 | 定时提醒休息，`休息` 看还有多久 | 插件库 |
-| [鼠标手势](src/gestures-plugin/package/README.md) | 按住右键（或中键、侧键，还有组合手势）画一下：后退、关窗口、切标签页；选中文字再画或按快捷键：复制、搜索、翻译，也可以让它在选中后弹出工具条；画圈、屏幕角落、屏幕边、贴边滚轮调音量亮度、右键+滚轮、按程序设置，关机重启先倒数；`手势` 暂停 | 插件库 |
+| [鼠标手势](src/gestures-plugin/package/README.md) | 按住右键（或中键、侧键，还有组合手势）画一下：后退、关窗口、切标签页；选中文字再画或按快捷键：复制、搜索、翻译，也可以让它在选中后弹出工具条；画圈、屏幕角落、屏幕边、贴边滚轮调音量亮度、右键+滚轮、按程序/程序分组设置，关机重启先倒数；`手势` 暂停 | 插件库 |
 | 缩写展开 | 在任何地方打 `cmd` 再按空格就换成 `command`，缩写和内容自己设，紧接着按退格撤回；`缩写` 列出、暂停 | 插件库 |
 | [两步验证码](src/otp-plugin/package/README.md) | `otp github` 列出登录要的 6 位验证码和剩余秒数，回车复制，不进剪贴板历史；能从 Bitwarden、2FAS、Aegis、谷歌验证器等导入，密钥加密存在本机，不联网 | 插件库 |
 | 资源管理器标签页 | 新开的资源管理器窗口并成标签页，`Ctrl+Shift+T` 找回刚关掉的标签页，还能在下次登录后打开上次的标签页（Windows 11 22H2 起） | 插件库 |
@@ -209,32 +209,33 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
-**0.99.17**
+**0.99.21**
 
-- 🔑 **两步验证码**（插件库里的新插件，#812）：输入 `otp github`，回车就复制登录要的 6 位验证码，不进剪贴板历史；能从常用的密码管理器和验证器导入，密钥加密存在本机。
-- 📄 **没装阅读器也能按空格看到原样的 PDF**（#813）；🎵 音乐和录音按空格就能听；💧 截图加水印（#805）、🌫️ 真正糊开的模糊打码（#814）、↔️ 双向箭头（#811）。
+- ☁️ **云备份 WebDAV 真读写校验与流式进度上传**（云备份 1.4.0）：测试连接升级为真实读写探针，消除“测试通过、备份报 404”的假绿灯；新增可选 WebDAV 备份目录、逐级递归建目录、64 KB 流式分块上传实时进度条、Digest 认证与 429/5xx 限流重试。
+- 🔋 **启动 Win顺 时可选自动保持唤醒**（系统开关 1.5.0）：插件卡片新增默认关闭的自动保持唤醒开关，沿用屏幕常亮与合盖不睡眠设置；同时修复截图工具条样式面板贴到屏幕左侧（截图与录屏 1.5.1，#834 回归）及多处界面属性刷新遗漏（含鼠标手势 2.13.1）。
 
-详见 [0.99.17 发布说明](docs/release-notes/v0.99.17.md)。
+详见 [0.99.21 发布说明](docs/release-notes/v0.99.21.md)。
 
-**0.99.16**
+**0.99.20**
 
-- 🧩 **拼图**（截图与录屏 1.2.0，#802）：截图时按 `Alt+D`，几张截图、贴图拼成一张，竖着排、横着排、留白和背景都能调，再复制、保存或贴图。
-- 💾 **长截图可以另存为**；🔔 **插件有新版本，不打开设置也能知道**，托盘图标上有小红点；🔗 刚复制的长链接也能填进搜索框（#171）；关机被取消后插件不再被停用。
+- 📜 **长截图可读滚动查看**（截图与录屏 1.5.0 与主程序预览）：超长截图贴到屏幕、按空格预览或在剪贴板放大看时按可读宽度带滚动条打开，`Alt`+滚轮上下滚、`Shift`+滚轮横滚；📌 贴图快捷键支持在全部、不贴文字、仅历史截图间切换（#828）。
+- 🗂️ **鼠标手势程序分组与九宫格调窗口大小**（鼠标手势 2.13.0，#826、#829）：多个程序放进分组共用规则且单程序优先覆盖，自定义修饰键加鼠标键拖动移动或九宫格缩放窗口；同步适配 Rustyfiles 1.3.2+（#827）并修复全屏截图任务栏遮挡（#834）、预览提示遮挡（#833）与插件列表返回滚回顶部（#830）等问题。
 
-详见 [0.99.16 发布说明](docs/release-notes/v0.99.16.md)。
+详见 [0.99.20 发布说明](docs/release-notes/v0.99.20.md)。
 
-**0.99.15**
+**0.99.19**
 
-- ✂️ **长截图滚过头了，点“截到这里”**（截图与录屏 1.1.99）：往回滚到想要的结尾，点一下就去掉多出来的那段，鼠标停在按钮上时预览里先压暗给你看。
-- 🪟 **贴图的右键菜单里能调透明度**；🖱️ **还没框选时，鼠标中键、侧键也能对鼠标下的窗口执行设好的动作**，和按 Enter 一样；🎄 圣诞、春节主题切换范围时角上的图片不再跟着变。
+- ⚡ **首次搜索更快、更省内存**（#822）：搜索加速表改为按需构建，在 317 万项真实索引上冷启动首次搜索内存下降约 11 MB、耗时降低 24%–31%。
+- 🛡️ **开机自启与托盘更稳**：校验计划任务触发器与 `StartupApproved` 拦截并自动修复过期用户标识，登录时托盘图标自动重试；修复截图选中标注变黑（截图与录屏 1.4.1，#824）、Win10 圆角说明（#825），并在备份设置页新增云备份（WebDAV / GitHub）直达入口。
 
-详见 [0.99.15 发布说明](docs/release-notes/v0.99.15.md)。
+详见 [0.99.19 发布说明](docs/release-notes/v0.99.19.md)。
 
-**0.99.14**
+**0.99.18**
 
-- ⚡ **切到“应用”不再顿一下**：界面停住的时间从 15–17 毫秒降到 5 毫秒左右，应用图标切走后也留着，下次直接用。
+- ⌨️ **用 `Win+Shift+S` 打开 Win顺 截图**（截图与录屏 1.4.0，#820）：在截图设置里点“接管”就行，`Win+S` 照旧打开 Windows 搜索；🗜️ 截图能存成小得多的 WebP，🖼️ 选区边框可以加粗（#823），👕 晾衣绳在屏幕顶边哪里都能叫出来。
+- 🧮 **算出选中的算式**：在能打字的地方选中 `128*7+35=`，按一下快捷键，结果就写在后面；🕘 “最近修改”可以只看你选的几个文件夹；拖文件时收藏圆盘不再闪烁。
 
-详见 [0.99.14 发布说明](docs/release-notes/v0.99.14.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.99.18 发布说明](docs/release-notes/v0.99.18.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -385,7 +386,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | LAN transfer | `ls ` to send files to and from phones and PCs running [LocalSend](https://localsend.org) | Plugin library |
 | [Clipboard sync](src/sync-plugin/package/README.md) | Copy on one of your Windows PCs or Macs ([Mac顺](https://github.com/LingCore/MacShun)), paste on another: text, pictures, files; end to end encrypted, no account; `sync` lists the devices and lets a new one in | Plugin library |
 | Break reminder | Reminds you to take breaks; `break` shows the time left | Plugin library |
-| [Mouse gestures](src/gestures-plugin/package/README.md) | Hold the right button (or the middle or a side button, or a chord) and draw: back, close the window, switch tabs; select text, then draw or press a shortcut: copy, search, translate, or have a toolbar come up beside it; circles, screen corners and edges, the wheel at an edge for volume or brightness, the wheel with the right button, rules per program, a countdown before shutting down; `gestures` pauses them | Plugin library |
+| [Mouse gestures](src/gestures-plugin/package/README.md) | Hold the right button (or the middle or a side button, or a chord) and draw: back, close the window, switch tabs; select text, then draw or press a shortcut: copy, search, translate, or have a toolbar come up beside it; circles, screen corners and edges, the wheel at an edge for volume or brightness, the wheel with the right button, rules per program or program group, a countdown before shutting down; `gestures` pauses them | Plugin library |
 | Text expander | Type `cmd` and a space anywhere and it becomes `command`, with abbreviations of your own; Backspace right after takes it back; `expander` lists and pauses them | Plugin library |
 | [Two-step codes](src/otp-plugin/package/README.md) | `otp github` lists the 6-digit sign-in code with the seconds left, Enter copies it, out of the clipboard histories; imports from Bitwarden, 2FAS, Aegis, Google Authenticator and others, the keys encrypted on this PC and never online | Plugin library |
 | Explorer tabs | New File Explorer windows open as tabs, `Ctrl+Shift+T` brings back the tab just closed, and the tabs from last time come back after a logon (Windows 11 22H2 or newer) | Plugin library |
@@ -497,32 +498,33 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
-**0.99.17**
+**0.99.21**
 
-- 🔑 **Two-step codes** (a new plugin in the library, #812): type `otp github` and Enter copies the 6-digit sign-in code, out of the clipboard histories; it imports from the usual password managers and authenticators and keeps the keys encrypted on this PC.
-- 📄 **Space shows a PDF as it is, no reader needed** (#813); 🎵 Space plays music and recordings; 💧 watermarks on screenshots (#805), 🌫️ a blur that really blurs (#814) and ↔️ double arrows (#811).
+- ☁️ **Real WebDAV verification & streaming progress in Cloud Backup** (Cloud Backup 1.4.0): Test connection now runs a real multistatus + folder + 2-byte write/delete probe (eliminating false-positive 404s on backup); adds an optional WebDAV backup subfolder, recursive `MKCOL`, 64 KB chunked streaming uploads with live progress bars, Digest auth, and 429/5xx retry backoff.
+- 🔋 **Optional keep-awake on startup** (System switches 1.5.0): opt-in Keep awake when WinShun starts switch on the System switches card; also fixes the screenshot style panel sticking to the screen's left edge (Screenshot and recording 1.5.1, #834 regression) and emits missing UI property notifications across Capture, Gestures (2.13.1), and Launcher.
 
-See the [0.99.17 release notes](docs/release-notes/v0.99.17.md).
+See the [0.99.21 release notes](docs/release-notes/v0.99.21.md).
 
-**0.99.16**
+**0.99.20**
 
-- 🧩 **Collage** (Screenshot and recording 1.2.0, #802): press `Alt+D` in a capture to lay several screenshots and pins out as one picture, down or across, with the space and background you like, then copy, save or pin it.
-- 💾 **Save as for long screenshots**; 🔔 **plugin updates noticed without opening the settings**, with the dot on the tray icon; 🔗 a long link just copied fills the search box too (#171); a shutdown called off no longer leaves plugins turned off.
+- 📜 **Scrollable viewports for long screenshots** (Screenshot and recording 1.5.0 and built-in previews): long pictures open at a readable width with scrollbars in pins, Space preview, and Clipboard viewer (`Alt`+wheel vertically, `Shift`+wheel horizontally); 📌 choose All, No text, or Screenshots only for the pin shortcut (#828).
+- 🗂️ **Program groups & 3×3 window resize in Mouse gestures** (Mouse gestures 2.13.0, #826, #829): group apps to share gesture and wheel rules with single-program override, drag to move or 3×3-resize windows with customizable modifier + mouse combos; adds Rustyfiles 1.3.2+ support (#827) and fixes full-screen taskbar overlay (#834), preview header tooltips (#833), and plugin list scroll restore (#830).
 
-See the [0.99.16 release notes](docs/release-notes/v0.99.16.md).
+See the [0.99.20 release notes](docs/release-notes/v0.99.20.md).
 
-**0.99.15**
+**0.99.19**
 
-- ✂️ **Scrolled too far in a long screenshot? Cut here** (Screenshot and recording 1.1.99): scroll back to where it should end and one click drops the extra; with the pointer on the button the preview darkens it first.
-- 🪟 **Opacity in a pin's menu**; 🖱️ **before you select an area, the middle and side mouse buttons act on the window under the pointer**, as Enter does; 🎄 in the Christmas and Spring Festival themes the corner pictures no longer change as you switch scope.
+- ⚡ **Faster, lighter first search** (#822): search acceleration tables are built lazily on first use, cutting cold-search peak private memory by ~11 MB and cold query time by 24%–31% on a 3.17M-entry index.
+- 🛡️ **More reliable startup & tray**: verifies logon triggers and `StartupApproved` blocks with automatic repair, retries tray icon registration at logon, fixes selected capture annotations turning black (Screenshot and recording 1.4.1, #824), clarifies Win10 rounded corners (#825), and adds a direct Cloud Backup (WebDAV / GitHub) row in Settings.
 
-See the [0.99.15 release notes](docs/release-notes/v0.99.15.md).
+See the [0.99.19 release notes](docs/release-notes/v0.99.19.md).
 
-**0.99.14**
+**0.99.18**
 
-- ⚡ **No pause when you switch to Apps**: the window stops for about 5 ms instead of 15–17 ms, and the app tiles stay when you leave, ready for the next time.
+- ⌨️ **`Win+Shift+S` for WinShun's screenshot** (Screenshot and recording 1.4.0, #820): click Take over in the capture settings; `Win+S` still opens Windows search. 🗜️ Screenshots can be saved as much smaller WebP files, 🖼️ the selection frame can be thicker (#823), and 👕 the clothesline comes from anywhere along the top edge.
+- 🧮 **Answer the selected sum**: select `128*7+35=` wherever you can type, press a shortcut, and the result is written after it; 🕘 Recently modified can list only the folders you choose; the favorites pie no longer flickers while you drag a file.
 
-See the [0.99.14 release notes](docs/release-notes/v0.99.14.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.99.18 release notes](docs/release-notes/v0.99.18.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 
@@ -635,5 +637,6 @@ WinShun is released under the [MIT License](LICENSE). Copyright © 2026 LingCore
 - `resources/fonts/` 阿里巴巴普惠体 3.0 · Alibaba PuHuiTi 3.0 — © Alibaba Group，按其免费商用授权随程序附带 · redistributed unmodified under its free commercial-use terms; only the full Regular font is shipped, with heavier UI weights synthesized by Qt. See `resources/fonts/LICENSE.txt`.
 - 图片文字识别 · Text recognition — [ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）和 · and [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 的 PP-OCRv6 模型 · models（Apache-2.0），见 · see `third_party/ppocr/LICENSE`；安装后在 · installed in `licenses\`。
 - 二维码识别 · QR code reading — [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) 3.1.1（Apache-2.0），见 · see `third_party/zxing-cpp/LICENSE`；安装后在 · installed in `licenses\`。
+- 保存 WebP 图片 · Saving WebP pictures — [libwebp](https://chromium.googlesource.com/webm/libwebp) 1.6.0（BSD），见 · see `third_party/libwebp/COPYING`；安装后在截图插件的 · installed in the screenshot plugin's `licenses\`。
 - 公式显示 · Formula drawing — [MicroTeX](https://github.com/NanoMichael/MicroTeX)（MIT）和 · and Latin Modern Math 1.959 字体 · font（GUST Font License），见 · see `third_party/microtex/`；安装后在截图插件的 · installed in the screenshot plugin's `licenses\`。公式识别模型 · The formula recognition model — [Pix2Text MFR 1.5](https://huggingface.co/breezedeus/pix2text-mfr-1.5)（MIT）不随程序附带，用户点“下载模型”后才下载 · is not bundled; it is downloaded only when the user clicks Download model。
 - 拼音读音数据 · Pinyin data — [pinyin-data](https://github.com/mozillazg/pinyin-data)，MIT，见 · see `tools/data/pinyin-data-LICENSE.txt`。常用字的读音以其中的《通用规范汉字字典》（2013）数据为准。

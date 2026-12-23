@@ -31,11 +31,17 @@ void CaptureScreen::setGeometry(const QRect& rect, qreal dpr, QSize logicalWindo
     const qreal scaleY = 1.0 / bufferScale(logicalWindow.height(), dpr);
     if (rect == m_rect && dpr == m_dpr && scaleX == m_scaleX && scaleY == m_scaleY)
         return;
+    const QRect beforeToolbar = toolbarBounds();
+    const QRect beforeAnnotation = annotationArea();
     m_rect = rect;
     m_dpr = dpr;
     m_scaleX = scaleX;
     m_scaleY = scaleY;
     emit geometryChanged();
+    if (toolbarBounds() != beforeToolbar)
+        emit toolbarBoundsChanged();
+    if (annotationArea() != beforeAnnotation)
+        emit changed();
 }
 
 void CaptureScreen::setWorkArea(const QRect& rect)
@@ -50,6 +56,24 @@ QRect CaptureScreen::workArea() const
 {
     const QRect work = m_work.intersected(m_rect).translated(-m_rect.topLeft());
     return work.isEmpty() ? bounds() : work;
+}
+
+QRect CaptureScreen::toolbarBounds() const
+{
+    if (m_toolbarBounds.isEmpty())
+        return bounds();
+    const QRect free = m_toolbarBounds.intersected(bounds());
+    return free.isEmpty() ? bounds() : free;
+}
+
+void CaptureScreen::setToolbarBounds(const QRect& rect)
+{
+    const QRect normalized = rect.isEmpty() ? QRect() : rect.intersected(bounds());
+    const QRect next = normalized == bounds() ? QRect() : normalized;
+    if (next == m_toolbarBounds)
+        return;
+    m_toolbarBounds = next;
+    emit toolbarBoundsChanged();
 }
 
 void CaptureScreen::setImage(const QImage& image)
@@ -241,7 +265,7 @@ QPointF CaptureScreen::toLogical(QPoint p) const
 QPointF CaptureScreen::placeToolbar(const QRect& selection, qreal width, qreal height) const
 {
     const int gap = static_cast<int>(std::lround(8 * m_dpr));
-    return toLogical(capture::placeToolbar(selection, toPhysical(width, height), bounds(), gap).topLeft);
+    return toLogical(capture::placeToolbar(selection, toPhysical(width, height), toolbarBounds(), gap).topLeft);
 }
 
 QPointF CaptureScreen::placeSizeLabel(const QRect& selection, qreal width, qreal height, const QRectF& avoid) const
@@ -344,7 +368,7 @@ QStringList CaptureSession::keyHintRows() const
         // Something is there to line up with (Align.h).
         if (m_annot.hasItems() && (kind == annot::Kind::Rect || kind == annot::Kind::Ellipse || kind == annot::Kind::Spotlight))
             rows.append(u"free"_s);
-        rows.append({u"width"_s, u"undo"_s, u"delete"_s, u"toolOff"_s, u"hide"_s});
+        rows.append({u"width"_s, u"undo"_s, u"duplicate"_s, u"delete"_s, u"toolOff"_s, u"hide"_s});
     } else if (m_annot.active() && m_annot.erasing()) {
         rows = {u"undo"_s, u"eraserOff"_s, u"hide"_s};
     } else {

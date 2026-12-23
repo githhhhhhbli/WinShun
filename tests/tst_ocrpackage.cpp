@@ -144,7 +144,13 @@ int readComponent(const QString& root)
     reader.setupRecognition();
     if (setup.count() != 1)
         return 4;
+    QSignalSpy ocrChanged(&reader, &ws::capture::CaptureOcr::changed);
     reader.discardPending();
+    if (ocrChanged.count() != 1)
+        return 14;
+    reader.discardPending();
+    if (ocrChanged.count() != 1)
+        return 15;
     reader.retry();
     if (reader.needsPackage() || reader.busy())
         return 5;
@@ -194,8 +200,8 @@ int readJapanese(const QString& root)
     if (reader->own())
         return kana && text.contains(u"2026") ? 20 : 26;
     if (reader->precise())
-        return kana && text.contains(u"2026") ? 0 : 6;
-    return kana ? 7 : 10;
+        return kana && text.contains(u"2026") && !reader->unsure() ? 0 : 6;
+    return kana || !reader->unsure() ? 7 : 10; // no kana: other characters, and it says so
 }
 
 // A line of another language's words drawn and read by what `root` has

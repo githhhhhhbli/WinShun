@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(WinShun
-    VERSION 0.99.17
+    VERSION 0.99.21
     DESCRIPTION "Fast file, folder and text-content search launcher for Windows"
     LANGUAGES C CXX) # C: miniz
 
@@ -80,6 +80,15 @@ foreach(zstd_target zstd_decompress zstd_full)
     # No assembly (the Huffman decoder's is for GCC/Clang), no threads.
     target_compile_definitions(${zstd_target} PRIVATE ZSTD_DISABLE_ASM)
 endforeach()
+
+# libwebp 1.6.0 (BSD, third_party/libwebp: src/ and sharpyuv/ as released, the
+# files for ARM and MIPS left out). The screenshots saved as WebP: Windows only
+# reads the format. The decoder is linked by the tests alone.
+file(GLOB webp_sources ${PROJECT_SOURCE_DIR}/third_party/libwebp/src/*/*.c ${PROJECT_SOURCE_DIR}/third_party/libwebp/sharpyuv/*.c)
+add_library(webp STATIC EXCLUDE_FROM_ALL ${webp_sources})
+target_include_directories(webp PUBLIC ${PROJECT_SOURCE_DIR}/third_party/libwebp/src PRIVATE ${PROJECT_SOURCE_DIR}/third_party/libwebp)
+target_compile_definitions(webp PRIVATE WEBP_USE_THREAD)
+set_target_properties(webp PROPERTIES AUTOMOC OFF DISABLE_PRECOMPILE_HEADERS ON)
 
 foreach(folder IN ITEMS extract core mcp plugin cli
         tools-plugin kill-plugin switches-plugin # these three come with Win顺

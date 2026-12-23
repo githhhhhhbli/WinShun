@@ -851,31 +851,48 @@ private slots:
         const CaptureOptions fresh = CaptureOptions::load(file);
         QCOMPARE(fresh.pinHistoryCount, 20);
         QCOMPARE(fresh.pinHistoryOrder, u"closed"_s);
+        QCOMPARE(fresh.pinSource, u"all"_s);
 
         ws::captureplugin::CaptureSettings settings(file);
         QCOMPARE(settings.capturePinHistoryCount(), 20);
         QCOMPARE(settings.capturePinHistoryOrder(), u"closed"_s);
+        QCOMPARE(settings.capturePinSource(), u"all"_s);
         settings.setCapturePinHistoryCount(50);
         settings.setCapturePinHistoryOrder(u"created"_s);
+        settings.setCapturePinSource(u"no_text"_s);
         QCOMPARE(CaptureOptions::load(file).pinHistoryCount, 50);
         QCOMPARE(CaptureOptions::load(file).pinHistoryOrder, u"created"_s);
+        QCOMPARE(CaptureOptions::load(file).pinSource, u"no_text"_s);
+        settings.setCapturePinSource(u"screenshots"_s);
+        QCOMPARE(CaptureOptions::load(file).pinSource, u"screenshots"_s);
+        QCOMPARE(settings.capturePinSource(), u"screenshots"_s);
 
-        // Out-of-range counts clamp; unknown order names fall back to "closed".
+        // Out-of-range counts clamp; unknown order or source names are rejected / fall back.
         settings.setCapturePinHistoryCount(999);
         QCOMPARE(settings.capturePinHistoryCount(), 100);
         settings.setCapturePinHistoryCount(-5);
         QCOMPARE(settings.capturePinHistoryCount(), 0);
         settings.setCapturePinHistoryOrder(u"invalid"_s);
         QCOMPARE(settings.capturePinHistoryOrder(), u"created"_s); // unchanged
+        settings.setCapturePinSource(u"invalid"_s);
+        QCOMPARE(settings.capturePinSource(), u"screenshots"_s); // unchanged
 
         {
             QSettings ini(settled(file), QSettings::IniFormat);
             ini.setValue(u"Capture/PinHistoryCount"_s, 250);
             ini.setValue(u"Capture/PinHistoryOrder"_s, u"bogus"_s);
+            ini.setValue(u"Capture/PinSource"_s, u"bogus"_s);
         }
         const CaptureOptions loaded = CaptureOptions::load(file);
         QCOMPARE(loaded.pinHistoryCount, 100);
         QCOMPARE(loaded.pinHistoryOrder, u"closed"_s);
+        QCOMPARE(loaded.pinSource, u"all"_s);
+
+        {
+            QSettings ini(settled(file), QSettings::IniFormat);
+            ini.setValue(u"Capture/PinSource"_s, u" SCREENSHOTS "_s);
+        }
+        QCOMPARE(CaptureOptions::load(file).pinSource, u"screenshots"_s);
     }
 
     // The mouse buttons (#46): the old behaviour by default, kept across a
@@ -1072,6 +1089,7 @@ private slots:
         QVERIFY(!typed.cursor && typed.controlsUia && typed.delay == 5);
         QVERIFY(!typed.keepTool && typed.lastTools.isEmpty()); // 选好区域后直接拿起上次的工具: off, no tool yet
         QVERIFY(!typed.gridLines);
+        QCOMPARE(typed.lineWeight, u"thin"_s);
         QCOMPARE(typed.windowAction, u"copy"_s); // 截当前窗口 / 截当前屏幕: copied at once
         QCOMPARE(typed.screenAction, u"copy"_s);
         QCOMPARE(CaptureOptions::normalizedWholeAction(u" Pin "_s), u"pin"_s);
@@ -1080,6 +1098,7 @@ private slots:
         typed.windowAction = u"none"_s;
         typed.screenAction = u"save"_s;
         typed.gridLines = true;
+        typed.lineWeight = u"thick"_s;
         typed.keepTool = true;
         typed.lastTools = {u"arrow"_s, u"rect"_s};
         typed.toolbarFamilies = true;
@@ -1098,6 +1117,7 @@ private slots:
         const CaptureOptions seven = CaptureOptions::load(file);
         QVERIFY(seven.cursor && !seven.controlsUia);
         QVERIFY(seven.keepTool && seven.gridLines);
+        QCOMPARE(seven.lineWeight, u"thick"_s);
         QCOMPARE(seven.windowAction, u"none"_s);
         QCOMPARE(seven.screenAction, u"save"_s);
         QCOMPARE(seven.lastTools, (QStringList {u"arrow"_s, u"rect"_s}));
@@ -1358,6 +1378,41 @@ private slots:
         QVERIFY(W::shouldDismissOnForeground(bubble, appA, appB));
     }
 
+    // 选区边框粗细 (GitHub #823): three that differ at every scaling, the handles still seen on the thickest.
+    void selectionLineWeights()
+    {
+        using namespace ws::capture;
+        for (const double dpr : {1.0, 1.25, 1.5, 1.75, 2.0, 3.0}) {
+            const int thin = selectionLine(dpr), medium = selectionLine(dpr, LineWeight::Medium), thick = selectionLine(dpr, LineWeight::Thick);
+            QVERIFY(thin < medium && medium < thick);
+            for (const LineWeight weight : {LineWeight::Thin, LineWeight::Medium, LineWeight::Thick}) {
+                const int side = selectionHandle(dpr, weight);
+                QVERIFY(side % 2 == 1 && side / 2 > selectionLine(dpr, weight));
+                QCOMPARE(lineWeightFromName(lineWeightName(weight)), weight);
+            }
+        }
+        QCOMPARE(lineWeightFromName(u"bogus"_s), LineWeight::Thin);
+    }
+
+    // Win+Shift+S (GitHub #820) given back to Windows: no shortcut is that key any more, the others stay.
+    void winShiftSGivenBack()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(u"capture.ini"_s);
+        ws::captureplugin::CaptureSettings settings(file);
+        QVERIFY(!settings.winShiftSUsed());
+        settings.setCaptureHotkey(u"Win+Shift+S"_s);
+        settings.setCaptureOcrHotkey(u"Ctrl+Alt+O"_s);
+        QVERIFY(settings.winShiftSUsed());
+        QSignalSpy asked(&settings, &ws::captureplugin::CaptureSettings::winShiftSAsked);
+        settings.giveBackWinShiftS();
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked.first().first().toString(), u"give_back"_s);
+        QVERIFY(!settings.winShiftSUsed());
+        QVERIFY(CaptureOptions::load(file).hotkey.isEmpty());
+        QCOMPARE(CaptureOptions::load(file).ocrHotkey, u"Ctrl+Alt+O"_s);
+    }
+
     // GitHub #761: hover outline transition speed setting and normalization.
     void hoverAnimationOption()
     {
@@ -1440,12 +1495,37 @@ private slots:
 
         ws::captureplugin::CaptureSettings settings(file);
         QCOMPARE(settings.captureSaveNameFormat(), QString());
-        QVERIFY(settings.previewSaveName(u"bug_{w}x{h}_{app}"_s).endsWith(u"bug_1920x1080_Chrome.png"_s));
+        QVERIFY(settings.previewSaveName(u"bug_{w}x{h}_{app}"_s, u"png"_s).endsWith(u"bug_1920x1080_Chrome.png"_s));
 
         QSignalSpy changed(&settings, &ws::captureplugin::CaptureSettings::changed);
         settings.setCaptureSaveNameFormat(u"  proj_{yyyy}-{MM}-{dd}_{HHmmss}  "_s);
         QCOMPARE(changed.count(), 1);
         QCOMPARE(CaptureOptions::load(file).saveNameFormat, u"proj_{yyyy}-{MM}-{dd}_{HHmmss}"_s);
+    }
+
+    // What 保存 writes: kept, a word it does not know is PNG, and a picture
+    // past what the file can hold is one too.
+    void saveFormatChosenOnceForAll()
+    {
+        using namespace ws::capture;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(u"capture.ini"_s);
+        QCOMPARE(CaptureOptions::load(file).savePrefs().format, SaveFormat::Png);
+        ws::captureplugin::CaptureSettings settings(file);
+        settings.setCaptureSaveFormat(u"webp"_s);
+        QCOMPARE(CaptureOptions::load(file).savePrefs().format, SaveFormat::Webp);
+        QVERIFY(settings.previewSaveName(u"a"_s, settings.captureSaveFormat()).endsWith(u"a.webp"_s));
+        settings.setCaptureSaveFormat(u"jpg"_s);
+        QCOMPARE(CaptureOptions::load(file).savePrefs().format, SaveFormat::Jpeg);
+        settings.setCaptureSaveFormat(u"heic"_s);
+        QCOMPARE(CaptureOptions::load(file).savePrefs().format, SaveFormat::Png);
+
+        QCOMPARE(fittingFormat(SaveFormat::Webp, {1200, 16383}), SaveFormat::Webp);
+        QCOMPARE(fittingFormat(SaveFormat::Webp, {1200, 16384}), SaveFormat::Png);
+        QCOMPARE(fittingFormat(SaveFormat::Jpeg, {1200, 65535}), SaveFormat::Jpeg);
+        QCOMPARE(fittingFormat(SaveFormat::Jpeg, {65536, 1200}), SaveFormat::Png);
+        QCOMPARE(fittingFormat(SaveFormat::Pdf, {1200, 90000}), SaveFormat::Pdf);
     }
 
     // #786 #10: first 6 global hotkeys also detect self-clashes in exact registration order.

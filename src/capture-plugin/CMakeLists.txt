@@ -42,9 +42,9 @@ winshun_window(WinShunCaptureApp
         LineHost.cpp LineHost.h
         FileClip.cpp FileClip.h
         LineWindow.cpp LineWindow.h
-        LineZoom.cpp LineZoom.h
+        LineZoom.cpp LineZoom.h LineHanger.cpp LineHanger.h LayeredPicture.cpp LayeredPicture.h
         PinImage.cpp PinImage.h
-        CapturePreview.cpp CapturePreview.h LongCapturePreview.cpp OverlayPixelsPreview.cpp OverlayLatencyPreview.cpp LinePreview.cpp TaskViewPreview.cpp PinKeyLook.h
+        CapturePreview.cpp CapturePreview.h LongCapturePreview.cpp OverlayPixelsPreview.cpp OverlayLatencyPreview.cpp LinePreview.cpp TaskViewPreview.cpp PresenterPreview.cpp WinShiftSPreview.cpp PinKeyLook.h
         RawClicks.cpp RawClicks.h
         RawKeys.cpp RawKeys.h
         Protocol.cpp Protocol.h
@@ -55,6 +55,7 @@ winshun_window(WinShunCaptureApp
         ${app_dir}/PictureFile.cpp ${app_dir}/PictureFile.h
         ${app_dir}/ClipImage.cpp ${app_dir}/ClipImage.h
         ${app_dir}/platform/HotkeyText.h
+        ${app_dir}/platform/ShortcutCapture.cpp ${app_dir}/platform/ShortcutCapture.h
         ${app_dir}/platform/Integrity.cpp ${app_dir}/platform/Integrity.h
         ${app_dir}/platform/PaddleOcr.cpp ${app_dir}/platform/PaddleOcr.h
         ${app_dir}/platform/FormulaReader.cpp ${app_dir}/platform/FormulaReader.h
@@ -85,6 +86,7 @@ winshun_window(WinShunCaptureApp
         ../capture/LongCapture.cpp ../capture/LongCapture.h
         ../capture/Recorder.cpp ../capture/Recorder.h
         ../capture/PinManager.cpp ../capture/PinManager.h
+        ../capture/PictureSave.cpp ../capture/PictureSave.h
         ../capture/PinWindow.cpp ../capture/PinWindow.h
         ../capture/Presenter.cpp ../capture/Presenter.h
         ../capture/LaserTrailItem.cpp ../capture/LaserTrailItem.h
@@ -123,6 +125,7 @@ qt_add_resources(WinShunCaptureApp "capture_sounds"
 winshun_library_plugin(winshun.capture PROGRAMS WinShunCapture WinShunCaptureApp
     FILES third_party/zxing-cpp/LICENSE licenses/zxing-cpp.txt
           third_party/miniz/LICENSE licenses/miniz.txt
+          third_party/libwebp/COPYING licenses/libwebp.txt
           third_party/microtex/LICENSE licenses/microtex.txt
           third_party/microtex/res/GUST-FONT-LICENSE.txt licenses/latinmodern-math.txt
           "${WS_TABLE_MODEL}" table/slanet-plus.onnx

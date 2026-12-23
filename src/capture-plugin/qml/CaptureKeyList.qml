@@ -37,6 +37,7 @@ QtObject {
         "Ctrl+Z", qsTranslate("AnnotateToolbar", "撤销"),
         "Ctrl+Y、Ctrl+Shift+Z", qsTranslate("AnnotateToolbar", "重做"),
         "Delete、Backspace", qsTranslate("AnnotateToolbar", "删除选中的对象"),
+        qsTranslate("AnnotateToolbar", "Shift+点击、拖空白处"), qsTranslate("AnnotateToolbar", "多选；Ctrl+A 全选，Ctrl+D 复制一份"),
         "[  ]", qsTranslate("AnnotateToolbar", "调节粗细、字号、格子大小或模糊强度"),
         "Shift+B", qsTranslate("AnnotateToolbar", "智能打码：自动找出手机号、证件号、卡号、邮箱、密钥，一次全部打码"),
         "Ctrl+[  Ctrl+]", qsTranslate("AnnotateToolbar", "下移一层 / 上移一层，加 Shift 到底 / 到顶"),
@@ -90,7 +91,6 @@ QtObject {
               qsTr("右键"), qsTr("和 Esc 一样退一步，只是选好的区域先退回重新框选")])
     readonly property var editorRows: [
         qsTranslate("AnnotateToolbar", "方向键"), qsTranslate("AnnotateToolbar", "挪动选中的对象，按住 Shift 一次 10 像素；没有选中时滚动图片"),
-        qsTranslate("AnnotateToolbar", "Shift+点击、拖空白处"), qsTranslate("AnnotateToolbar", "多选；Ctrl+A 全选，Ctrl+D 复制一份"),
         "I", qsTranslate("AnnotateToolbar", "吸管：点图上的一点，取它的颜色"),
         qsTranslate("AnnotateToolbar", "拖图片的边"), qsTranslate("AnnotateToolbar", "裁剪（没有工具时；有工具时从图外拖）"),
         qsTranslate("AnnotateToolbar", "滚轮"), qsTranslate("AnnotateToolbar", "上下滚动，Shift 左右；Alt+滚轮改粗细"),
@@ -99,7 +99,8 @@ QtObject {
         qsTranslate("AnnotateToolbar", "空格 + 拖动，或中键拖动"), qsTranslate("AnnotateToolbar", "平移"),
         qsTranslate("AnnotateToolbar", "Esc"), pin ? qsTr("写完文字；否则关闭编辑，贴图保持原样")
                                                    : qsTranslate("AnnotateToolbar", "写完文字；有改动时放弃全部（Ctrl+Z 恢复）；没有改动时关闭")
-    ].concat(pin && pinEditKey.length > 0
+    ].concat(pin ? [qsTr("拖工具条旁的空白处"), qsTr("挪动正在编辑的贴图")] : [],
+             pin && pinEditKey.length > 0
                  ? [pinEditKey, pinEditFinishes ? qsTr("贴图的编辑键：再按一次也是完成")
                                                 : qsTr("贴图的编辑键：在这里和截图时一样选工具，完成按 Enter")] : [])
     readonly property var rows: commonRows.concat(editor ? editorRows : overlayRows)
@@ -107,9 +108,10 @@ QtObject {
     // double click is a setting of its own): the settings' 按键 tab.
     readonly property var pinRows: [
         qsTranslate("AnnotateToolbar", "方向键"), qsTr("移动贴图 1 个物理像素，按住 Shift 一次 10 个"),
-        qsTranslate("AnnotateToolbar", "滚轮"), qsTr("缩放；Ctrl+滚轮改透明度"),
+        qsTranslate("AnnotateToolbar", "滚轮"), qsTr("缩放；Ctrl+滚轮改透明度；长图按住 Alt 滚轮上下滚动，Shift 左右滚动"),
+        qsTr("PageUp / PageDown / Home / End"), qsTr("长图贴图上下翻页、跳回顶部 / 底部"),
         qsTr("加号 / 减号"), qsTr("放大 / 缩小"),
-        qsTr("拖四角"), qsTr("按比例缩放"),
+        qsTr("拖四角"), qsTr("按比例缩放；长图贴图调整窗口大小"),
         qsTr("中键"), qsTr("收成小块 / 展开"),
         qsTr("拖顶边的小条"), qsTr("沿屏幕顶边左右挪开；点一下展开"),
         qsTr("右键、菜单键"), qsTr("贴图菜单：另存为、置顶、鼠标穿透、关闭其他等"),

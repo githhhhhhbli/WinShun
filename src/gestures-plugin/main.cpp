@@ -79,24 +79,26 @@ std::vector<std::pair<std::string, std::wstring>> oldSlots(const Json& s)
     return slots;
 }
 
-// The rules: the setting "rules" once written; before that 1.0's seven
+// The rules and groups: the setting "rules" once written; before that 1.0's seven
 // slots and "more" when they were changed (main() keeps them as rules once,
 // Gestures::keepOldSettings); else the defaults.
-std::vector<gestures::Rule> rulesFrom(const Json& s)
+gestures::RulesData rulesDataFrom(const Json& s)
 {
     if (const std::string text = s["rules"].toString(); !text.empty()) {
-        if (auto rules = gestures::parseRules(text))
-            return std::move(*rules);
+        if (auto data = gestures::parseRulesData(text))
+            return std::move(*data);
     }
     if (auto rules = gestures::migrate(oldSlots(s), winshun::wide(s["more"].toString())))
-        return std::move(*rules);
-    return gestures::defaultRules();
+        return {std::move(*rules), {}};
+    return {gestures::defaultRules(), {}};
 }
 
 gestures::Settings settingsFrom(const Json& s)
 {
     gestures::Settings out;
-    out.rules = rulesFrom(s);
+    gestures::RulesData data = rulesDataFrom(s);
+    out.rules = std::move(data.rules);
+    out.groups = std::move(data.groups);
     out.excluded = gestures::programList(winshun::wide(s["exclude"].toString()));
     out.buttons = gestures::parseTriggerButtons(s["buttons"].toString());
     if (s["trail"].isBool())
@@ -112,6 +114,9 @@ gestures::Settings settingsFrom(const Json& s)
     if (s["brightnessStep"].isNumber())
         out.brightnessStep = gestures::clampBrightnessStep(static_cast<int>(s["brightnessStep"].toInt()));
     out.altDrag = s["altDrag"].toBool();
+    out.dragCombo = gestures::parseDragComboOr(s["dragCombo"].toString(), gestures::kDefaultMoveCombo);
+    out.altResize = s["altResize"].toBool();
+    out.resizeCombo = gestures::parseDragComboOr(s["resizeCombo"].toString(), gestures::kDefaultResizeCombo);
     out.barOnly = s["barOnly"].toBool();
     out.bar = out.barOnly || s["bar"].toBool();
     return out;
@@ -302,7 +307,7 @@ protected:
         int n = 0;
         for (const gestures::Rule& rule : s.rules) {
             if (rule.action.kind != gestures::Action::Kind::Nothing)
-                items.push_back(row(rule, n++, zh));
+                items.push_back(row(rule, s.groups, n++, zh));
         }
         return items;
     }
@@ -348,7 +353,7 @@ private:
     {
         const gestures::Settings g = settingsFrom(s);
         Json state = Json::Object {};
-        state.set("rules", gestures::rulesJson(g.rules));
+        state.set("rules", gestures::rulesJson(g.rules, g.groups));
         state.set("buttons", gestures::formatTriggerButtons(g.buttons));
         state.set("exclude", s["exclude"].toString());
         state.set("trail", g.trail);
@@ -356,6 +361,9 @@ private:
         state.set("fullScreen", g.fullScreen);
         state.set("cornersInExcluded", g.cornersInExcluded);
         state.set("altDrag", g.altDrag);
+        state.set("dragCombo", gestures::formatDragCombo(g.dragCombo));
+        state.set("altResize", g.altResize);
+        state.set("resizeCombo", gestures::formatDragCombo(g.resizeCombo));
         state.set("cornerDelay", g.cornerDwellMs);
         state.set("brightnessStep", g.brightnessStep);
         state.set("bar", g.bar);
@@ -437,7 +445,7 @@ private:
         return l;
     }
 
-    Item row(const gestures::Rule& rule, int n, bool zh) const
+    Item row(const gestures::Rule& rule, const std::vector<gestures::AppGroup>& groups, int n, bool zh) const
     {
         std::wstring title = gestures::triggerTitle(rule.on, zh);
         std::wstring when;
@@ -446,7 +454,11 @@ private:
             add(std::wstring(zh ? L"从" : L"started in the ") + gestures::zoneTitle(rule.where, zh) + (zh ? L"画" : L""));
         if (rule.selection)
             add(zh ? L"选中文字时" : L"with words selected");
-        if (!rule.apps.empty()) {
+        if (!rule.group.empty()) {
+            const auto it = std::ranges::find_if(groups, [&](const gestures::AppGroup& g) { return g.id == rule.group; });
+            const std::wstring name = it != groups.end() ? it->name : winshun::wide(rule.group);
+            add(zh ? L"在「" + name + L"」分组里" : L"in group “" + name + L"”");
+        } else if (!rule.apps.empty()) {
             std::wstring apps;
             for (const std::wstring& app : rule.apps)
                 apps += (apps.empty() ? L"" : L", ") + app;

@@ -1,5 +1,7 @@
 #include "PictureWrite.h"
 
+#include "SavePrefs.h"
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -12,6 +14,7 @@
 #include <QUuid>
 
 #include <miniz.h>
+#include <webp/encode.h>
 
 #include <windows.h>
 #include <objbase.h>
@@ -22,6 +25,7 @@
 #include <array>
 #include <climits>
 #include <cstdint>
+#include <future>
 #include <vector>
 
 using namespace Qt::StringLiterals;
@@ -31,7 +35,7 @@ namespace ws::capture {
 
 namespace {
 
-enum class Format { Png, Jpeg, Bmp, Tiff };
+enum class Format { Png, Jpeg, Bmp, Tiff, Webp };
 
 // Standard 96 DPI screen pixels to PDF user-space points (72 pt = 1 inch).
 constexpr double kPdfPointsPerPixel = 72.0 / 96.0;
@@ -40,7 +44,7 @@ constexpr double kPdfPointsPerPixel = 72.0 / 96.0;
 // splitting extreme stitched captures cleanly across multiple pages.
 constexpr int kMaxPdfPagePixels = 16000;
 
-constexpr std::array<std::pair<QStringView, Format>, 9> kWritableFormats {{
+constexpr std::array<std::pair<QStringView, Format>, 10> kWritableFormats {{
     {u"png", Format::Png},
     {u"jpg", Format::Jpeg},
     {u"jpeg", Format::Jpeg},
@@ -50,6 +54,7 @@ constexpr std::array<std::pair<QStringView, Format>, 9> kWritableFormats {{
     {u"dib", Format::Bmp},
     {u"tif", Format::Tiff},
     {u"tiff", Format::Tiff},
+    {u"webp", Format::Webp},
 }};
 
 QStringView extensionOf(QStringView path)
@@ -379,6 +384,62 @@ QImage flattenOpaque(const QImage& image)
     return flat;
 }
 
+// `image` as a WebP file's bytes; empty: it could not be made.
+QByteArray webpBytes(const QImage& image, bool lossless)
+{
+    WebPConfig config;
+    WebPPicture picture;
+    if (!WebPConfigInit(&config) || !WebPPictureInit(&picture))
+        return {};
+    config.thread_level = 1;
+    if (lossless) {
+        config.lossless = 1;
+        config.quality = 20; // the effort: more takes twice as long for a tenth less
+        config.method = 2;
+    } else {
+        config.quality = 90;
+        config.use_sharp_yuv = 1; // coloured words keep their edges
+    }
+    picture.use_argb = 1;
+    picture.width = image.width();
+    picture.height = image.height();
+    QByteArray bytes;
+    picture.custom_ptr = &bytes;
+    picture.writer = [](const uint8_t* data, size_t size, const WebPPicture* to) {
+        static_cast<QByteArray*>(to->custom_ptr)->append(reinterpret_cast<const char*>(data), static_cast<qsizetype>(size));
+        return 1;
+    };
+    const auto release = qScopeGuard([&] { WebPPictureFree(&picture); });
+    const int stride = static_cast<int>(image.bytesPerLine());
+    const bool taken = image.hasAlphaChannel() ? WebPPictureImportBGRA(&picture, image.constBits(), stride)
+                                               : WebPPictureImportBGRX(&picture, image.constBits(), stride);
+    return taken && WebPEncode(&config, &picture) ? bytes : QByteArray();
+}
+
+// Windows, words and drawings are smallest kept exactly as they are; a photo,
+// a film or a game that way is ten times the size of one that looks the same.
+bool encodeWebp(const QImage& image, const QString& filePath, DWORD* winError)
+{
+    static_assert(kLongestWebp == WEBP_MAX_DIMENSION);
+    constexpr qsizetype kExactAtMost = 4; // times the size of the other
+    const QImage pixels = image.convertToFormat(image.hasAlphaChannel() ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+    if (pixels.isNull())
+        return false;
+    auto other = std::async(std::launch::async, [&pixels] { return webpBytes(pixels, false); });
+    QByteArray bytes = webpBytes(pixels, true);
+    if (const QByteArray close = other.get(); !close.isEmpty() && (bytes.isEmpty() || bytes.size() / kExactAtMost > close.size()))
+        bytes = close;
+    if (bytes.isEmpty()) {
+        *winError = ERROR_NOT_ENOUGH_MEMORY; // its sides were looked at before
+        return false;
+    }
+    QFile out(filePath);
+    if (out.open(QIODevice::WriteOnly | QIODevice::Truncate) && writeAll(out, bytes) && out.flush())
+        return true;
+    *winError = fileErrorCode(out, ::GetLastError());
+    return false;
+}
+
 bool encodeWithWic(const QImage& image, const QString& filePath, Format format, DWORD* winError)
 {
     const auto failHr = [&](HRESULT hr) {
@@ -543,7 +604,8 @@ bool writeClipboardImageFile(const QString& path, const QImage& image)
 
 bool isWritableImageExtension(QStringView path)
 {
-    return formatForPath(path).has_value();
+    const auto format = formatForPath(path);
+    return format && *format != Format::Webp;
 }
 
 bool isPdfExtension(QStringView path)
@@ -588,9 +650,13 @@ QString writeImageFile(const QImage& image, const QString& targetPath)
     const bool pdf = isPdfExtension(nativeTarget);
     const Format format = formatForPath(nativeTarget).value_or(Format::Png);
     // JPEG's sides are 16 bits: a long screenshot runs past them.
-    if (!pdf && format == Format::Jpeg && std::max(image.width(), image.height()) > 65535)
+    if (!pdf && format == Format::Jpeg && std::max(image.width(), image.height()) > kLongestJpeg)
         return QCoreApplication::translate("ws::capture::PictureWrite",
             "无法保存为 JPEG：JPEG 图片最长 65535 像素，这张有 %1 像素。请存成 PNG 或 PDF")
+            .arg(std::max(image.width(), image.height()));
+    if (!pdf && format == Format::Webp && std::max(image.width(), image.height()) > kLongestWebp)
+        return QCoreApplication::translate("ws::capture::PictureWrite",
+            "无法保存为 WebP：WebP 图片最长 16383 像素，这张有 %1 像素。请存成 PNG 或 PDF")
             .arg(std::max(image.width(), image.height()));
     const QString ext = info.suffix().isEmpty() ? u"png"_s : info.suffix();
     const QString tempPath = QDir::toNativeSeparators(
@@ -613,6 +679,8 @@ QString writeImageFile(const QImage& image, const QString& targetPath)
         } else {
             encodeErr = fileErrorCode(out, ::GetLastError());
         }
+    } else if (format == Format::Webp) {
+        encoded = encodeWebp(image, tempPath, &encodeErr);
     } else {
         encoded = encodeWithWic(image, tempPath, format, &encodeErr);
     }

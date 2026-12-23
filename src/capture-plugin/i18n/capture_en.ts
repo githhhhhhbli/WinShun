@@ -1093,6 +1093,10 @@
         <translation>Undo / redo</translation>
     </message>
     <message>
+        <source>把选中的对象复制一份</source>
+        <translation>Duplicate the selected object</translation>
+    </message>
+    <message>
         <source>删除选中的对象</source>
         <translation>Delete the selected object</translation>
     </message>
@@ -1216,6 +1220,14 @@
         <translation>Finish the text; otherwise stop editing and leave the pin as it was</translation>
     </message>
     <message>
+        <source>拖工具条旁的空白处</source>
+        <translation>Drag the empty part beside the toolbar</translation>
+    </message>
+    <message>
+        <source>挪动正在编辑的贴图</source>
+        <translation>Moves the pin being edited</translation>
+    </message>
+    <message>
         <source>贴图的编辑键：再按一次也是完成</source>
         <translation>The pin&apos;s Edit key: pressed again, it is Done too</translation>
     </message>
@@ -1228,8 +1240,16 @@
         <translation>Move the pin by 1 physical pixel, 10 with Shift</translation>
     </message>
     <message>
-        <source>缩放；Ctrl+滚轮改透明度</source>
-        <translation>Zoom; Ctrl+wheel changes the opacity</translation>
+        <source>缩放；Ctrl+滚轮改透明度；长图按住 Alt 滚轮上下滚动，Shift 左右滚动</source>
+        <translation>Zoom; Ctrl+wheel changes opacity; Alt+wheel scrolls a long pin (Shift sideways)</translation>
+    </message>
+    <message>
+        <source>PageUp / PageDown / Home / End</source>
+        <translation>PageUp / PageDown / Home / End</translation>
+    </message>
+    <message>
+        <source>长图贴图上下翻页、跳回顶部 / 底部</source>
+        <translation>Page through a long pin or jump to its top / bottom</translation>
     </message>
     <message>
         <source>加号 / 减号</source>
@@ -1244,8 +1264,8 @@
         <translation>Drag a corner</translation>
     </message>
     <message>
-        <source>按比例缩放</source>
-        <translation>Resize, keeping the proportions</translation>
+        <source>按比例缩放；长图贴图调整窗口大小</source>
+        <translation>Resize proportionally; resize the viewport on a long pin</translation>
     </message>
     <message>
         <source>中键</source>
@@ -1310,6 +1330,46 @@
 </context>
 <context>
     <name>CaptureOptions</name>
+    <message>
+        <source>Win+Shift+S 平时归 Windows 的截图工具。接管后按它就用这里的截图，Win+S 照旧打开 Windows 搜索；Win顺 没运行时，这两个键都没有反应。接管时资源管理器会重启，打开的文件夹窗口会关闭</source>
+        <translation>Win+Shift+S normally belongs to Windows' Snipping Tool. Taken over, it starts this screenshot, and Win+S still opens Windows search; while WinShun is not running, neither key does anything. Taking it over restarts File Explorer and closes open folder windows</translation>
+    </message>
+    <message>
+        <source>没能修改 Windows 的设置，Win+Shift+S 还归 Windows 的截图工具</source>
+        <translation>Windows' setting could not be changed; Win+Shift+S still belongs to the Snipping Tool</translation>
+    </message>
+    <message>
+        <source>正在重启资源管理器，马上就好…</source>
+        <translation>Restarting File Explorer, just a moment…</translation>
+    </message>
+    <message>
+        <source>资源管理器重启后生效，重新登录 Windows 也行</source>
+        <translation>Takes effect once File Explorer restarts, or at your next sign-in</translation>
+    </message>
+    <message>
+        <source>已从 Windows 接管，Win+S 照旧打开 Windows 搜索。还给 Windows 时资源管理器会重启，打开的文件夹窗口会关闭</source>
+        <translation>Taken over from Windows; Win+S still opens Windows search. Giving it back restarts File Explorer and closes open folder windows</translation>
+    </message>
+    <message>
+        <source>Win+Shift+S 还由 Win顺 接管着，现在按它打开 Windows 的截图工具。还给 Windows 时资源管理器会重启，打开的文件夹窗口会关闭</source>
+        <translation>WinShun still holds Win+Shift+S, which now opens the Snipping Tool. Giving it back restarts File Explorer and closes open folder windows</translation>
+    </message>
+    <message>
+        <source>还给 Windows</source>
+        <translation>Give back to Windows</translation>
+    </message>
+    <message>
+        <source>现在重启资源管理器</source>
+        <translation>Restart File Explorer now</translation>
+    </message>
+    <message>
+        <source>再试一次</source>
+        <translation>Try again</translation>
+    </message>
+    <message>
+        <source>接管</source>
+        <translation>Take over</translation>
+    </message>
     <message>
         <source>重启后恢复贴图</source>
         <translation>Restore pins after a restart</translation>
@@ -1543,8 +1603,8 @@
         <translation>Reset: back to its original size; Close: remove the pin; Fold: shrink to a tile, click to unfold. The keys inside a pin are set in the Keys category</translation>
     </message>
     <message>
-        <source>演示 / 白板的快捷键</source>
-        <translation>Present / Whiteboard hotkey</translation>
+        <source>演示 / 白板</source>
+        <translation>Present / Whiteboard</translation>
     </message>
     <message>
         <source>在屏幕上直接画、用激光笔指，W/K 切白板黑板，Esc 让鼠标去操作下面的程序；画的时候再按一次结束。录屏或共享时请选显示器采集或共享整个屏幕</source>
@@ -1569,6 +1629,42 @@
     <message>
         <source>使用系统默认</source>
         <translation>Use system default</translation>
+    </message>
+    <message>
+        <source>截图保存格式</source>
+        <translation>Screenshot file format</translation>
+    </message>
+    <message>
+        <source>和屏幕上一模一样，文件也最大。</source>
+        <translation>Exactly what was on the screen; the largest files. </translation>
+    </message>
+    <message>
+        <source>什么软件都能打开；文字边缘会稍有损失，透明的地方变成白色。</source>
+        <translation>Opens everywhere; text edges lose a little, see-through parts turn white. </translation>
+    </message>
+    <message>
+        <source>文件最小：窗口和文字一点不变，照片和视频画面看着一样；个别旧软件打不开。</source>
+        <translation>The smallest files: windows and text stay exact, photos and video look the same; a few old programs cannot open it. </translation>
+    </message>
+    <message>
+        <source>长截图太长、这种格式存不下时，自动存成 PNG。</source>
+        <translation>A scrolling screenshot too long for it is saved as PNG. </translation>
+    </message>
+    <message>
+        <source>“另存为”也默认用它。</source>
+        <translation>Save As starts with it too.</translation>
+    </message>
+    <message>
+        <source>图片格式</source>
+        <translation>picture format</translation>
+    </message>
+    <message>
+        <source>压缩</source>
+        <translation>compress</translation>
+    </message>
+    <message>
+        <source>文件大小</source>
+        <translation>file size</translation>
     </message>
     <message>
         <source>截图文件命名格式</source>
@@ -1687,6 +1783,30 @@
         <translation>Stay to annotate</translation>
     </message>
     <message>
+        <source>选区边框粗细</source>
+        <translation>Selection frame thickness</translation>
+    </message>
+    <message>
+        <source>框选时选区外面那圈线的粗细，长截图和录屏也一样。屏幕大、分辨率高，觉得边框不好找时选粗一点。只在屏幕上，不会出现在图片里。</source>
+        <translation>How thick the line round the selection is, for long screenshots and recordings too. Pick a thicker one when the frame is hard to find on a large or dense screen. Only on the screen, never in the picture.</translation>
+    </message>
+    <message>
+        <source>边框;线条;粗细;太细;看不清;加粗;选框;border;thickness;frame</source>
+        <translation>border;line;thickness;thin;thick;bold;frame;selection;hard to see</translation>
+    </message>
+    <message>
+        <source>细</source>
+        <translation>Thin</translation>
+    </message>
+    <message>
+        <source>中</source>
+        <translation>Medium</translation>
+    </message>
+    <message>
+        <source>粗</source>
+        <translation>Thick</translation>
+    </message>
+    <message>
         <source>选区显示三分线</source>
         <translation>Show thirds on the selection</translation>
     </message>
@@ -1723,8 +1843,8 @@
         <translation>Also save an HDR picture on HDR screens</translation>
     </message>
     <message>
-        <source>在开着 HDR 的屏幕上保存截图时，PNG 旁边再存一份同名的 .jxr，亮的地方保持原来的亮度，可用 Windows 自带的“照片”查看。复制和贴图不变。</source>
-        <translation>When you save a screenshot on a screen with HDR on, a .jxr of the same name goes beside the PNG and keeps the bright parts as bright. Open it in Windows Photos. Copies and pins don&apos;t change.</translation>
+        <source>在开着 HDR 的屏幕上保存截图时，图片旁边再存一份同名的 .jxr，亮的地方保持原来的亮度，可用 Windows 自带的“照片”查看。复制和贴图不变。</source>
+        <translation>When you save a screenshot on a screen with HDR on, a .jxr of the same name goes beside the picture and keeps the bright parts as bright. Open it in Windows Photos. Copies and pins don&apos;t change.</translation>
     </message>
     <message>
         <source>识别窗口里的元素</source>
@@ -1824,8 +1944,8 @@
         <translation>Delayed capture</translation>
     </message>
     <message>
-        <source>从托盘菜单“截图 › 其他截图方式”选几秒后截图，或截图时按 D，适合截菜单和悬停提示。再次按截图快捷键或点击倒计时可取消。</source>
-        <translation>Pick a delay under Screenshot › More ways to capture in the tray menu, or press D during capture. Useful for menus and tooltips. Press the capture shortcut again or click the countdown to cancel.</translation>
+        <source>从托盘菜单“截图 › 其他截图方式”选几秒后截图，或截图时按 Ctrl+Shift+D，适合截菜单和悬停提示。再次按截图快捷键或点击倒计时可取消。</source>
+        <translation>Pick a delay under Screenshot › More ways to capture in the tray menu, or press Ctrl+Shift+D during capture. Useful for menus and tooltips. Press the capture shortcut again or click the countdown to cancel.</translation>
     </message>
     <message>
         <source>%1 秒</source>
@@ -1934,6 +2054,27 @@
         <translation>By capture time</translation>
     </message>
     <message>
+        <source>贴图快捷键内容</source>
+        <translation>Pin shortcut source</translation>
+    </message>
+    <message>
+        <source>全部：优先贴剪贴板里的图片或文字，没变时按顺序找回历史贴图；不贴文字：忽略剪贴板里的文字，只贴图片和历史；仅历史截图：不读剪贴板，只找回之前截过或关掉的截图。托盘菜单和 cap 里的“贴图”也按此生效；截图时按它仍直接贴选区</source>
+        <translation>All: pin clipboard pictures or text first, then recall pin history; No text: ignore clipboard text and pin pictures or history only; Screenshots only: leave the clipboard alone and recall earlier or closed screenshots only. Applies to the tray menu and cap too; while capturing, it still pins the selection</translation>
+    </message>
+    <message>
+        <source>全部</source>
+        <comment>pin source</comment>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>不贴文字</source>
+        <translation>No text</translation>
+    </message>
+    <message>
+        <source>仅历史截图</source>
+        <translation>Screenshots only</translation>
+    </message>
+    <message>
         <source>贴图分组</source>
         <translation>Pin groups</translation>
     </message>
@@ -1964,6 +2105,14 @@
     <message>
         <source>优先贴剪贴板里的图片、复制的图片文件或文字（本地图片在资源管理器 Ctrl+C 后按此键即可贴图）；连续按下会按顺序贴出之前的历史截图与贴图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作</source>
         <translation>Pins a clipboard image, copied image file, or text first (press Ctrl+C on an image file in Explorer, then press this shortcut); pressing again cycles through earlier captures and closed pins (keeping annotations). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
+    </message>
+    <message>
+        <source>优先贴剪贴板里的图片或复制的图片文件，忽略剪贴板里的文字；连续按下会按顺序贴出之前的历史截图与贴图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作</source>
+        <translation>Pins a clipboard image or copied image file first and ignores clipboard text; pressing again cycles through earlier captures and closed pins (keeping annotations). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
+    </message>
+    <message>
+        <source>当前已设为“仅历史截图”：不读取剪贴板，只按历史顺序找回之前截过或关掉的截图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作</source>
+        <translation>Set to “Screenshots only”: leaves the clipboard alone and recalls earlier captures and closed screenshot pins in order (keeping annotations). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
     </message>
     <message>
         <source>隐藏 / 显示全部贴图的快捷键</source>
@@ -2122,20 +2271,20 @@
         <translation>Hang screenshots at the top of the screen</translation>
     </message>
     <message>
-        <source>鼠标停在屏幕顶边中间时放下</source>
-        <translation>Bring it down when the pointer rests at the middle of the top edge</translation>
+        <source>鼠标停在屏幕顶边时放下</source>
+        <translation>Bring it down when the pointer rests at the top edge</translation>
     </message>
     <message>
-        <source>鼠标在屏幕顶边中间三分之一处停一下，晾衣绳就滑下来，移开后自动收起。只是路过、按着鼠标键或有程序全屏时不会放下</source>
-        <translation>Rest the pointer for a moment within the middle third of the screen’s top edge and the line slides down; it goes back up when the pointer leaves. Not while only passing, with a mouse button held, or with a program in full screen</translation>
+        <source>停在顶边中间，晾衣绳直接滑下来；停在两边或角上，先出现一个小衣架，往下移到它上面才放下，不会误触。移开后自动收起。只是路过、按着鼠标键或有程序全屏时不会放下</source>
+        <translation>At the middle of the edge the line slides down at once; at the sides and corners a small hanger shows first, and the line comes down when you move onto it, so never by accident. It goes back up when the pointer leaves. Not while only passing, with a mouse button held, or with a program in full screen</translation>
     </message>
     <message>
         <source>同时要按住的键</source>
         <translation>Key to hold as well</translation>
     </message>
     <message>
-        <source>选 Ctrl 或 Shift 后，要按住它、鼠标又停在顶边中间才放下，平时鼠标碰到顶边不会放下。放下后可以松开键</source>
-        <translation>With Ctrl or Shift chosen, the line comes down only while that key is held and the pointer rests at the middle of the top edge; the pointer alone at the edge brings nothing down. Once it is down the key can be let go of</translation>
+        <source>选 Ctrl 或 Shift 后，要按住它、鼠标又停在顶边才放下，停在哪一段都行；平时鼠标碰到顶边不会放下。放下后可以松开键</source>
+        <translation>With Ctrl or Shift chosen, the line comes down only while that key is held and the pointer rests anywhere at the top edge; the pointer alone at the edge brings nothing down. Once it is down the key can be let go of</translation>
     </message>
     <message>
         <source>按住;按键;误触;不想显示;Ctrl;Shift;hold;key</source>
@@ -2954,6 +3103,10 @@
         <translation>No text found</translation>
     </message>
     <message>
+        <source>认得不太准，可能是日文等别的语言。点“编辑”可以换识别语言</source>
+        <translation>Some of it may be wrong: perhaps another language, such as Japanese. Choose it from Edit</translation>
+    </message>
+    <message>
         <source>编辑</source>
         <translation>Edit</translation>
     </message>
@@ -3063,6 +3216,14 @@
     <message>
         <source>识别语言：认韩文、俄文、阿拉伯文等其他语言…</source>
         <translation>Recognition language: read Korean, Russian, Arabic and other languages…</translation>
+    </message>
+    <message>
+        <source>认得不太准，可能是日文等别的语言，也可能是图太糊</source>
+        <translation>Some of it may be wrong: another language, such as Japanese, or a blurred picture</translation>
+    </message>
+    <message>
+        <source>换识别语言…</source>
+        <translation>Choose the language…</translation>
     </message>
     <message>
         <source>合并段落内的换行</source>
@@ -3671,26 +3832,6 @@ The unfinished recording is kept at: %1</translation>
         <translation>Save as PDF</translation>
     </message>
     <message>
-        <source>PNG 图片</source>
-        <translation>PNG image</translation>
-    </message>
-    <message>
-        <source>PDF 文档</source>
-        <translation>PDF document</translation>
-    </message>
-    <message>
-        <source>JPEG 图片</source>
-        <translation>JPEG image</translation>
-    </message>
-    <message>
-        <source>BMP 图片</source>
-        <translation>BMP image</translation>
-    </message>
-    <message>
-        <source>TIFF 图片</source>
-        <translation>TIFF image</translation>
-    </message>
-    <message>
         <source>找不到“屏幕截图”文件夹</source>
         <translation>The Screenshots folder was not found</translation>
     </message>
@@ -4141,6 +4282,30 @@ click here to cancel</translation>
 <context>
     <name>ws::capture::PictureWrite</name>
     <message>
+        <source>PNG 图片</source>
+        <translation>PNG image</translation>
+    </message>
+    <message>
+        <source>PDF 文档</source>
+        <translation>PDF document</translation>
+    </message>
+    <message>
+        <source>JPEG 图片</source>
+        <translation>JPEG image</translation>
+    </message>
+    <message>
+        <source>WebP 图片（文件小）</source>
+        <translation>WebP image (small file)</translation>
+    </message>
+    <message>
+        <source>BMP 图片</source>
+        <translation>BMP image</translation>
+    </message>
+    <message>
+        <source>TIFF 图片</source>
+        <translation>TIFF image</translation>
+    </message>
+    <message>
         <source>无法保存到 %1（文件只读或没有写入权限）</source>
         <translation>Could not save to %1 (file is read-only or permission denied)</translation>
     </message>
@@ -4155,6 +4320,10 @@ click here to cancel</translation>
     <message>
         <source>无法保存为 JPEG：JPEG 图片最长 65535 像素，这张有 %1 像素。请存成 PNG 或 PDF</source>
         <translation>Could not save as JPEG: a JPEG image can be at most 65535 pixels long, and this one is %1. Save it as PNG or PDF</translation>
+    </message>
+    <message>
+        <source>无法保存为 WebP：WebP 图片最长 16383 像素，这张有 %1 像素。请存成 PNG 或 PDF</source>
+        <translation>Could not save as WebP: a WebP image can be at most 16383 pixels long, and this one is %1. Save it as PNG or PDF</translation>
     </message>
     <message>
         <source>无法保存到 %1</source>
@@ -4221,6 +4390,14 @@ click here to cancel</translation>
     <message>
         <source>缩放 / 透明度</source>
         <translation>Zoom / opacity</translation>
+    </message>
+    <message>
+        <source>Alt+滚轮</source>
+        <translation>Alt+wheel</translation>
+    </message>
+    <message>
+        <source>滚动浏览</source>
+        <translation>Scroll</translation>
     </message>
     <message>
         <source>截图设置里可关闭</source>
@@ -4446,32 +4623,12 @@ click here to cancel</translation>
         <translation>Close all pins</translation>
     </message>
     <message>
-        <source>JPEG 图片</source>
-        <translation>JPEG image</translation>
-    </message>
-    <message>
-        <source>BMP 图片</source>
-        <translation>BMP image</translation>
-    </message>
-    <message>
-        <source>TIFF 图片</source>
-        <translation>TIFF image</translation>
-    </message>
-    <message>
         <source>另存为</source>
         <translation>Save as</translation>
     </message>
     <message>
         <source>保存为 PDF</source>
         <translation>Save as PDF</translation>
-    </message>
-    <message>
-        <source>PDF 文档</source>
-        <translation>PDF document</translation>
-    </message>
-    <message>
-        <source>PNG 图片</source>
-        <translation>PNG picture</translation>
     </message>
     <message>
         <source>编辑</source>
@@ -4531,6 +4688,10 @@ click here to cancel</translation>
     <message>
         <source>编辑后不再是透明底</source>
         <translation>No longer see-through after editing</translation>
+    </message>
+    <message>
+        <source>Alt+滚轮 滚动 · PgUp/PgDn 翻页</source>
+        <translation>Alt+wheel to scroll · PgUp/PgDn to page</translation>
     </message>
 </context>
 <context>
@@ -4944,6 +5105,10 @@ Original video kept at: %2</translation>
         <translation>Saved as PDF</translation>
     </message>
     <message>
+        <source>图片太长，%1 存不下，存成了 PNG。点击打开所在文件夹</source>
+        <translation>The picture is too long for %1, so it is a PNG. Click to open its folder</translation>
+    </message>
+    <message>
         <source>点击打开所在文件夹</source>
         <translation>Click to show it in its folder</translation>
     </message>
@@ -5006,6 +5171,14 @@ Original video kept at: %2</translation>
     <message>
         <source>历史截图已全部贴在屏幕上。</source>
         <translation>All screenshots in history are already pinned on screen.</translation>
+    </message>
+    <message>
+        <source>还没有可找回的历史截图。请先截一张图。</source>
+        <translation>There is no screenshot in history to restore yet. Take a screenshot first.</translation>
+    </message>
+    <message>
+        <source>剪贴板里没有可用图片，也没有最近截图。请先复制图片，或截一张。</source>
+        <translation>There is no picture on the clipboard and no recent screenshot. Copy a picture, or take a screenshot, first.</translation>
     </message>
     <message>
         <source>剪贴板里没有可用图片或文字，也没有最近截图。请先复制，或截一张。</source>
@@ -5126,6 +5299,14 @@ Original video kept at: %2</translation>
     <message>
         <source>优先贴剪贴板图片、复制的图片文件或文字，否则贴回最近截图</source>
         <translation>Pin a clipboard image, copied image file, or text; otherwise restore the last capture</translation>
+    </message>
+    <message>
+        <source>优先贴剪贴板图片或复制的图片文件（不贴文字），否则贴回历史截图</source>
+        <translation>Pin a clipboard image or copied image file (ignoring text); otherwise restore from history</translation>
+    </message>
+    <message>
+        <source>按历史顺序找回之前截过或关掉的截图，不读取剪贴板</source>
+        <translation>Recall earlier or closed screenshots in history order without reading the clipboard</translation>
     </message>
     <message>
         <source>结束演示</source>

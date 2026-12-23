@@ -1107,6 +1107,7 @@ void Launcher::setMaxRows(int rows)
         return;
     m_maxRows = rows;
     emit resultOptionsChanged();
+    emit statusChanged();
 }
 
 void Launcher::setScopeButton(bool on)
@@ -1230,6 +1231,16 @@ void Launcher::setStartList(StartList list)
     m_startList = list;
     emit startListChanged();
     if (m_window && m_window->isVisible() && showsStartList())
+        search();
+}
+
+void Launcher::setNewestFolders(const QStringList& folders)
+{
+    if (folders == m_newestFolders)
+        return;
+    m_newestFolders = folders;
+    emit newestFoldersChanged();
+    if (m_window && m_window->isVisible() && showsStartList() && m_startList == RecentlyModified)
         search();
 }
 

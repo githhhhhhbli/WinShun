@@ -628,7 +628,7 @@ std::vector<Entry> buildCatalog()
         &Settings::transparency,
         {{u"on"_s, u"on"_s, QT_TRANSLATE_NOOP("AiSettings", "开")}, {u"off"_s, u"off"_s, QT_TRANSLATE_NOOP("AiSettings", "关")}}));
     add(choice({"Appearance/Corners", QT_TRANSLATE_NOOP("AiSettings", "圆角"), "appearance", -1,
-                   "Round corners (Windows 11's look) or square ones (Windows 10's)."},
+                   "Round corners (Windows 11's look; on Windows 10 only buttons, inputs and cards are rounded because window frames stay square) or square ones."},
         &Settings::corners,
         {{u"round"_s, u"round corners"_s, QT_TRANSLATE_NOOP("AiSettings", "圆角")},
             {u"square"_s, u"square corners"_s, QT_TRANSLATE_NOOP("AiSettings", "直角")}}));
@@ -775,6 +775,9 @@ std::vector<Entry> buildCatalog()
             {u"modified"_s, u"the files written last"_s, QT_TRANSLATE_NOOP("AiSettings", "最近修改")},
             {u"none"_s, u"no recent items (favorites follow their own setting)"_s,
                 QT_TRANSLATE_NOOP("AiSettings", "不显示最近项目")}}));
+    add(list({"Results/NewestFolders", QT_TRANSLATE_NOOP("AiSettings", "最近修改只看这些文件夹"), "results", 1,
+                 "With StartList modified: folders (full paths like D:\\Work, subfolders included) whose files alone are listed. Empty: files from anywhere."},
+        &Settings::newestFolders, ListKind::Folders));
     add(integer({"Results/RecentItems", QT_TRANSLATE_NOOP("AiSettings", "最近打开的数量"), "results", 1,
                     "How many recently opened items are listed before typing."},
         &Settings::recentItems, 1, 200));
@@ -940,9 +943,12 @@ std::vector<Entry> buildCatalog()
     add(boolean({"Launcher/ReopenWhereLeft", QT_TRANSLATE_NOOP("AiSettings", "回到上次的位置"), "results", 2,
                     "When the search box opens again with the same words, the row it was left on is selected and the list is as far down as it was, instead of starting on the first row."},
         &Settings::reopenWhereLeft));
-    add(boolean({"Launcher/KeepPinned", QT_TRANSLATE_NOOP("AiSettings", "一直钉住搜索框"), "results", 2,
+    add(boolean({"Launcher/KeepPinned", QT_TRANSLATE_NOOP("AiSettings", "钉住搜索框"), "results", 2,
                     "The search box is pinned from the start, as after Ctrl+T: it stays up when a result is opened or another window is clicked, and closes on Esc. Ctrl+T still unpins it until WinShun starts again."},
         &Settings::keepPinned));
+    add(boolean({"Launcher/PinnedCloses", QT_TRANSLATE_NOOP("AiSettings", "打开后收起"), "results", 2,
+                    "Only with Launcher/KeepPinned on: another window clicked still leaves the search box where it is, but it closes once something is opened from it. In the settings window this is the third choice of 钉住搜索框, 打开后收起."},
+        &Settings::pinnedCloses));
     add(boolean({"Launcher/PinnedOnTop", QT_TRANSLATE_NOOP("AiSettings", "钉住时在最前"), "results", 2,
                     "Pinned (Ctrl+T), the search box stays over every other window, except what is opened from it (a file, a program), which comes up in front. Off: another window clicked covers it like any window, and the shortcut brings it back to the front."},
         &Settings::pinnedOnTop));

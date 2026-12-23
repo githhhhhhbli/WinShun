@@ -397,12 +397,55 @@
         <translation>Восстановить стандартные настройки</translation>
     </message>
     <message>
-        <source>Alt + 中键拖动移动窗口</source>
-        <translation>Alt + средняя кнопка перемещает окно</translation>
+        <source>按住组合键拖动移动窗口</source>
+        <translation>Перемещение окна сочетанием с мышью</translation>
     </message>
     <message>
-        <source>按住 Alt 和鼠标中键拖动，指针下面的窗口跟着走，最大化的先还原；只点一下不拖，仍是原来的点击。开着时 Alt + 中键拖动不再画手势。不少 3D 软件用它转视角，可以加进下面的排除名单</source>
-        <translation>Зажмите Alt и тяните средней кнопкой, чтобы переместить окно под указателем; развёрнутое сначала восстанавливается, а нажатие без перетаскивания остаётся обычным щелчком. Alt + средняя кнопка тогда не рисует жесты. Многие 3D-программы вращают так вид: добавьте их в список ниже</translation>
+        <source>当前：%1。按住组合键拖动，指针下的窗口跟着走（最大化的先还原）；只点一下不拖仍按原样放行，拖动中按 Esc 取消。与带修饰键的手势冲突时以此功能优先，需要避开的软件可加进下面的排除名单</source>
+        <translation>Сейчас: %1. Зажмите и потяните, чтобы переместить окно под указателем (развёрнутое сначала восстановится); щелчок без перетаскивания проходит как обычно, Esc отменяет. Имеет приоритет над жестами с клавишами-модификаторами; исключения можно добавить ниже</translation>
+    </message>
+    <message>
+        <source>按住组合键拖动调整窗口大小</source>
+        <translation>Изменение размера окна сочетанием с мышью</translation>
+    </message>
+    <message>
+        <source>当前：%1。按窗口九宫格分区缩放（四角拖对角、四边拖单边、中间拖右下角），最大化或固定大小的窗口不动；只点一下不拖仍按原样放行，拖动中按 Esc 恢复原大小</source>
+        <translation>Сейчас: %1. Изменение размера по сетке 3×3 (углы тянут две стороны, края — одну, центр — правый нижний угол); развёрнутые и окна фиксированного размера не меняются, щелчок проходит как обычно, Esc возвращает размер</translation>
+    </message>
+    <message>
+        <source>修饰键</source>
+        <translation>Клавиши</translation>
+    </message>
+    <message>
+        <source>鼠标键</source>
+        <translation>Кнопка мыши</translation>
+    </message>
+    <message>
+        <source>左键</source>
+        <comment>drag button</comment>
+        <translation>ЛКМ</translation>
+    </message>
+    <message>
+        <source>中键</source>
+        <comment>drag button</comment>
+        <translation>СКМ</translation>
+    </message>
+    <message>
+        <source>右键</source>
+        <comment>drag button</comment>
+        <translation>ПКМ</translation>
+    </message>
+    <message>
+        <source>侧键 1</source>
+        <translation>Бок. 1</translation>
+    </message>
+    <message>
+        <source>侧键 2</source>
+        <translation>Бок. 2</translation>
+    </message>
+    <message>
+        <source>与另一项窗口操作相同的按键已禁用</source>
+        <translation>Кнопка, уже занятая другим действием с окном, недоступна</translation>
     </message>
 </context>
 <context>
@@ -440,6 +483,10 @@
         <translation>Жесты с выделенным текстом</translation>
     </message>
     <message>
+        <source>这个分组里的手势</source>
+        <translation>Жесты в этой группе</translation>
+    </message>
+    <message>
         <source>这个程序里的手势</source>
         <translation>Жесты в этой программе</translation>
     </message>
@@ -452,8 +499,12 @@
         <translation>Сначала выделите фрагмент текста, затем удерживайте клавишу триггера и рисуйте: жесты работают только при выделении текста, иначе — жесты первой страницы. В браузерах, VS Code и WeChat выделенный текст не виден во время рисования: жест, заданный на первой странице, выполняет ту же функцию, жест, заданный только здесь, срабатывает при отпускании</translation>
     </message>
     <message>
-        <source>这些手势只在这个程序里生效，并且优先于其它页上的同一个手势；设成“什么都不做”可以在这个程序里关掉某个手势</source>
-        <translation>Эти жесты работают только в этой программе и имеют приоритет над тем же жестом на других страницах; установите жест в «Ничего не делать», чтобы отключить его в этой программе</translation>
+        <source>这些手势在分组里的所有程序中生效，并优先于全局手势；单个程序里设了同一个手势时会覆盖分组；设成“什么都不做”可以在分组里关掉某个手势</source>
+        <translation>Эти жесты работают во всех программах группы и имеют приоритет над общими; правило отдельной программы перекрывает группу; выберите «Ничего не делать», чтобы отключить жест для группы</translation>
+    </message>
+    <message>
+        <source>这些手势只在这个程序里生效，并且优先于分组和其它页上的同一个手势；设成“什么都不做”可以在这个程序里关掉某个手势</source>
+        <translation>Эти жесты работают только в этой программе и имеют приоритет над группами и другими страницами; установите жест в «Ничего не делать», чтобы отключить его в этой программе</translation>
     </message>
     <message>
         <source>还没有手势：在上面的框里画一个</source>
@@ -490,6 +541,10 @@
     <message>
         <source>没设置：沿用通用设置</source>
         <translation>Не настроено: такое же, как общие настройки</translation>
+    </message>
+    <message>
+        <source>没设置：沿用分组或通用设置</source>
+        <translation>Не настроено: как в группе или общих</translation>
     </message>
     <message>
         <source>滚轮向上滚一格做一次</source>
@@ -825,8 +880,40 @@
 <context>
     <name>ProgramsPage</name>
     <message>
-        <source>程序</source>
-        <translation>Программы</translation>
+        <source>程序分组</source>
+        <translation>Группы программ</translation>
+    </message>
+    <message>
+        <source>%1 个程序 · %2 个手势</source>
+        <translation>%1 прогр. · %2 жест.</translation>
+    </message>
+    <message>
+        <source>还没有程序 · %1 个手势</source>
+        <translation>Нет прогр. · %1 жест.</translation>
+    </message>
+    <message>
+        <source>删除这个分组</source>
+        <translation>Удалить эту группу</translation>
+    </message>
+    <message>
+        <source>还没有分组</source>
+        <translation>Групп пока нет</translation>
+    </message>
+    <message>
+        <source>新建分组</source>
+        <translation>Новая группа</translation>
+    </message>
+    <message>
+        <source>分组名，如 浏览器</source>
+        <translation>Имя, напр. Браузеры</translation>
+    </message>
+    <message>
+        <source>确定新建分组</source>
+        <translation>Создать группу</translation>
+    </message>
+    <message>
+        <source>单个程序</source>
+        <translation>Отдельные программы</translation>
     </message>
     <message>
         <source>%1 个手势</source>
@@ -849,12 +936,44 @@
         <translation>Добавить программу</translation>
     </message>
     <message>
-        <source>这个程序里的手势</source>
-        <translation>Жесты в этой программе</translation>
+        <source>分组设置</source>
+        <translation>Настройки группы</translation>
     </message>
     <message>
-        <source>这些手势只在这个程序里生效，并且优先于其它页上的同一个手势。先在左边添加一个程序</source>
-        <translation>Эти жесты работают только в этой программе и переопределяют тот же жест на других вкладках. Сначала добавьте программу слева</translation>
+        <source>分组名称</source>
+        <translation>Название группы</translation>
+    </message>
+    <message>
+        <source>分组里的程序</source>
+        <translation>Программы в группе</translation>
+    </message>
+    <message>
+        <source>里面的程序共用下面的手势；单个程序里设了同一个手势时，以单个程序为准</source>
+        <translation>Программы группы делят жесты ниже; правило отдельной программы имеет приоритет над группой</translation>
+    </message>
+    <message>
+        <source>还没有程序，点右上角添加</source>
+        <translation>Программ нет — нажмите «Добавить»</translation>
+    </message>
+    <message>
+        <source>所属分组</source>
+        <translation>Входит в группы</translation>
+    </message>
+    <message>
+        <source>同时使用以下分组的手势</source>
+        <translation>Также использует жесты групп</translation>
+    </message>
+    <message>
+        <source>这里设的相同手势会优先覆盖分组；设成“什么都不做”可在这个程序里单独关掉分组手势</source>
+        <translation>Заданные здесь жесты перекрывают группу; выберите «Ничего не делать», чтобы отключить жест группы здесь</translation>
+    </message>
+    <message>
+        <source>程序或分组里的手势</source>
+        <translation>Жесты программ и групп</translation>
+    </message>
+    <message>
+        <source>可以给同类程序新建分组统一设置手势，也可以给单个程序单独设置。先在左边新建分组或添加程序</source>
+        <translation>Создайте группу для общих жестов похожих программ или добавьте отдельную программу слева</translation>
     </message>
 </context>
 <context>

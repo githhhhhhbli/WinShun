@@ -86,7 +86,7 @@ void App::applyTaskbar(bool initial)
 {
     // As Win+V (applyClipboard): Explorer gives Win+S up, or takes it back,
     // when it next starts.
-    m_winSRegistryFailed = !winv::reconcile(L'S', m_settings.taskbarWinS, winKeyOrigin(initial));
+    m_winSRegistryFailed = !winv::reconcile(L'S', m_settings.taskbarWinS || m_settings.winShiftS, winKeyOrigin(initial));
     applyTaskbarHotkeys();
 
     applyTypeToSearch();
@@ -274,6 +274,29 @@ void App::applyTypeToSearch()
         QMetaObject::invokeMethod(this, [this, act, root, tab, vk] {
             if (m_quickLook)
                 m_quickLook->key(act, root, tab, vk);
+        }, Qt::QueuedConnection);
+    };
+    callbacks.previewIgnored = [this](TypeToSearch::Callbacks::PreviewIgnored info) {
+        QMetaObject::invokeMethod(this, [this, info = std::move(info)] {
+            if (!m_quickLook)
+                return;
+            QJsonObject details {
+                {u"surface"_s, QString::fromLatin1(info.surface)},
+                {u"showing"_s, info.showing},
+            };
+            if (info.routed)
+                details[u"routed"_s] = static_cast<int>(info.routed);
+            if (info.modifiers)
+                details[u"modifiers"_s] = static_cast<int>(info.modifiers);
+            if (!info.focusClass.empty() || info.guiFlags || std::string_view(info.why) == "focus-not-items") {
+                details[u"same_root"_s] = info.sameRoot;
+                details[u"gui_flags"_s] = static_cast<int>(info.guiFlags);
+                if (!info.focusClass.empty())
+                    details[u"focus_class"_s] = QString::fromStdWString(info.focusClass);
+                if (!info.parentClass.empty())
+                    details[u"parent_class"_s] = QString::fromStdWString(info.parentClass);
+            }
+            m_quickLook->recordIgnored(QString::fromLatin1(info.why), std::move(details));
         }, Qt::QueuedConnection);
     };
     // The keys held for a launcher whose keys are routed to it (GitHub

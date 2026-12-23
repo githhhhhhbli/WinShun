@@ -1908,6 +1908,160 @@ bool checkPluginOfflineGallery(QQuickWindow* window, SettingsEditor* editor, con
     return check.passed;
 }
 
+bool checkPluginDetailScroll(QQuickWindow* window, SettingsEditor* editor, const QDir& output)
+{
+    Checks check;
+    QTemporaryDir temporary;
+    check(temporary.isValid(), u"temporary directory created"_s);
+    if (!temporary.isValid())
+        return false;
+
+    const QString installedDir = temporary.filePath(u"installed"_s);
+    QJsonArray galleryPlugins;
+    constexpr int kCount = 24;
+    const QString dummySha(64, QLatin1Char('a'));
+    for (int i = 1; i <= kCount; ++i) {
+        const QString num = u"%1"_s.arg(i, 2, 10, QLatin1Char('0'));
+        const QString id = u"demo.plugin"_s + num;
+        const QString folder = installedDir + u'/' + id;
+        QDir().mkpath(folder);
+        const QJsonObject manifest {
+            {u"manifest"_s, 1},
+            {u"id"_s, id},
+            {u"name"_s, u"示例插件 "_s + num},
+            {u"version"_s, u"1.0.0"_s},
+            {u"description"_s, u"用来验证返回插件列表时保留滚动位置的示例插件。"_s},
+            {u"commands"_s, QJsonArray {QJsonObject {
+                {u"id"_s, u"open"_s},
+                {u"name"_s, u"打开示例 "_s + num},
+                {u"keyword"_s, u"dp"_s + num},
+                {u"run"_s, QJsonObject {{u"url"_s, u"https://example.com/{query}"_s}}},
+            }}},
+        };
+        QFile mf(folder + u"/plugin.json"_s);
+        check(mf.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                && mf.write(QJsonDocument(manifest).toJson(QJsonDocument::Compact)) > 0,
+            u"wrote manifest for "_s + id);
+        galleryPlugins.append(QJsonObject {
+            {u"id"_s, id},
+            {u"version"_s, u"1.0.0"_s},
+            {u"url"_s, u"https://example.com/"_s + id + u".wsplugin"_s},
+            {u"sha256"_s, dummySha},
+            {u"size"_s, 1024},
+            {u"name"_s, QJsonObject {{u"zh"_s, u"示例插件 "_s + num}, {u"en"_s, u"Demo Plugin "_s + num}}},
+            {u"description"_s, QJsonObject {{u"zh"_s, u"用来验证插件库返回滚动位置的示例插件。"_s}, {u"en"_s, u"Demo plugin for scroll restoration."_s}}},
+            {u"author"_s, u"Demo"_s},
+            {u"installs"_s, 1000 - i},
+        });
+    }
+    const QString indexFile = temporary.filePath(u"index.json"_s);
+    {
+        QFile f(indexFile);
+        const QJsonObject doc {{u"schema"_s, 1}, {u"plugins"_s, galleryPlugins}};
+        check(f.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                && f.write(QJsonDocument(doc).toJson(QJsonDocument::Compact)) > 0,
+            u"wrote local plugin index"_s);
+    }
+
+    plugin::Host host({.userPluginDir = installedDir, .dataRoot = temporary.filePath(u"data"_s),
+        .version = QStringLiteral(WINSHUN_VERSION), .elevatedHost = false});
+    host.catalog().scan();
+    editor->plugins()->setHost(&host);
+    const auto detach = qScopeGuard([&] { editor->plugins()->setHost(nullptr); });
+
+    const bool hadIndex = qEnvironmentVariableIsSet("WINSHUN_PLUGIN_INDEX");
+    const std::wstring oldIndex = qEnvironmentVariable("WINSHUN_PLUGIN_INDEX").toStdWString();
+    const auto restore = qScopeGuard([&] {
+        ::_wputenv_s(L"WINSHUN_PLUGIN_INDEX", hadIndex ? oldIndex.c_str() : L"");
+    });
+    check(::_wputenv_s(L"WINSHUN_PLUGIN_INDEX", QDir::toNativeSeparators(indexFile).toStdWString().c_str()) == 0,
+        u"pointed WINSHUN_PLUGIN_INDEX to local fixture"_s);
+
+    const auto waitFor = [&](const std::function<bool()>& done, int ms) {
+        QElapsedTimer timer;
+        timer.start();
+        while (!done() && timer.elapsed() < ms)
+            turnEvents(5);
+        return done();
+    };
+    auto* gallery = editor->plugins()->gallery();
+    gallery->refresh();
+    check(waitFor([&] { return !gallery->fetching(); }, 8000), u"local gallery index fetched"_s);
+    check(gallery->count() == kCount, u"gallery loaded all fixture plugins: "_s + QString::number(gallery->count()));
+
+    const auto findFlick = [](QQuickItem* from) -> QQuickItem* {
+        for (QQuickItem* p = from; p; p = p->parentItem()) {
+            if (p->inherits("QQuickFlickable"))
+                return p;
+        }
+        return nullptr;
+    };
+
+    const auto verifyTab = [&](int tab, const QString& sectionName, const QString& backButtonName, const QString& shotPrefix) {
+        QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, u"plugins"_s), Q_ARG(QVariant, tab));
+        settle(window);
+        auto* section = item(window->contentItem(), sectionName);
+        auto* flick = findFlick(section);
+        check(section && flick, sectionName + u": section and Flickable found"_s);
+        if (!section || !flick)
+            return;
+        const qreal fullContentHeight = flick->property("contentHeight").toReal();
+        const qreal viewHeight = flick->height();
+        const qreal maxY = fullContentHeight - viewHeight;
+        check(maxY >= 260.0, sectionName + u": grid is scrollable (maxY="_s + QString::number(maxY) + u")"_s);
+        if (maxY < 260.0)
+            return;
+        const qreal targetY = std::min<qreal>(420.0, std::floor(maxY * 0.7));
+        flick->setProperty("contentY", targetY);
+        settle(window);
+        check(std::abs(flick->property("contentY").toReal() - targetY) <= 2.0,
+            sectionName + u": scrolled to targetY="_s + QString::number(targetY));
+
+        // 1. Open plugin detail card, then return via the section's back button (返回插件库 / 全部插件).
+        QMetaObject::invokeMethod(section, "open", Q_ARG(QVariant, u"demo.plugin15"_s));
+        settle(window);
+        check(section->property("detailOpen").toBool() && flick->property("contentY").toReal() <= 1.0,
+            sectionName + u": detail opened at top (contentY="_s
+                + QString::number(flick->property("contentY").toReal()) + u")"_s);
+        auto* backBtn = item(section, backButtonName);
+        check(backBtn && backBtn->isVisible(), sectionName + u": back button visible"_s);
+        if (backBtn) {
+            QMetaObject::invokeMethod(backBtn, "clicked");
+            settle(window);
+            const qreal afterBtn = flick->property("contentY").toReal();
+            check(!section->property("detailOpen").toBool() && std::abs(afterBtn - targetY) <= 2.0,
+                sectionName + u": back button restored scroll (expected "_s + QString::number(targetY)
+                    + u", got "_s + QString::number(afterBtn) + u")"_s);
+            check(window->grabWindow().save(output.filePath(shotPrefix + u"-back-button.png"_s)),
+                sectionName + u": saved screenshot after back button"_s);
+        }
+
+        // 2. Open plugin detail card again, then return via navigateBack() (Alt+Left / browser Back).
+        flick->setProperty("contentY", targetY);
+        settle(window);
+        QMetaObject::invokeMethod(section, "open", Q_ARG(QVariant, u"demo.plugin18"_s));
+        settle(window);
+        check(section->property("detailOpen").toBool(), sectionName + u": second detail opened"_s);
+        QMetaObject::invokeMethod(window, "navigateBack");
+        settle(window);
+        const qreal afterNavBack = flick->property("contentY").toReal();
+        check(!section->property("detailOpen").toBool() && std::abs(afterNavBack - targetY) <= 2.0,
+            sectionName + u": navigateBack restored scroll (expected "_s + QString::number(targetY)
+                + u", got "_s + QString::number(afterNavBack) + u")"_s);
+        check(window->grabWindow().save(output.filePath(shotPrefix + u"-nav-back.png"_s)),
+            sectionName + u": saved screenshot after navigateBack"_s);
+    };
+
+    verifyTab(1, u"pluginGallerySection"_s, u"galleryPluginBack"_s, u"gallery"_s);
+    verifyTab(0, u"pluginsSection"_s, u"installedPluginsBack"_s, u"installed"_s);
+
+    QFile report(output.filePath(u"plugin-detail-scroll.json"_s));
+    if (!report.open(QIODevice::WriteOnly))
+        return false;
+    report.write(QJsonDocument(QJsonObject {{u"passed"_s, check.passed}, {u"checks"_s, check.rows}}).toJson());
+    return check.passed;
+}
+
 bool checkSearchExperience(QQmlEngine* engine, const QDir& output)
 {
     Checks check;
@@ -2791,17 +2945,17 @@ bool checkGleaningAnnounce(QQuickWindow* window, SettingsEditor* editor, const Q
     check(!added.isEmpty(), u"the page has a work besides this program's to be new"_s);
     if (added.isEmpty())
         return false;
-    const auto forget = [&] {
+    const auto forget = [&](const QString& id) {
         Settings now;
         now.load();
-        now.gleaningSeenWorks.removeAll(added);
+        now.gleaningSeenWorks.removeAll(id);
         now.save();
         editor->setSettings(now);
     };
 
     if (auto* engine = qmlEngine(dialog))
         engine->setIncubationController(window->incubationController());
-    forget();
+    forget(added);
     reopen();
     const qint64 after = waitOpen(2000);
     check(isOpen() && after >= 450, u"a moment after the window opens, not as it comes up, the new work is told of (%1 ms)"_s.arg(after));
@@ -2814,7 +2968,23 @@ bool checkGleaningAnnounce(QQuickWindow* window, SettingsEditor* editor, const Q
     check(visit && visit->isVisible(), u"with 去官网看看, the work having an address"_s);
     check(!badge(), u"no 新 left on the list's entry"_s);
     check(window->grabWindow().save(output.filePath(u"gleaning-announce.png"_s)), u"capture it"_s);
-    if (single && added == u"macshun") {
+    key(dialog, Qt::Key_Escape);
+    wait(300);
+    check(!isOpen(), u"Esc closes it"_s);
+    check(!item(root, u"newWorkCard"_s), u"closing releases the card while settings stays open"_s);
+
+    reopen();
+    wait(1500);
+    check(!isOpen(), u"the next opening tells of nothing"_s);
+
+    // Mac顺's card has shortcut examples to browse.
+    forget(u"macshun"_s);
+    reopen();
+    check(waitOpen(2000) < 2000 && isOpen(), u"Mac顺's card comes up too"_s);
+    wait(600);
+    single = item(root, u"newWorkCard"_s);
+    visit = item(root, u"newWorkVisit"_s);
+    if (single) {
         QPointer<QQuickItem> examples = item(dialog, u"workShortcuts"_s);
         QPointer<QQuickItem> next = item(dialog, u"workNextShortcut"_s);
         check(examples && next && next->isVisible(), u"the work offers shortcut examples"_s);
@@ -2849,14 +3019,8 @@ bool checkGleaningAnnounce(QQuickWindow* window, SettingsEditor* editor, const Q
     }
     key(dialog, Qt::Key_Escape);
     wait(300);
-    check(!isOpen(), u"Esc closes it"_s);
-    check(!item(root, u"newWorkCard"_s), u"closing releases the card while settings stays open"_s);
 
-    reopen();
-    wait(1500);
-    check(!isOpen(), u"the next opening tells of nothing"_s);
-
-    forget();
+    forget(added);
     reopen();
     QMetaObject::invokeMethod(window, "showUpdateDialog"); // as App::showUpdate: right after the window shows
     wait(1500);
