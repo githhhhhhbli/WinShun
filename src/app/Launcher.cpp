@@ -296,6 +296,7 @@ Launcher::Launcher(IndexService* index, AppCatalog* apps, SystemCatalog* places,
     , m_sink(std::make_unique<ModelSink>(*this))
 {
     m_columns.load(Settings::filePath());
+    loadPanelSort(Settings::filePath());
     m_queryHistory.load();
     m_panelSidebarVisible = QSettings(Settings::filePath(), QSettings::IniFormat).value(u"Panel/SidebarVisible"_s, true).toBool();
     m_panelFiltersOnTop = QSettings(Settings::filePath(), QSettings::IniFormat).value(u"Panel/FiltersOnTop"_s, false).toBool();
@@ -1201,6 +1202,9 @@ void Launcher::setSort(Sort sort)
         emit sortChanged();
     if (sort == before)
         return;
+    // User chose a new sort: start at the top of that order, not a stale row (GitHub #841).
+    m_chosenPath.clear();
+    m_results.setStartPath({});
     // Not the start list, in its own order: a quick filter named alone (":nobin")
     // and a kind of file chosen list theirs in this one.
     if (!m_window || !m_window->isVisible() || showsStartList() || (m_scope == Content && searchText().isEmpty()) || m_keyword)

@@ -183,14 +183,17 @@ winshun_test(tst_panelcolumns SOURCES app/PanelColumns.cpp app/platform/IniStore
 
 winshun_test(tst_explorerview SOURCES app/platform/FolderViewHit.cpp INCLUDES app LIBRARIES oleacc oleaut32 ole32 user32)
 winshun_test(tst_explorerselection
-    SOURCES app/platform/ExplorerSelection.cpp app/platform/FileManagers.cpp app/platform/IniStore.cpp app/platform/FolderViewHit.cpp
-        app/platform/Integrity.cpp app/platform/Shell.cpp
+    SOURCES app/platform/ExplorerSelection.cpp app/platform/FileDialog.cpp app/platform/DialogRules.cpp
+        app/platform/BlenderFileDialog.cpp app/platform/FileManagers.cpp app/platform/IniStore.cpp
+        app/platform/FolderViewHit.cpp app/platform/Integrity.cpp app/platform/Shell.cpp
     INCLUDES app
-    LIBRARIES wscore Qt6::Gui ole32 oleaut32 oleacc shell32 shlwapi user32 advapi32 taskschd userenv)
+    LIBRARIES wscore Qt6::Gui comctl32 ole32 oleaut32 oleacc shell32 shlwapi uiautomationcore user32 advapi32 taskschd userenv)
 
 add_test(NAME tst_previewinteractions COMMAND WinShun --preview-results
     "${CMAKE_CURRENT_BINARY_DIR}/preview-interactions" --preview-interactions)
 set_tests_properties(tst_previewinteractions PROPERTIES TIMEOUT 40)
+# Reopening a hidden PreviewWindow stays cloaked until its fresh frame swaps (#844).
+winshun_app_test(tst_previewreveal 60 --preview-results --preview-reveal --renderer d3d11)
 
 winshun_test(tst_markdownpreview
     SOURCES app/MarkdownPreview.cpp app/MarkdownPreview.h
@@ -595,7 +598,7 @@ winshun_test(tst_keyrouter
             app/platform/Foreground.cpp app/platform/KeyListener.cpp app/platform/TypeToSearch.cpp
             app/platform/ExternalPreview.cpp app/platform/Integrity.cpp
     INCLUDES app core
-    LIBRARIES wscore miniz user32 advapi32 shcore dwmapi comctl32 imm32 oleacc oleaut32 ole32
+    LIBRARIES wscore miniz user32 advapi32 shcore shell32 dwmapi comctl32 imm32 oleacc oleaut32 ole32
     PROPERTIES RESOURCE_LOCK hotkeys)
 
 # Win顺's INI files written without the caller waiting (diagnostics
@@ -982,7 +985,7 @@ winshun_test(tst_kill SOURCES kill-plugin/Processes.cpp INCLUDES kill-plugin LIB
 winshun_test(tst_translate
     SOURCES translate-plugin/Translate.cpp translate-plugin/Dictionary.cpp translate-plugin/Http.cpp
     INCLUDES translate-plugin plugins-sdk plugins-common ${PROJECT_SOURCE_DIR}/third_party/miniz
-    LIBRARIES Qt6::Network winhttp iphlpapi winsqlite3 miniz
+    LIBRARIES Qt6::Network winhttp iphlpapi winsqlite3 miniz bcrypt
     DEFINITIONS WINSHUN_TRANSLATE_MANIFEST="${PROJECT_SOURCE_DIR}/src/translate-plugin/package/plugin.json"
     DEPENDS WinShunTranslate)
 
@@ -1370,6 +1373,7 @@ winshun_test_label(desktop:goesToAFile tst_dialogrules)
 winshun_test_label(desktop:describesAWindow tst_dialogrules)
 winshun_test_label(desktop:wpfWindow tst_dialogrules)
 winshun_test_label(desktop:revealInSaveDialog tst_filedialog)
+winshun_test_label(desktop:selectionInOpenAndSaveDialogs tst_filedialog)
 winshun_test_label(desktop:crossProcessWin32AndUiaControls tst_windowfind)
 winshun_test_label(alone:keys tst_numberhints)
 winshun_test_label(whole tst_shellmenu)

@@ -216,6 +216,38 @@ private slots:
             static_cast<std::uint8_t>(SearchAccel::kLazyEntries | SearchAccel::kLazyExt | SearchAccel::kLazyNames));
     }
 
+    void searchAccelEntriesAcrossSlicesAndChunks()
+    {
+        // The lazy EntryId CSR is built in 16,384-slot slices.  Keep matches
+        // on both slice and 64K chunk boundaries so the direct EntryScan
+        // second pass cannot silently skip a boundary or use the wrong chunk.
+        FileIndex index;
+        const EntryId root = index.addRoot("C:");
+        std::vector<EntryId> expected;
+        for (std::size_t i = 1; i <= 70000; ++i) {
+            const bool boundary = i == 1 || i == 16384 || i == 32768 || i == 65536 || i == 69999;
+            const std::string name = boundary ? "boundary.txt" : "filler_" + std::to_string(i) + ".txt";
+            const EntryId id = index.add(root, name, 0);
+            if (boundary)
+                expected.push_back(id);
+        }
+
+        WorkerPool pool(4);
+        QVERIFY(ws::warmSearchAccel(index, pool));
+        const auto out = searchNames(index, NameMatcher(ws::parseQuery(u"boundary.txt"_s)), {.limit = 100}, pool, {});
+        QVERIFY(!out.cancelled);
+        QCOMPARE(out.totalMatches, expected.size());
+        QCOMPARE(out.hits.size(), expected.size());
+
+        std::vector<EntryId> actual;
+        actual.reserve(out.hits.size());
+        for (const auto& hit : out.hits)
+            actual.push_back(hit.id);
+        std::sort(actual.begin(), actual.end());
+        std::sort(expected.begin(), expected.end());
+        QCOMPARE(actual, expected);
+    }
+
     void searchAccelLazyAfterLiveMutations()
     {
         // Regression test: live mutations (new names appended to the active name
@@ -323,6 +355,64 @@ private slots:
             for (auto& th : readers)
                 th.join();
             QVERIFY(ok.load());
+        }
+    }
+
+    // GitHub #842: CSR accelerated path and linear scan path must produce
+    // identical top-K hits and scores when recencyNow is active across mixed
+    // ages, depths, flags, and preferred extensions.
+    void searchAccelParityWithRecency()
+    {
+        constexpr FileTime kNow = 1'798'000'000u;
+        constexpr FileTime kUntil = kNow + 86'400u;
+        FileIndex csrIndex;
+        FileIndex linearIndex(0); // budget 0 -> accelEligible() == false, forces linear scan
+        QVERIFY(!linearIndex.accelEligible());
+
+        const auto populate = [&](FileIndex& idx) {
+            const EntryId drive = idx.addRoot("D:");
+            const EntryId work = idx.add(drive, "Work", EntryFlag::Directory);
+            const EntryId deep = idx.add(idx.add(work, "2026", EntryFlag::Directory), "Q4", EntryFlag::Directory);
+            const EntryId sys = idx.add(drive, "ProgramData", static_cast<std::uint8_t>(EntryFlag::Directory | EntryFlag::LowPriority));
+            for (int i = 0; i < 6000; ++i) {
+                const EntryId parent = (i % 5 == 0) ? deep : (i % 7 == 0) ? sys : work;
+                const std::uint8_t flags = (parent == sys) ? EntryFlag::LowPriority
+                    : (i % 13 == 0) ? EntryFlag::Hidden : std::uint8_t {0};
+                const std::string ext = (i % 11 == 0) ? ".exe" : (i % 3 == 0) ? ".pdf" : ".html";
+                const std::string prefix = (i % 4 == 0) ? "2026_doc_" : (i % 4 == 1) ? "doc_item_" : "other_";
+                const EntryId id = idx.add(parent, prefix + std::to_string(i) + ext, flags);
+                const FileTime age = static_cast<FileTime>((i % 6) * 20 * 86'400);
+                idx.setModified(id, kNow - age - static_cast<FileTime>(i % 3600));
+            }
+            idx.setModified(idx.add(work, "unique_old.pdf", 0), kNow - 365u * 86'400u);
+            idx.setModified(idx.add(deep, "2026-12-24_unique_final.pdf", 0), kNow - 60u);
+        };
+        populate(csrIndex);
+        populate(linearIndex);
+        QVERIFY(csrIndex.accelEligible());
+        QVERIFY(!linearIndex.accelEligible());
+
+        WorkerPool pool(4);
+        QVERIFY(ws::warmSearchAccel(csrIndex, pool));
+        const PreferredTypes programs({"exe"});
+        for (const QString& q : {u"doc"_s, u"d"_s, u"2026 doc"_s, u"ext:pdf doc"_s, u"unique"_s}) {
+            const NameMatcher matcher(ws::parseQuery(q));
+            const NameSearchOptions opts {.limit = 40, .kindsApart = true, .trustedUntil = kUntil,
+                .recencyNow = kNow, .preferred = programs};
+            const NameSearchOutput csr = searchNames(csrIndex, matcher, opts, pool, {});
+            const NameSearchOutput lin = searchNames(linearIndex, matcher, opts, pool, {});
+            QCOMPARE(csr.totalMatches, lin.totalMatches);
+            QCOMPARE(csr.hits.size(), lin.hits.size());
+            for (std::size_t i = 0; i < csr.hits.size(); ++i) {
+                QCOMPARE(csr.hits[i].id, lin.hits[i].id);
+                QCOMPARE(csr.hits[i].score, lin.hits[i].score);
+                QCOMPARE(csr.hits[i].modified, lin.hits[i].modified);
+            }
+            if (q == u"unique") {
+                QCOMPARE(csr.hits.size(), std::size_t {2});
+                QCOMPARE(csrIndex.name(csr.hits[0].id), std::string_view("2026-12-24_unique_final.pdf"));
+                QCOMPARE(csrIndex.name(csr.hits[1].id), std::string_view("unique_old.pdf"));
+            }
         }
     }
 };

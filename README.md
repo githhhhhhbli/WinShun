@@ -64,7 +64,7 @@
 | 🔍 | [搜文件](docs/使用说明.md#搜文件) | 按名字、拼音、首字母找；本机磁盘、U 盘、NAS 和共享文件夹、WSL 都能搜 |
 | 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | Word、Excel、PPT、PDF、WPS、RTF、epub 电子书和文本、代码，结果显示命中的那一行；表格文件提供列对齐原生态表格预览、智能固定表头与含表头无损复制；可以用正则表达式，也能直接写 `*.docx`、`ext:py` 指定只读哪类文件 |
 | 🗂️ | [搜索面板](docs/使用说明.md#搜索面板筛选和排序) | `Ctrl+E` 展开（也可设为默认打开搜索面板或全屏面板）：按类型、时间、大小、位置、名称筛选，支持左右/上下分栏与专注预览，常用条件可存成一点就用的快捷筛选，按列排序，大图浏览 |
-| 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器和桌面选中文件按**空格**，不打开就能看图片、文档、PDF（不用另装阅读器）、视频和压缩包里的照片，听音乐和录音，还能固定在旁边当预览窗格；搜索框里按 `Alt+P` |
+| 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器、桌面和标准“打开/另存为”对话框里选中文件按**空格**，不打开就能看图片、文档、PDF（内置逐页渲染，带左侧缩略图与右侧滑块，不用另装阅读器）、视频和压缩包里的照片，听音乐和录音，还能固定在旁边当预览窗格；搜索框里按 `Alt+P` |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；解压就用的便携软件也能加进来，应用可以起别名；可以加一个把应用排成图标网格的“应用”标签，还能切换已打开的窗口 |
 | 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持分组查找、悬停预览、单条快捷键与自定义面板快捷键；能从 CopyQ、Ditto 搬过来 |
 | 📂 | [“打开”“另存为”对话框](docs/使用说明.md#打开另存为对话框) ² | 对话框旁多一个搜索框，在文件列表里直接打字就搜，支持预览确认文件（`Alt+P` / 中键 / 空框按空格）；`Ctrl+G` 转到文件管理器正开着的文件夹 |
@@ -87,10 +87,10 @@
 | 小工具 | `= 1+2*3` 计算（只打 `=` 列出算过的账），`12 inch to cm` 换算，`#ff8800` 颜色，还有时间戳、UUID、Base64、哈希 | 随包 |
 | 结束进程 | `kill 进程名` | 随包 |
 | [系统开关](docs/使用说明.md#系统开关) | 深色模式、蓝牙、WLAN、音量等一键切换：`关蓝牙`、`静音`、`音量 30`、`保持唤醒 1小时`；还有 `关机`、`重启`、`锁屏`（关机、重启要先确认，可单独关掉） | 随包，默认关 |
-| [截图与录屏](docs/使用说明.md#截图) | 截图、标注、打码、聚光灯、长截图、拼图、贴图（可分组、可屏蔽文字或仅找回历史截图）、截图翻译、录屏和 GIF、演示白板 | 随安装包附带，插件库更新 |
+| [截图与录屏](docs/使用说明.md#截图) | 截图、标注、打码、聚光灯、长截图、拼图、贴图（可分组、可屏蔽文字或仅找回历史贴图）、截图翻译、录屏和 GIF、演示白板 | 随安装包附带，插件库更新 |
 | [图片文字搜索](docs/使用说明.md#图片文字搜索) | 搜图片和扫描件里的字，或 `ocr 关键词` | 插件库 |
 | [按意思找](docs/使用说明.md#ai-与模型) | `? 去年报销的规定`，不记得原词也能按意思找到文档 | 插件库 |
-| [翻译](docs/使用说明.md#ai-与模型) | `tr 句子` 翻译，`dict 单词` 查离线英汉词典，`dict ねこ` 查离线日英词典，`aidict 单词` 用 AI 解释；在线翻译默认用智谱 GLM 免费模型，截图翻译也用它 | 插件库 |
+| [翻译](docs/使用说明.md#ai-与模型) | `tr 句子` 翻译，`dict 单词` 查离线英汉词典，`dict ねこ` 查离线日英词典，`aidict 单词` 用 AI 解释；支持智谱 GLM 等免费模型、百度翻译 / DeepL / 微软机器翻译和本地离线模型，截图翻译也用它 | 插件库 |
 | [本地模型](docs/使用说明.md#ai-与模型) | 在这台电脑上跑 AI 模型，内容不出本机：翻译、AI 释义、按意思找选它就能离线用，也能在浏览器里和它对话、给别的软件当接口；`llm` 看状态 | 插件库 |
 | [网页搜索](docs/使用说明.md#网页搜索) | `baidu 天气`、`zhihu 显卡` | 插件库 |
 | 浏览器书签 | `bm 关键词`，搜 Chrome、Edge 的书签，拼音也行；打开开关后 `bh 关键词` 搜浏览历史 | 插件库 |
@@ -210,6 +210,19 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.24**
+
+- 🛠️ **修复 0.99.23 剪贴板列表刷新闪退与上限淘汰错位**：修复剪贴板列表在等长单条替换时触发未配对行移动导致的闪退，以及剪贴板历史达到条数上限后新增记录淘汰旧项时的条目错位，并新增仓库静态检查与单元测试防护。
+
+详见 [0.99.24 发布说明](docs/release-notes/v0.99.24.md)。
+
+**0.99.23**
+
+- 📄 **PDF 预览左侧页缩略图栏与对话框空格预览**（#849、#845）：所有 PDF 默认原生渲染，多页文档在左侧展示虚拟化页缩略图栏并配醒目滚动条（跨预览窗同步记忆）；标准“打开/另存为”对话框的文件列表中选中文件可直接按空格快速预览；🗂️ 搜索面板记住列排序并支持表头三态循环，最佳匹配为近期用户文档增加有上限的新近加权（#841、#842）。
+- ✂️ **贴图编辑悬浮工具栏、百度翻译与性能修复**（截图与录屏 1.6.0、翻译 2.13.0）：贴图编辑画布严格按图片尺寸自适应并配独立悬浮工具栏，双向记住上次标注工具（#850），“贴图快捷键内容”改为“仅历史贴图”（#835），识别文字窗口复制全部/表格后自动关闭（#852）；翻译插件新增百度翻译开放平台；修复数万条剪贴板历史切换分类卡顿与内存飙升（#846）、预览窗复开闪现旧画面（#844）并省去搜索加速临时表（#840）。
+
+详见 [0.99.23 发布说明](docs/release-notes/v0.99.23.md)。
+
 **0.99.22**
 
 - 🎬 **媒体预览增强插件**（媒体预览增强 1.0.0）：为空格预览和预览窗补充独立的 FFmpeg（LGPL）解码兜底，自动接管系统播不了的索尼 H.265 10-bit 4:2:2 + LPCM MP4、未装 HEVC/AV1 扩展的视频、MKV/MOV/MXF/ProRes 与高精度 WAV/FLAC，关窗立即退出释放全部内存；👀 打开/另存为对话框旁的搜索栏支持空框按空格、`Alt+P` 或中键快速预览文件（#836）。
@@ -222,21 +235,7 @@ winget install LingCore.WinShun
 - ☁️ **云备份 WebDAV 真读写校验与流式进度上传**（云备份 1.4.0）：测试连接升级为真实读写探针，消除“测试通过、备份报 404”的假绿灯；新增可选 WebDAV 备份目录、逐级递归建目录、64 KB 流式分块上传实时进度条、Digest 认证与 429/5xx 限流重试。
 - 🔋 **启动 Win顺 时可选自动保持唤醒**（系统开关 1.5.0）：插件卡片新增默认关闭的自动保持唤醒开关，沿用屏幕常亮与合盖不睡眠设置；同时修复截图工具条样式面板贴到屏幕左侧（截图与录屏 1.5.1，#834 回归）及多处界面属性刷新遗漏（含鼠标手势 2.13.1）。
 
-详见 [0.99.21 发布说明](docs/release-notes/v0.99.21.md)。
-
-**0.99.20**
-
-- 📜 **长截图可读滚动查看**（截图与录屏 1.5.0 与主程序预览）：超长截图贴到屏幕、按空格预览或在剪贴板放大看时按可读宽度带滚动条打开，`Alt`+滚轮上下滚、`Shift`+滚轮横滚；📌 贴图快捷键支持在全部、不贴文字、仅历史截图间切换（#828）。
-- 🗂️ **鼠标手势程序分组与九宫格调窗口大小**（鼠标手势 2.13.0，#826、#829）：多个程序放进分组共用规则且单程序优先覆盖，自定义修饰键加鼠标键拖动移动或九宫格缩放窗口；同步适配 Rustyfiles 1.3.2+（#827）并修复全屏截图任务栏遮挡（#834）、预览提示遮挡（#833）与插件列表返回滚回顶部（#830）等问题。
-
-详见 [0.99.20 发布说明](docs/release-notes/v0.99.20.md)。
-
-**0.99.19**
-
-- ⚡ **首次搜索更快、更省内存**（#822）：搜索加速表改为按需构建，在 317 万项真实索引上冷启动首次搜索内存下降约 11 MB、耗时降低 24%–31%。
-- 🛡️ **开机自启与托盘更稳**：校验计划任务触发器与 `StartupApproved` 拦截并自动修复过期用户标识，登录时托盘图标自动重试；修复截图选中标注变黑（截图与录屏 1.4.1，#824）、Win10 圆角说明（#825），并在备份设置页新增云备份（WebDAV / GitHub）直达入口。
-
-详见 [0.99.19 发布说明](docs/release-notes/v0.99.19.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.99.21 发布说明](docs/release-notes/v0.99.21.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -354,7 +353,7 @@ No installer, or Scoop and WinGet? See [Download and install](#download-and-inst
 | 🔍 | [File search](docs/features.en.md#file-search) | By name, pinyin or initials; local drives, USB drives, NAS and network shares, WSL |
 | 📄 | [Text inside files](docs/features.en.md#full-text-search) | Word, Excel, PowerPoint, PDF, WPS, RTF, EPUB e-books, text and code, showing the matching line; spreadsheets open in a column-aligned native table preview with smart sticky headers and lossless TSV copy; regular expressions too, and `*.docx` or `ext:py` picks which files to read |
 | 🗂️ | [Search panel](docs/features.en.md#file-search) | `Ctrl+E` expands it (or set panel / full-screen panel as the default open mode): filter by kind, date, size, folder and name, right/bottom split and focus preview, quick filters, sort by column, large icons |
-| 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer or on the desktop and press **Space** to see pictures, documents, PDFs (no reader needed), videos and the photos inside an archive, or hear music and recordings, without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box |
+| 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer, on the desktop, or in a standard Open / Save dialog and press **Space** to see pictures, documents, PDFs (built-in page renderer with left page thumbnails and a right scrollbar, no reader needed), videos and the photos inside an archive, or hear music and recordings, without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box |
 | 🚀 | [Apps and settings](docs/features.en.md#apps-and-settings) | Start menu apps and about 1,200 Windows settings pages; portable programs you only unzipped too, and apps under names of your own; an optional Apps tab shows the apps as a grid of icons and switches to open windows |
 | 📋 | [Clipboard history](docs/features.en.md#clipboard-history) ¹ | Replaces `Win+V` with text, pictures and files, group search, hover previews, per-entry shortcuts and customizable panel shortcuts; imports from CopyQ and Ditto |
 | 📂 | [Open / Save dialogs](docs/features.en.md#open-and-save-dialogs) ² | A search bar beside the dialog, and typing in its file list searches; `Ctrl+G` jumps to the folder open in your file manager |
@@ -380,7 +379,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | [Screenshot and recording](docs/features.en.md#screenshots-and-recording) | Capture, mark up, redact, spotlight, scrolling screenshots, collages, pins (in groups), translating a capture in place, MP4 and GIF recording, presenter and whiteboard | Comes with the setup; updated from the plugin library |
 | Image text search | Search the words in pictures and scans, or `ocr words` | Plugin library |
 | Search by meaning | `? last year's expense rules` | Plugin library |
-| Translate | `tr sentence` to translate, `dict word`, `dict 银行` and `dict ねこ` for offline English, Chinese and Japanese dictionaries, `aidict word` for AI explanations; screenshot translation uses the configured translation service | Plugin library |
+| Translate | `tr sentence` to translate, `dict word`, `dict 银行` and `dict ねこ` for offline English, Chinese and Japanese dictionaries, `aidict word` for AI explanations; supports free models such as Zhipu GLM, Baidu / DeepL / Microsoft machine translation, and local offline models; screenshot translation uses it too | Plugin library |
 | Local models | Runs an AI model on this PC: Translate and Search by meaning work offline with it and nothing leaves the computer; `llm` shows its state | Plugin library |
 | Web search | `baidu 天气`, `zhihu 显卡` | Plugin library |
 | Browser bookmarks | `bm words` searches Chrome and Edge bookmarks, pinyin too; once turned on, `bh words` searches the browsing history | Plugin library |
@@ -416,7 +415,7 @@ Hand it to an AI assistant: `npx skills add LingCore/WinShun` installs WinShun's
 | `Tab` | Switch scope: All / Files / Content (and Apps when its tab is on) |
 | `Ctrl+E` | Expand to the search panel |
 | `Alt+P` | Preview |
-| `Space` (in File Explorer or on the desktop) | Preview the selected file; again to close |
+| `Space` (in File Explorer, on the desktop, or in Open / Save dialogs) | Preview the selected file; again to close |
 | `Ctrl+S` | Sort: best match / newest / oldest |
 | `Ctrl+C` / `Ctrl+Shift+C` | Copy the file / copy its path |
 | `Ctrl+G` (in a file dialog) | Go to the folder open in your file manager |
@@ -500,6 +499,19 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.24**
+
+- 🛠️ **Fix 0.99.23 clipboard refresh crash & capacity-eviction misalignment**: fixes a crash on same-length single-slot replacements in the clipboard list and row misalignment when new copies evict the oldest entry at the history limit, with unit tests and a static check guard.
+
+See the [0.99.24 release notes](docs/release-notes/v0.99.24.md).
+
+**0.99.23**
+
+- 📄 **PDF page thumbnails sidebar & Space preview in file dialogs** (#849, #845): every PDF renders natively with a virtualized left page-thumbnail rail and prominent track-click scrollbar synced across preview windows; press `Space` directly in standard Open / Save file dialogs to preview the selected file; 🗂️ the search panel remembers column sorts with 3-state header cycling, and Best Match adds a bounded recency boost for ordinary user files (#841, #842).
+- ✂️ **Floating pin-editing bar, Baidu Translate & major fixes** (Screenshot and recording 1.6.0, Translate 2.13.0): pin editing splits into a picture-fitted canvas and floating toolbar, shares Remember last tool with the editor (#850), switches pin recall to closed-pins-only (#835), and auto-closes the OCR window on Copy all / Copy as table (#852); Translate adds Baidu Translate Open Platform; fixes tens-of-thousands clipboard freeze / memory spike (#846), preview reopen stale-frame flash (#844), and avoids temporary `NameId` table in lazy search accel (#840).
+
+See the [0.99.23 release notes](docs/release-notes/v0.99.23.md).
+
 **0.99.22**
 
 - 🎬 **Media preview plugin with FFmpeg fallback** (Media preview 1.0.0): optional isolated FFmpeg (LGPL) decoder for Space and `Alt+P` previews, automatically taking over Sony H.265 10-bit 4:2:2 + LPCM MP4, HEVC/AV1 without Windows extensions, MKV/MOV/MXF/ProRes, and high-bit-depth WAV/FLAC and freeing all memory on close; 👀 Open / Save dialog search bar now supports quick file preview via empty-box `Space`, `Alt+P`, middle-click, or context menu (#836).
@@ -512,21 +524,7 @@ See the [0.99.22 release notes](docs/release-notes/v0.99.22.md).
 - ☁️ **Real WebDAV verification & streaming progress in Cloud Backup** (Cloud Backup 1.4.0): Test connection now runs a real multistatus + folder + 2-byte write/delete probe (eliminating false-positive 404s on backup); adds an optional WebDAV backup subfolder, recursive `MKCOL`, 64 KB chunked streaming uploads with live progress bars, Digest auth, and 429/5xx retry backoff.
 - 🔋 **Optional keep-awake on startup** (System switches 1.5.0): opt-in Keep awake when WinShun starts switch on the System switches card; also fixes the screenshot style panel sticking to the screen's left edge (Screenshot and recording 1.5.1, #834 regression) and emits missing UI property notifications across Capture, Gestures (2.13.1), and Launcher.
 
-See the [0.99.21 release notes](docs/release-notes/v0.99.21.md).
-
-**0.99.20**
-
-- 📜 **Scrollable viewports for long screenshots** (Screenshot and recording 1.5.0 and built-in previews): long pictures open at a readable width with scrollbars in pins, Space preview, and Clipboard viewer (`Alt`+wheel vertically, `Shift`+wheel horizontally); 📌 choose All, No text, or Screenshots only for the pin shortcut (#828).
-- 🗂️ **Program groups & 3×3 window resize in Mouse gestures** (Mouse gestures 2.13.0, #826, #829): group apps to share gesture and wheel rules with single-program override, drag to move or 3×3-resize windows with customizable modifier + mouse combos; adds Rustyfiles 1.3.2+ support (#827) and fixes full-screen taskbar overlay (#834), preview header tooltips (#833), and plugin list scroll restore (#830).
-
-See the [0.99.20 release notes](docs/release-notes/v0.99.20.md).
-
-**0.99.19**
-
-- ⚡ **Faster, lighter first search** (#822): search acceleration tables are built lazily on first use, cutting cold-search peak private memory by ~11 MB and cold query time by 24%–31% on a 3.17M-entry index.
-- 🛡️ **More reliable startup & tray**: verifies logon triggers and `StartupApproved` blocks with automatic repair, retries tray icon registration at logon, fixes selected capture annotations turning black (Screenshot and recording 1.4.1, #824), clarifies Win10 rounded corners (#825), and adds a direct Cloud Backup (WebDAV / GitHub) row in Settings.
-
-See the [0.99.19 release notes](docs/release-notes/v0.99.19.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.99.21 release notes](docs/release-notes/v0.99.21.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 

@@ -393,7 +393,7 @@ CaptureApp::CaptureApp(Protocol& protocol, QString appDir, QString dataDir, QObj
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
         const bool dark = isDarkMode();
         win::setMenuTheme(dark);
-        for (QQuickWindow* window : {m_editWindow.data(), m_ocrWindow.data(), m_formulaWindow.data(), m_bubbleWindow.data(),
+        for (QQuickWindow* window : {m_editWindow.data(), m_pinBarWindow.data(), m_ocrWindow.data(), m_formulaWindow.data(), m_bubbleWindow.data(),
                  m_settingsWindow.data(), m_collageWindow.data()}) {
             if (window)
                 win::setDarkFrame(window, dark);
@@ -408,6 +408,12 @@ CaptureApp::~CaptureApp()
     m_clicks.reset();
     m_capture.reset(); // its overlays, before the QML engine they were made with
     m_pins.reset();
+    if (m_pinBarWindow) {
+        if (m_editor)
+            QObject::disconnect(m_pinBarWindow.data(), nullptr, m_editor.get(), nullptr);
+        delete m_pinBarWindow.data();
+    }
+    m_pinBarFrame.reset();
     if (m_editWindow) {
         if (m_editor) // its destruction hides it: the controller must not answer that
             QObject::disconnect(m_editWindow.data(), nullptr, m_editor.get(), nullptr);
@@ -466,7 +472,7 @@ void CaptureApp::requested(const QJsonValue& id, const QString& method, const QJ
         QJsonArray items;
         if (text == u"__selftest") { // whether each window's QML loads on this Win顺's Qt (made hidden, then let go of)
             ensureUiFonts();
-            for (const QString& type : {u"CaptureOverlay"_s, u"EditWindow"_s, u"OcrPanel"_s, u"FormulaPanel"_s, u"OcrBubble"_s, u"CaptureSettingsWindow"_s, u"LongCapturePanel"_s, u"RecordingPanel"_s,
+            for (const QString& type : {u"CaptureOverlay"_s, u"EditWindow"_s, u"EditPinBar"_s, u"OcrPanel"_s, u"FormulaPanel"_s, u"OcrBubble"_s, u"CaptureSettingsWindow"_s, u"LongCapturePanel"_s, u"RecordingPanel"_s,
                      u"PresenterOverlay"_s, u"PresenterToolbar"_s, u"PinGroupPrompt"_s}) {
                 QQmlComponent component(&m_qml, u"WinShun"_s, type);
                 const QString problem = component.isError() ? component.errorString().trimmed() : QString();
@@ -535,8 +541,8 @@ void CaptureApp::requested(const QJsonValue& id, const QString& method, const QJ
                                                            : tr("快捷键 %1").arg(m_settings.options().translateHotkey),
             u"E8C1"_s, u"翻译 截图翻译 屏幕翻译 译文 translate screen ocr"_s);
         add(u"delay"_s, tr("%1 秒后截图").arg(m_settings.options().delay), tr("先打开要截的菜单或提示"), u"E916"_s, u"延时 延迟 定时 delay timer later"_s);
-        const QString pinDesc = m_settings.options().pinSource == u"screenshots"_s
-            ? tr("按历史顺序找回之前截过或关掉的截图，不读取剪贴板")
+        const QString pinDesc = m_settings.options().pinSource == u"pins"_s
+            ? tr("按历史顺序找回之前贴过并被关闭的贴图，不读取剪贴板")
             : m_settings.options().pinSource == u"no_text"_s
             ? tr("优先贴剪贴板图片或复制的图片文件（不贴文字），否则贴回历史截图")
             : tr("优先贴剪贴板图片、复制的图片文件或文字，否则贴回最近截图");
@@ -999,12 +1005,12 @@ void CaptureApp::apply()
     m_capture->setKeys(o.keys);
     // A save folder chosen: Save goes straight into it, as in 0.16 (#194).
     m_capture->setSaveDirect(!o.saveFolder.isEmpty());
-    const bool screenshotsOnly = o.pinSource == u"screenshots"_s;
+    const bool pinsOnly = o.pinSource == u"pins"_s;
     m_pinHistory.setLimit(o.pinHistoryCount);
     m_pinHistory.setOrder(capture::pinHistoryOrderFromName(o.pinHistoryOrder));
-    m_pinHistory.setScreenshotsOnly(screenshotsOnly);
+    m_pinHistory.setPinsOnly(pinsOnly);
     m_capture->setKeepLast(!m_pinHistory.enabled());
-    if (!m_pinHistory.enabled() || screenshotsOnly)
+    if (!m_pinHistory.enabled() || pinsOnly)
         m_lastPinnedClipboardSeq = 0;
     if (m_pins) {
         m_pins->setDoubleClick(capture::pinDoubleClickFromName(o.pinDoubleClick));
@@ -1020,6 +1026,7 @@ void CaptureApp::apply()
     if (m_captureOcr)
         m_captureOcr->setMergeLinesByDefault(o.ocrMergeLines);
     if (m_editor) {
+        m_editor->setKeepTool(o.keepTool);
         m_editor->setKeys(o.keys);
         m_editor->setLineAvailable(o.line);
         m_editor->setSaveDirect(!o.saveFolder.isEmpty());
@@ -2874,6 +2881,11 @@ capture::CaptureEditor* CaptureApp::editor()
         if (json != m_settings.options().annotateStyles)
             m_settings.update([&](CaptureOptions& o) { o.annotateStyles = json; });
     };
+    hooks.lastTools = [this] { return m_settings.options().lastTools; };
+    hooks.lastToolsChanged = [this](const QStringList& names) {
+        if (names != m_settings.options().lastTools)
+            m_settings.update([&](CaptureOptions& o) { o.lastTools = names; });
+    };
     // The picture, the document and the tiles are let go of: the pages go back to Windows.
     hooks.closed = [this] {
         m_history.clear();
@@ -2884,6 +2896,12 @@ capture::CaptureEditor* CaptureApp::editor()
         window->raise();
         win::bringToFront(window);
         window->requestActivate();
+    };
+    hooks.window.showNoActivate = [](QQuickWindow* bar) {
+        bar->setProperty("_q_showWithoutActivating", true);
+        bar->show();
+        const auto hwnd = reinterpret_cast<HWND>(bar->winId());
+        ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     };
     hooks.window.cloak = [](QQuickWindow* window, bool cloaked) { win::setCloaked(window, cloaked); };
     hooks.window.nativeRect = [](QQuickWindow* window) { return clientRectOf(window); };
@@ -2933,6 +2951,31 @@ capture::CaptureEditor* CaptureApp::editor()
     m_editFrame->setWindow(window);
     editor->attach(window);
     m_editWindow = window;
+
+    // Floating toolbar/style bar window for editing a pin in place: owned by
+    // the canvas window so it always stays above it without stealing focus.
+    QQmlComponent barComponent(&m_qml, u"WinShun"_s, u"EditPinBar"_s);
+    QObject* barObject = barComponent.createWithInitialProperties({
+        {u"editor"_s, QVariant::fromValue(editor.get())},
+    });
+    if (auto* barWindow = qobject_cast<QQuickWindow*>(barObject)) {
+        barWindow->setTransientParent(window);
+        prepareWindow(barWindow, false);
+        m_pinBarFrame = std::make_unique<WindowFrame>(false);
+        m_pinBarFrame->setWindow(barWindow);
+        m_pinBarFrame->setNoActivate(true);
+        const auto barHwnd = reinterpret_cast<HWND>(barWindow->winId());
+        const LONG_PTR exStyle = ::GetWindowLongPtrW(barHwnd, GWL_EXSTYLE);
+        ::SetWindowLongPtrW(barHwnd, GWL_EXSTYLE, exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+        ::SetWindowPos(barHwnd, HWND_TOPMOST, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        editor->attachPinBar(barWindow);
+        m_pinBarWindow = barWindow;
+    } else {
+        qWarning().noquote() << "Screen capture: no pin editing toolbar:" << barComponent.errorString();
+        delete barObject;
+    }
+    editor->setKeepTool(m_settings.options().keepTool);
     editor->setKeys(m_settings.options().keys);
     editor->setSaveDirect(!m_settings.options().saveFolder.isEmpty());
     m_editor = std::move(editor);
@@ -3235,8 +3278,9 @@ capture::PinWindow* CaptureApp::pinText(const QString& text)
 
 quint64 CaptureApp::recordPinHistory(capture::PinHistoryEntry entry, capture::PinWindow* pin)
 {
-    if (!m_pinHistory.enabled() || (m_pinHistory.screenshotsOnly() && !entry.screenshot))
+    if (!m_pinHistory.enabled())
         return 0;
+    entry.pinned = entry.pinned || pin != nullptr || entry.closedMs > 0;
     const QImage rawImage = entry.image;
     const bool needsEncode = entry.png.isEmpty() && !rawImage.isNull();
     const quint64 id = m_pinHistory.record(std::move(entry));
@@ -3320,6 +3364,7 @@ void CaptureApp::restorePinHistoryEntry(const capture::PinHistoryEntry& entry)
     if (!pin)
         return;
     pin->setHistoryId(entry.id);
+    m_pinHistory.markPinned(entry.id);
     if (!entry.sourcePath.isEmpty())
         pin->setSourcePath(entry.sourcePath);
 }
@@ -3341,9 +3386,15 @@ void CaptureApp::loadNextDiskHistory(bool clipboardEmpty)
     QString folder;
     QString nextId;
     const QString pinSource = m_settings.options().pinSource;
-    const bool screenshotsOnly = pinSource == u"screenshots"_s;
-    const int remembered = screenshotsOnly ? m_pinHistory.screenshotCount() : m_pinHistory.count();
-    if (m_capture && remembered < m_pinHistory.limit()) {
+    if (pinSource == u"pins"_s) {
+        // On-disk CaptureHistory holds raw captures, not pins the user actually put on screen.
+        if (m_pinHistory.pinCount() > 0)
+            notify(tr("贴图"), tr("历史贴图已全部贴在屏幕上。"));
+        else
+            notify(tr("贴图"), tr("还没有可找回的历史贴图。请先贴一张图。"));
+        return;
+    }
+    if (m_capture && m_pinHistory.count() < m_pinHistory.limit()) {
         folder = m_capture->historyFolder();
         for (const QString& id : m_capture->historyIds()) {
             if (!m_pinHistory.containsCaptureHistoryId(id) && !m_diskHistoryTried.contains(id)) {
@@ -3353,12 +3404,7 @@ void CaptureApp::loadNextDiskHistory(bool clipboardEmpty)
         }
     }
     if (nextId.isEmpty()) {
-        if (screenshotsOnly) {
-            if (m_pinHistory.screenshotCount() > 0)
-                notify(tr("贴图"), tr("历史截图已全部贴在屏幕上。"));
-            else
-                notify(tr("贴图"), tr("还没有可找回的历史截图。请先截一张图。"));
-        } else if (m_pinHistory.count() > 0) {
+        if (m_pinHistory.count() > 0) {
             notify(tr("贴图"), tr("历史截图已全部贴在屏幕上。"));
         } else if (clipboardEmpty || !m_capture || !m_capture->hasLast()) {
             notify(tr("贴图"), pinSource == u"no_text"_s
@@ -3411,12 +3457,9 @@ void CaptureApp::pinCurrentImage()
 {
     if (m_pinPending || m_historyLoading)
         return;
-    if (m_settings.options().pinSource == u"screenshots"_s) {
+    if (m_settings.options().pinSource == u"pins"_s) {
         if (!m_pinHistory.enabled()) {
-            if (m_capture && m_capture->hasLast())
-                m_capture->pinLast();
-            else
-                notify(tr("贴图"), tr("还没有可找回的历史截图。请先截一张图。"));
+            notify(tr("贴图"), tr("历史记录已关闭，无法找回历史贴图。请先在设置里开启历史记录。"));
             return;
         }
         pinNextFromHistory(false);
@@ -3462,8 +3505,8 @@ void CaptureApp::pinCurrentImage()
                     return;
                 self->m_pinPending = false;
                 const QString pinSource = self->m_settings.options().pinSource;
-                if (pinSource == u"screenshots"_s) {
-                    self->pinCurrentImage(); // switched to screenshots-only while reading the clipboard
+                if (pinSource == u"pins"_s) {
+                    self->pinCurrentImage(); // switched to closed pins only while reading the clipboard
                     return;
                 }
                 if (self->m_capture && self->m_capture->lastClipboardId() != last.id) {

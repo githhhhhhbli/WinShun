@@ -575,7 +575,6 @@ void ensureSearchAccelEntries(const FileIndex& index, const SearchAccel& accel, 
         return;
     }
     const std::size_t slices = (slotCount + kSliceSize - 1) / kSliceSize;
-    std::vector<std::uint32_t> entryNameId(slotCount, SearchAccel::kNoName);
     std::vector<std::uint32_t> localStart(totalNames + 1, 0);
     pool.parallelFor(slices, [&](std::size_t slice) {
         const std::size_t first = slice * kSliceSize;
@@ -588,7 +587,6 @@ void ensureSearchAccelEntries(const FileIndex& index, const SearchAccel& accel, 
                 continue;
             const std::uint32_t nid = accel.locateExactOffset(e.nameOffset);
             if (nid != SearchAccel::kNoName) {
-                entryNameId[first + i] = nid;
                 std::atomic_ref<std::uint32_t>(localStart[nid]).fetch_add(1, std::memory_order_relaxed);
             }
         }
@@ -607,8 +605,13 @@ void ensureSearchAccelEntries(const FileIndex& index, const SearchAccel& accel, 
         pool.parallelFor(slices, [&](std::size_t slice) {
             const std::size_t first = slice * kSliceSize;
             const std::size_t count = std::min(kSliceSize, slotCount - first);
+            const EntryScan* entries
+                = index.scanChunk(first >> FileIndex::kChunkBits).data() + (first & (FileIndex::kChunkSize - 1));
             for (std::size_t i = 0; i < count; ++i) {
-                const std::uint32_t nid = entryNameId[first + i];
+                const EntryScan& e = entries[i];
+                if (e.flags & (EntryFlag::Deleted | EntryFlag::Root))
+                    continue;
+                const std::uint32_t nid = accel.locateExactOffset(e.nameOffset);
                 if (nid != SearchAccel::kNoName) {
                     const std::uint32_t pos
                         = std::atomic_ref<std::uint32_t>(localStart[nid]).fetch_add(1, std::memory_order_relaxed);
@@ -1603,6 +1606,7 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
     const std::optional<TallyMap> tallyMap = tally ? std::optional<TallyMap>(std::in_place, *tally) : std::nullopt;
     const std::size_t tallied = tally ? tally->types.size() : 0;
     const bool rankByMatch = options.order.key == SortKey::Rank && options.rankBy == RankBy::Match;
+    const bool useRecency = rankByMatch && options.recencyNow != 0;
     const bool lazyModified = rankByMatch && !filter.byTime();
     const bool preVerifiedRegex = matcher.singleRegexPreVerified();
 
@@ -1777,13 +1781,14 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                             if (options.countOnly)
                                 return;
                         }
-                        int score = matched.score + staticBonus(e);
-                        if (prefer && !e.isDir())
-                            score += preferredBonus(index, e, matcher, options.preferred);
+                        const int prefBonus = prefer && !e.isDir() ? preferredBonus(index, e, matcher, options.preferred) : 0;
+                        int score = matched.score + staticBonus(e) + prefBonus;
+                        const bool recencyEligible = useRecency && !e.isDir() && prefBonus == 0
+                            && !(e.flags & (EntryFlag::LowPriority | EntryFlag::Hidden));
                         const bool exactSuffix = rankByMatch && matched.exactSuffix;
                         if (!readModEarly) {
                             const NameHit optimistic {.id = id,
-                                .score = score,
+                                .score = score + (recencyEligible ? kMaxRecencyBonus : 0),
                                 .modified = 0xFFFF'FFFFu,
                                 .inside = inside.has_value(),
                                 .fuzzy = matched.fuzzy,
@@ -1793,9 +1798,12 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                                 return;
                             modified = knownTime(index.modified(id));
                         }
+                        const FileTime effectiveMod = modified > options.trustedUntil ? FileTime {0} : modified;
+                        if (recencyEligible)
+                            score += recencyBonus(effectiveMod, options.recencyNow, options.trustedUntil);
                         NameHit hit {.id = id,
                             .score = score,
-                            .modified = modified > options.trustedUntil ? FileTime {0} : modified,
+                            .modified = effectiveMod,
                             .inside = inside.has_value(),
                             .fuzzy = matched.fuzzy,
                             .exactSuffix = exactSuffix,
@@ -1917,11 +1925,13 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                                         if ((e.flags & EntryFlag::LowPriority) && ns.exactNameFile)
                                             score += kLowPriorityCost;
                                     }
+                                    const bool recencyEligible = useRecency && !isDir && !isPref
+                                        && !(e.flags & (EntryFlag::LowPriority | EntryFlag::Hidden));
                                     const bool exactSuffix = rankByMatch && !isDir && ns.exactSuffix;
                                     TopHits<decltype(order)>& heap = apart && isDir ? folders : top;
                                     if (!readModEarly) {
                                         const NameHit optimistic {.id = id,
-                                            .score = score,
+                                            .score = score + (recencyEligible ? kMaxRecencyBonus : 0),
                                             .modified = 0xFFFF'FFFFu,
                                             .inside = inside.has_value(),
                                             .fuzzy = false,
@@ -1931,9 +1941,12 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                                             continue;
                                         modified = knownTime(index.modified(id));
                                     }
+                                    const FileTime effectiveMod = modified > options.trustedUntil ? FileTime {0} : modified;
+                                    if (recencyEligible)
+                                        score += recencyBonus(effectiveMod, options.recencyNow, options.trustedUntil);
                                     NameHit hit {.id = id,
                                         .score = score,
-                                        .modified = modified > options.trustedUntil ? FileTime {0} : modified,
+                                        .modified = effectiveMod,
                                         .inside = inside.has_value(),
                                         .fuzzy = false,
                                         .exactSuffix = exactSuffix,
@@ -2190,11 +2203,13 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                             continue;
                     }
                     const int sBonus = staticBonus(e);
+                    const int maxRec = (useRecency && !e.isDir()
+                        && !(e.flags & (EntryFlag::LowPriority | EntryFlag::Hidden))) ? kMaxRecencyBonus : 0;
                     if (useSharedFloor) {
                         const int maxPref = (prefer && !e.isDir())
                             ? PreferredTypes::kBonus + ((e.flags & EntryFlag::LowPriority) ? kLowPriorityCost : 0)
                             : 0;
-                        if (115 + sBonus + maxPref < localFloor)
+                        if (115 + sBonus + std::max(maxPref, maxRec) < localFloor)
                             continue;
                     }
                     if (grouped && rankByMatch && !readModEarly) {
@@ -2202,7 +2217,7 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                             ? PreferredTypes::kBonus + ((e.flags & EntryFlag::LowPriority) ? kLowPriorityCost : 0)
                             : 0;
                         const NameHit upper {.id = id,
-                            .score = 115 + sBonus + maxPref,
+                            .score = 115 + sBonus + std::max(maxPref, maxRec),
                             .modified = 0xFFFF'FFFFu,
                             .inside = inside.has_value(),
                             .fuzzy = false,
@@ -2220,7 +2235,7 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                             const int maxPref = (prefer && !e.isDir()) ? PreferredTypes::kBonus : 0;
                             const int boundScore = 30
                                 + static_cast<int>(25 * std::min(guaranteedLitLen, nm.size()) / nm.size()) + sBonus
-                                + maxPref;
+                                + std::max(maxPref, maxRec);
                             if (useSharedFloor && boundScore < localFloor)
                                 continue;
                             const NameHit upper {.id = id,
@@ -2243,11 +2258,12 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                         if ((e.flags & EntryFlag::LowPriority) && ns.exactNameFile)
                             score += kLowPriorityCost;
                     }
-                    if (useSharedFloor && score < localFloor)
+                    const bool recencyEligible = maxRec > 0 && !isPref;
+                    if (useSharedFloor && score + (recencyEligible ? kMaxRecencyBonus : 0) < localFloor)
                         continue;
                     if (grouped && !readModEarly) {
                         const NameHit optimistic {.id = id,
-                            .score = score,
+                            .score = score + (recencyEligible ? kMaxRecencyBonus : 0),
                             .modified = 0xFFFF'FFFFu,
                             .inside = inside.has_value(),
                             .fuzzy = false,
@@ -2259,9 +2275,12 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                     } else if (!readModEarly) {
                         modified = knownTime(index.modified(id));
                     }
+                    const FileTime effectiveMod = modified > options.trustedUntil ? FileTime {0} : modified;
+                    if (recencyEligible)
+                        score += recencyBonus(effectiveMod, options.recencyNow, options.trustedUntil);
                     NameHit hit {.id = id,
                         .score = score,
-                        .modified = modified > options.trustedUntil ? FileTime {0} : modified,
+                        .modified = effectiveMod,
                         .inside = inside.has_value(),
                         .fuzzy = false,
                         .exactSuffix = false,
@@ -2329,13 +2348,14 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                     if (options.countOnly)
                         continue;
                 }
-                int score = matched.score + staticBonus(e);
-                if (prefer && !e.isDir())
-                    score += preferredBonus(index, e, matcher, options.preferred);
+                const int prefBonus = prefer && !e.isDir() ? preferredBonus(index, e, matcher, options.preferred) : 0;
+                int score = matched.score + staticBonus(e) + prefBonus;
+                const bool recencyEligible = useRecency && !e.isDir() && prefBonus == 0
+                    && !(e.flags & (EntryFlag::LowPriority | EntryFlag::Hidden));
                 const bool exactSuffix = rankByMatch && matched.exactSuffix;
                 if (!readModEarly) {
                     const NameHit optimistic {.id = id,
-                        .score = score,
+                        .score = score + (recencyEligible ? kMaxRecencyBonus : 0),
                         .modified = 0xFFFF'FFFFu,
                         .inside = inside.has_value(),
                         .fuzzy = matched.fuzzy,
@@ -2345,9 +2365,12 @@ NameSearchOutput search(const FileIndex& index, const NameMatcher& matcher, cons
                         continue;
                     modified = knownTime(index.modified(id));
                 }
+                const FileTime effectiveMod = modified > options.trustedUntil ? FileTime {0} : modified;
+                if (recencyEligible)
+                    score += recencyBonus(effectiveMod, options.recencyNow, options.trustedUntil);
                 NameHit hit {.id = id,
                     .score = score,
-                    .modified = modified > options.trustedUntil ? FileTime {0} : modified,
+                    .modified = effectiveMod,
                     .inside = inside.has_value(),
                     .fuzzy = matched.fuzzy,
                     .exactSuffix = exactSuffix,

@@ -778,8 +778,9 @@ Column {
                     }
                     ToggleRow {
                         key: "captureKeepTool"
-                        title: qsTr("选好区域后直接拿起上次的工具")
-                        description: qsTr("框选完就能接着画，不用先点工具条，用的是上次拿过的标注工具。这时在选区里拖动是画，移动选区请拖它的边框；点工具条最前面的“选择”可以放下工具。")
+                        title: qsTr("框选或编辑时直接拿起上次的工具")
+                        description: qsTr("截图框选完，或在贴图、编辑窗口里打开标注时，直接拿起上次用过的标注工具，不用先点工具条。截图里移动选区请拖边框，点工具条最前面的“选择”可放下工具。")
+                        keywords: qsTr("工具;记忆;记住;上次;标注;贴图;编辑;keep;last;tool;remember;pin;edit").split(";")
                     }
                 }
 
@@ -1302,16 +1303,26 @@ Column {
                         }
                     }
 
-                    SettingRow { // #828: what the pin shortcut (and tray/cap Pin) reads
+                    SettingRow { // #828, #835: what the pin shortcut (and tray/cap Pin) reads
                         title: qsTr("贴图快捷键内容")
-                        description: qsTr("全部：优先贴剪贴板里的图片或文字，没变时按顺序找回历史贴图；不贴文字：忽略剪贴板里的文字，只贴图片和历史；仅历史截图：不读剪贴板，只找回之前截过或关掉的截图。托盘菜单和 cap 里的“贴图”也按此生效；截图时按它仍直接贴选区")
+                        description: qsTr("全部：优先贴剪贴板里的图片或文字，没变时按顺序找回历史贴图；不贴文字：忽略剪贴板里的文字，只贴图片和历史；仅历史贴图：不读剪贴板，只找回之前贴过并被关闭的贴图（不含未贴过的截图）。托盘菜单和 cap 里的“贴图”也按此生效；截图时按它仍直接贴选区")
 
                         ScopeTabs {
                             objectName: "capturePinSourceTabs"
-                            readonly property var values: ["all", "no_text", "screenshots"]
-                            labels: [qsTr("全部", "pin source"), qsTr("不贴文字"), qsTr("仅历史截图")]
+                            readonly property var values: ["all", "no_text", "pins"]
+                            labels: [qsTr("全部", "pin source"), qsTr("不贴文字"), qsTr("仅历史贴图")]
                             current: values.indexOf(card.editor.capturePinSource)
                             onActivated: (index) => card.editor.capturePinSource = values[index]
+                        }
+
+                        bodyShown: card.editor.capturePinHistoryCount === 0 && card.editor.capturePinSource === "pins"
+                        body: Text {
+                            objectName: "capturePinSourceHistoryNote"
+                            width: parent.width
+                            text: qsTr("上面已关闭历史记录，“仅历史贴图”不会找回任何贴图；请先选择 10、20 或 50 张")
+                            color: Theme.danger
+                            font.pixelSize: Theme.fontCaption
+                            wrapMode: Text.Wrap
                         }
                     }
                 }
@@ -1477,8 +1488,8 @@ Column {
                         id: lastPinHotkeyRow
                         objectName: "capturePinImageHotkey"
                         title: qsTr("贴图的快捷键")
-                        description: card.editor.capturePinSource === "screenshots"
-                            ? qsTr("当前已设为“仅历史截图”：不读取剪贴板，只按历史顺序找回之前截过或关掉的截图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作")
+                        description: card.editor.capturePinSource === "pins"
+                            ? qsTr("当前已设为“仅历史贴图”：不读取剪贴板，只按历史顺序找回之前贴过并被关闭的贴图（并保留标注，不含未贴过的截图；重启后内存历史清空）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作")
                             : card.editor.capturePinSource === "no_text"
                             ? qsTr("优先贴剪贴板里的图片或复制的图片文件，忽略剪贴板里的文字；连续按下会按顺序贴出之前的历史截图与贴图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作")
                             : qsTr("优先贴剪贴板里的图片、复制的图片文件或文字（本地图片在资源管理器 Ctrl+C 后按此键即可贴图）；连续按下会按顺序贴出之前的历史截图与贴图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作")

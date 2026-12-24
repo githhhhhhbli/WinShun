@@ -40,8 +40,8 @@ struct CaptureOptions {
     QString screenAction = QStringLiteral("copy");
     bool gridLines = false; // the selection shows lines at its thirds
     QString lineWeight = QStringLiteral("thin"); // the frame round it: thin, medium or thick (capture::LineWeight, #823)
-    bool keepTool = false; // a selection made has the annotation tool last in hand on at once
-    QStringList lastTools; // that tool (annot::kindName()) and those before it; the capture writes them, not the settings window
+    bool keepTool = false; // a selection made or an editor opened has the annotation tool last in hand on at once
+    QStringList lastTools; // that tool (annot::kindName()) and those before it; capture and editor write them, not the settings window
     bool magnifier = true;
     bool keyHints = true; // the shortcut hints in a corner of the capture (CaptureKeyHints.qml)
     bool ocrBubble = true; // 识别屏幕文字 / 识别屏幕表格 / Shift+C says what it copied in a tip card (OcrBubble.qml); off: only failures/fallbacks show
@@ -156,7 +156,8 @@ struct CaptureOptions {
     // What the pin hotkey (and tray/cap "Pin") reads:
     // "all": clipboard pictures or text first, then pin history;
     // "no_text": clipboard pictures and pin history, ignoring clipboard text;
-    // "screenshots": leave the clipboard alone and recall history screenshots only (#828).
+    // "pins": leave the clipboard alone and recall only pins that were actually
+    // pinned on screen and then closed (#828, #835).
     QString pinSource = QStringLiteral("all");
     // The pin and save keys and the pin window's keys (#187): Capture/Keys/<id>,
     // only those not at their default; an empty value is no key.
@@ -169,7 +170,7 @@ struct CaptureOptions {
     static QString normalizedWholeAction(const QString& text); // copy, save, pin or none; anything else is copy
     static QString normalizedSaveFormat(const QString& text); // png, jpg or webp; anything else is png
     static QString normalizedHoverAnimation(const QString& text); // off, fast, normal or slow; anything else is normal
-    static QString normalizedPinSource(const QString& text); // all, no_text or screenshots; anything else is all
+    static QString normalizedPinSource(const QString& text); // all, no_text or pins; legacy screenshots reads as pins; anything else is all
     static QString normalizedToolbarOrder(const QString& text);
     static QStringList normalizedSmartWords(const QString& text);
 };

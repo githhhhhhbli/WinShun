@@ -460,8 +460,8 @@
         <translation>Restore recent areas: cycle older / newer, up to 10; use the current picture</translation>
     </message>
     <message>
-        <source>按住拖动工具条</source>
-        <translation>Drag to move the toolbar</translation>
+        <source>按住拖动工具条；可在“截图设置 › 工具条”调整顺序或隐藏按钮</source>
+        <translation>Drag to move the toolbar; reorder or hide buttons in Screenshot Settings › Toolbar</translation>
     </message>
     <message>
         <source>移动工具条</source>
@@ -802,6 +802,10 @@
     <message>
         <source>识别文字：打开识别结果窗口</source>
         <translation>Read text: open the result window</translation>
+    </message>
+    <message>
+        <source>识别文字：打开识别结果窗口（按 Shift+C 直接识别并复制）</source>
+        <translation>Read text: open the result window (Shift+C copies directly)</translation>
     </message>
     <message>
         <source>识别表格</source>
@@ -1815,12 +1819,16 @@
         <translation>Two thin lines each way divide the selection into nine parts, to frame and align by. Only on the capture screen, never in the picture; hidden while an annotation tool is on.</translation>
     </message>
     <message>
-        <source>选好区域后直接拿起上次的工具</source>
-        <translation>Take up the last tool once an area is chosen</translation>
+        <source>框选或编辑时直接拿起上次的工具</source>
+        <translation>Take up the last tool when selecting or editing</translation>
     </message>
     <message>
-        <source>框选完就能接着画，不用先点工具条，用的是上次拿过的标注工具。这时在选区里拖动是画，移动选区请拖它的边框；点工具条最前面的“选择”可以放下工具。</source>
-        <translation>Draw as soon as the area is chosen, with no trip to the toolbar: the annotation tool you last used is on. A drag in the selection then draws; move the selection by its edges. Select, first on the toolbar, puts the tool down.</translation>
+        <source>截图框选完，或在贴图、编辑窗口里打开标注时，直接拿起上次用过的标注工具，不用先点工具条。截图里移动选区请拖边框，点工具条最前面的“选择”可放下工具。</source>
+        <translation>Start with the annotation tool you last used as soon as you select an area or open a pin or picture to edit, with no trip to the toolbar. In a capture, drag the edges to move the selection; Select, first on the toolbar, puts the tool down.</translation>
+    </message>
+    <message>
+        <source>工具;记忆;记住;上次;标注;贴图;编辑;keep;last;tool;remember;pin;edit</source>
+        <translation>tool;remember;last;annotate;pin;edit;keep</translation>
     </message>
     <message>
         <source>复制截图时同时贴图</source>
@@ -2058,8 +2066,8 @@
         <translation>Pin shortcut source</translation>
     </message>
     <message>
-        <source>全部：优先贴剪贴板里的图片或文字，没变时按顺序找回历史贴图；不贴文字：忽略剪贴板里的文字，只贴图片和历史；仅历史截图：不读剪贴板，只找回之前截过或关掉的截图。托盘菜单和 cap 里的“贴图”也按此生效；截图时按它仍直接贴选区</source>
-        <translation>All: pin clipboard pictures or text first, then recall pin history; No text: ignore clipboard text and pin pictures or history only; Screenshots only: leave the clipboard alone and recall earlier or closed screenshots only. Applies to the tray menu and cap too; while capturing, it still pins the selection</translation>
+        <source>全部：优先贴剪贴板里的图片或文字，没变时按顺序找回历史贴图；不贴文字：忽略剪贴板里的文字，只贴图片和历史；仅历史贴图：不读剪贴板，只找回之前贴过并被关闭的贴图（不含未贴过的截图）。托盘菜单和 cap 里的“贴图”也按此生效；截图时按它仍直接贴选区</source>
+        <translation>All: pin clipboard pictures or text first, then recall pin history; No text: ignore clipboard text and pin pictures or history only; Closed pins: leave the clipboard alone and recall only pins that were pinned and then closed (unpinned screenshots excluded). Applies to the tray menu and cap too; while capturing, it still pins the selection</translation>
     </message>
     <message>
         <source>全部</source>
@@ -2071,8 +2079,12 @@
         <translation>No text</translation>
     </message>
     <message>
-        <source>仅历史截图</source>
-        <translation>Screenshots only</translation>
+        <source>仅历史贴图</source>
+        <translation>Closed pins</translation>
+    </message>
+    <message>
+        <source>上面已关闭历史记录，“仅历史贴图”不会找回任何贴图；请先选择 10、20 或 50 张</source>
+        <translation>Pin history above is off, so “Closed pins” will not restore anything; choose 10, 20, or 50 first</translation>
     </message>
     <message>
         <source>贴图分组</source>
@@ -2111,8 +2123,8 @@
         <translation>Pins a clipboard image or copied image file first and ignores clipboard text; pressing again cycles through earlier captures and closed pins (keeping annotations). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
     </message>
     <message>
-        <source>当前已设为“仅历史截图”：不读取剪贴板，只按历史顺序找回之前截过或关掉的截图（并保留标注）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作</source>
-        <translation>Set to “Screenshots only”: leaves the clipboard alone and recalls earlier captures and closed screenshot pins in order (keeping annotations). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
+        <source>当前已设为“仅历史贴图”：不读取剪贴板，只按历史顺序找回之前贴过并被关闭的贴图（并保留标注，不含未贴过的截图；重启后内存历史清空）。截图时按它直接贴出选区，可以和“截图时 › 贴到屏幕”设成同一个键。不设时仍可从托盘菜单操作</source>
+        <translation>Set to “Closed pins”: leaves the clipboard alone and recalls only pins that were actually pinned and then closed, in history order (keeping annotations, excluding unpinned screenshots; memory history clears on restart). While capturing it pins the selection, so it may be the same key as While capturing › Pin to screen. Still available from the tray menu if left unset</translation>
     </message>
     <message>
         <source>隐藏 / 显示全部贴图的快捷键</source>
@@ -2763,6 +2775,17 @@
     </message>
 </context>
 <context>
+    <name>EditPinBar</name>
+    <message>
+        <source>拖动边或角，裁剪图片</source>
+        <translation>Drag an edge or a corner to crop the picture</translation>
+    </message>
+    <message>
+        <source>缩放</source>
+        <translation>Zoom</translation>
+    </message>
+</context>
+<context>
     <name>EditWindow</name>
     <message>
         <source>拖动边或角，裁剪图片</source>
@@ -3186,8 +3209,16 @@
         <translation>Copy all</translation>
     </message>
     <message>
+        <source>复制全部文字并关闭</source>
+        <translation>Copy all text and close</translation>
+    </message>
+    <message>
         <source>复制为表格</source>
         <translation>Copy as a table</translation>
+    </message>
+    <message>
+        <source>复制为表格并关闭，可粘进 Excel / WPS</source>
+        <translation>Copy as a table and close, ready to paste into Excel or WPS</translation>
     </message>
     <message>
         <source>关闭</source>
@@ -5173,8 +5204,16 @@ Original video kept at: %2</translation>
         <translation>All screenshots in history are already pinned on screen.</translation>
     </message>
     <message>
-        <source>还没有可找回的历史截图。请先截一张图。</source>
-        <translation>There is no screenshot in history to restore yet. Take a screenshot first.</translation>
+        <source>历史贴图已全部贴在屏幕上。</source>
+        <translation>All pins in history are already on screen.</translation>
+    </message>
+    <message>
+        <source>还没有可找回的历史贴图。请先贴一张图。</source>
+        <translation>There are no closed pins in history to restore yet. Pin something first.</translation>
+    </message>
+    <message>
+        <source>历史记录已关闭，无法找回历史贴图。请先在设置里开启历史记录。</source>
+        <translation>Pin history is off, so closed pins cannot be restored. Turn on pin history in settings first.</translation>
     </message>
     <message>
         <source>剪贴板里没有可用图片，也没有最近截图。请先复制图片，或截一张。</source>
@@ -5305,8 +5344,8 @@ Original video kept at: %2</translation>
         <translation>Pin a clipboard image or copied image file (ignoring text); otherwise restore from history</translation>
     </message>
     <message>
-        <source>按历史顺序找回之前截过或关掉的截图，不读取剪贴板</source>
-        <translation>Recall earlier or closed screenshots in history order without reading the clipboard</translation>
+        <source>按历史顺序找回之前贴过并被关闭的贴图，不读取剪贴板</source>
+        <translation>Recall pins that were pinned and then closed in history order without reading the clipboard</translation>
     </message>
     <message>
         <source>结束演示</source>

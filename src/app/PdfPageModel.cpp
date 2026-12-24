@@ -229,6 +229,53 @@ void PdfPageModel::moveTo(qreal contentX, qreal contentY)
     moved();
 }
 
+QPointF PdfPageModel::jumpToPage(int page)
+{
+    if (pageCount() == 0 || m_tops.empty())
+        return {};
+    const int target = std::clamp(page - 1, 0, pageCount() - 1);
+    const qreal pad = onPixel(kPad * m_dpr);
+    qreal y = 0.0;
+    if (target > 0) {
+        // Align tall pages to the top padding; center short pages (e.g.
+        // landscape slides) when top alignment would leave the viewport
+        // midpoint on the next page and steal the current-page highlight.
+        const qreal top = m_tops[static_cast<std::size_t>(target)];
+        const qreal h = m_sizes[static_cast<std::size_t>(target)].height();
+        y = h + pad < m_view.height() / 2.0 ? top + h / 2.0 - m_view.height() / 2.0 : top - pad;
+    }
+    m_untouched = false;
+    return clamped({m_at.x(), y}) / m_dpr;
+}
+
+QSizeF PdfPageModel::thumbnailSize(int page, qreal maxWidth, qreal maxHeight, qreal dpr) const
+{
+    if (page < 0 || page >= pageCount() || maxWidth <= 0 || maxHeight <= 0 || dpr <= 0)
+        return {};
+    const extractproto::PageSize& size = m_document.sizes[static_cast<std::size_t>(page)];
+    const qreal aspect = size.width > 0 && size.height > 0 ? static_cast<qreal>(size.width) / size.height : 595.0 / 842.0;
+    const qreal maxPxW = std::max(1.0, std::floor(maxWidth * dpr));
+    const qreal maxPxH = std::max(1.0, std::floor(maxHeight * dpr));
+    qreal w = maxPxW;
+    qreal h = std::round(w / aspect);
+    if (h > maxPxH) {
+        h = maxPxH;
+        w = std::round(h * aspect);
+    }
+    return {std::max(1.0, w) / dpr, std::max(1.0, h) / dpr};
+}
+
+QString PdfPageModel::thumbnailSource(int page, qreal width, qreal height, qreal dpr) const
+{
+    if (page < 0 || page >= pageCount() || width <= 0 || height <= 0 || dpr <= 0 || m_document.scheme.isEmpty())
+        return {};
+    PdfPageRenderer::Part part;
+    part.page = static_cast<std::uint32_t>(page);
+    part.width = part.partWidth = static_cast<std::uint32_t>(std::max(1, static_cast<int>(std::round(width * dpr))));
+    part.height = part.partHeight = static_cast<std::uint32_t>(std::max(1, static_cast<int>(std::round(height * dpr))));
+    return u"image://%1/%2"_s.arg(m_document.scheme, PdfPageRenderer::name(m_document.serial, part, true));
+}
+
 void PdfPageModel::found(quint64 serial, int page, qreal down)
 {
     if (serial != m_document.serial || !m_untouched || page < 0 || page >= pageCount())
@@ -243,7 +290,9 @@ void PdfPageModel::moved()
 {
     updateRows();
     const qreal end = m_height - m_view.height();
-    const int current = end > 0 && m_at.y() >= end - 1 ? pageCount() - 1 : pageAt(m_at.y() + m_view.height() / 2.0);
+    const int current = m_at.y() <= 1 ? 0
+        : end > 0 && m_at.y() >= end - 1 ? pageCount() - 1
+        : pageAt(m_at.y() + m_view.height() / 2.0);
     if (current != m_current) {
         m_current = current;
         m_renderer->setCurrentPage(current);

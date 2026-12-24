@@ -81,6 +81,7 @@ constexpr std::chrono::milliseconds kFollowedHandlerWait {200};
 constexpr std::chrono::milliseconds kSlow {250};
 constexpr std::chrono::milliseconds kStalled {5000};
 constexpr std::chrono::milliseconds kKept {2000};
+constexpr std::chrono::milliseconds kRevealWait {300}; // fallback if no frameSwapped arrives (GitHub #844)
 constexpr std::size_t kLanes = 4;
 
 qint64 steadyMs()
@@ -194,6 +195,8 @@ constexpr std::int64_t kDocumentBytes = 64ll << 20; // a larger document is not 
 constexpr std::chrono::milliseconds kFindFirst {120};
 constexpr int kPagesWidth = 900; // the window for a PDF's pages beside the launcher (logical)
 constexpr int kPagesWidthAlone = 1040; // ... 空格预览's
+constexpr int kPdfThumbsRailWidth = 120; // left thumbnail sidebar width in PdfPreview.qml (logical)
+constexpr int kPdfThumbsMinWidth = 560; // minimum view width to show the thumbnail sidebar (logical)
 
 // The line over a page's text (documentLines).
 QString pageHeading(int page)
@@ -459,7 +462,7 @@ struct FilePreview::Loaded {
 // Opens a PDF for its pages and draws the one it opens at: `at`, or the first
 // with a word searched for. Returns why it cannot be shown; empty: it can.
 QString FilePreview::openPages(Loaded& loaded, const std::wstring& path, const QStringList& words, int at, qreal width, qreal dpr,
-    const std::function<bool()>& stale)
+    bool widthIsWindow, bool showThumbs, const std::function<bool()>& stale)
 {
     std::vector<std::u16string> marked;
     for (const QString& word : words)
@@ -493,7 +496,10 @@ QString FilePreview::openPages(Loaded& loaded, const std::wstring& path, const Q
             }
         }
     }
-    const QSize size = PdfPageModel::pictureSize(PdfPageModel::pageSize(sizes[static_cast<std::size_t>(loaded.page)], width, dpr));
+    const qreal pageViewWidth = widthIsWindow && showThumbs && sizes.size() > 1 && width >= kPdfThumbsMinWidth
+        ? width - kPdfThumbsRailWidth
+        : width;
+    const QSize size = PdfPageModel::pictureSize(PdfPageModel::pageSize(sizes[static_cast<std::size_t>(loaded.page)], pageViewWidth, dpr));
     PdfPageRenderer::Part first;
     first.page = static_cast<std::uint32_t>(loaded.page);
     first.width = first.partWidth = static_cast<std::uint32_t>(size.width());
@@ -607,6 +613,7 @@ FilePreview::FilePreview(QString imageScheme, bool embedded, QObject* parent)
     }))
     , m_pages(m_pageRenderer)
 {
+    s_instances.push_back(this);
     connect(m_host.get(), &PreviewHost::failed, this, &FilePreview::handlerFailed);
     connect(m_host.get(), &PreviewHost::fallbackUsed, this, [](const QString& path, const QUuid& primary, const QUuid& alternate) {
         recordPreviewFallback(path, primary, alternate, integrity::processElevated());
@@ -648,6 +655,8 @@ FilePreview::FilePreview(QString imageScheme, bool embedded, QObject* parent)
 
 FilePreview::~FilePreview()
 {
+    std::erase(s_instances, this);
+    uncloakWindow();
     // m_lanes are left running: a thumbnail or a picture codec may still be
     // busy in one at exit, and nothing should wait for that.
 }
@@ -1074,14 +1083,55 @@ void FilePreview::toggleMarkdownSource()
     s_markdownSource = !s_markdownSource;
     if (s_keepMarkdownSource)
         s_keepMarkdownSource(s_markdownSource);
-    setSelection(0, 0, 0, 0);
-    emit contentChanged();
+    const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+    for (const QPointer<FilePreview>& inst : live) {
+        if (inst && (inst == this || inst->markdown())) {
+            inst->setSelection(0, 0, 0, 0);
+            emit inst->contentChanged();
+        }
+    }
 }
 
 void FilePreview::setMarkdownSource(bool source, std::function<void(bool)> keep)
 {
+    const bool changed = s_markdownSource != source;
     s_markdownSource = source;
     s_keepMarkdownSource = std::move(keep);
+    if (changed) {
+        const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+        for (const QPointer<FilePreview>& inst : live) {
+            if (inst && inst->markdown()) {
+                inst->setSelection(0, 0, 0, 0);
+                emit inst->contentChanged();
+            }
+        }
+    }
+}
+
+void FilePreview::togglePdfThumbnails()
+{
+    s_pdfThumbnails = !s_pdfThumbnails;
+    if (s_keepPdfThumbnails)
+        s_keepPdfThumbnails(s_pdfThumbnails);
+    const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+    for (const QPointer<FilePreview>& inst : live) {
+        if (inst)
+            emit inst->pdfThumbnailsChanged();
+    }
+}
+
+void FilePreview::setPdfThumbnails(bool on, std::function<void(bool)> keep)
+{
+    const bool changed = s_pdfThumbnails != on;
+    s_pdfThumbnails = on;
+    s_keepPdfThumbnails = std::move(keep);
+    if (changed) {
+        const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+        for (const QPointer<FilePreview>& inst : live) {
+            if (inst)
+                emit inst->pdfThumbnailsChanged();
+        }
+    }
 }
 
 bool FilePreview::styleMarkdownBlock(QQuickTextDocument* document, qreal width, const QColor& link, const QColor& code,
@@ -1219,8 +1269,14 @@ void FilePreview::close()
     }
     if (m_host)
         m_host->hide();
-    if (m_window)
+    if (m_window) {
+        if (!m_cloaked && m_window->isVisible()) {
+            win::setCloaked(m_window, true);
+            m_cloaked = true;
+        }
         m_window->hide();
+        uncloakWindow();
+    }
     m_item = {};
     m_shown = {};
     m_source.clear();
@@ -1403,13 +1459,16 @@ void FilePreview::load(const Item& item, bool followed)
         int at;
         qreal width;
         qreal dpr;
-    } pdf {!m_pagesTextFor.isEmpty(), m_pagesAt, m_pages.viewWidth(), m_pages.viewScale()};
+        bool widthIsWindow;
+        bool showThumbs;
+    } pdf {!m_pagesTextFor.isEmpty(), m_pagesAt, m_pages.viewWidth(), m_pages.viewScale(), false, s_pdfThumbnails};
     if (pdf.width <= 0) { // the first
         const QScreen* screen = m_standalone && m_screen ? m_screen.data() : m_launcher ? m_launcher->screen() : nullptr;
         if (!screen)
             screen = QGuiApplication::primaryScreen();
         pdf.width = !m_userSize.isEmpty() ? m_userSize.width() : m_standalone ? kPagesWidthAlone : kPagesWidth;
         pdf.dpr = screen ? screen->devicePixelRatio() : 1;
+        pdf.widthIsWindow = true;
     }
     const bool noHandler = !m_noHandlerFor.isEmpty();
     const std::optional<PendingFailure> failed = m_failedHandler;
@@ -1740,7 +1799,7 @@ void FilePreview::load(const Item& item, bool followed)
             step("where it came from, and its preview handler");
             const bool fromInternet = !done && !isDir && !cloudOnly && fromTheInternet(native);
             const bool pdfAsText = isPdf && pdf.asText;
-            if (!done && !isDir && !cloudOnly && !noHandler && !fromInternet && !pdfAsText) {
+            if (!done && !isDir && !cloudOnly && !isPdf && !noHandler && !fromInternet) {
                 if (const std::optional<QUuid> handler = PreviewHost::handlerFor(path)) {
                     loaded->kind = Handler;
                     loaded->handler = *handler;
@@ -1752,20 +1811,13 @@ void FilePreview::load(const Item& item, bool followed)
                     done = true;
                 }
             }
-            // A PDF none draws (none installed, it failed, or the file was
-            // downloaded): its pages, drawn in the document reader's process,
-            // which has no network and none of the user's rights (GitHub #813).
+            // PDFs are always drawn page by page in Win顺's own restricted,
+            // offline document reader (GitHub #813) so every PDF gets instant
+            // opening, sidebar thumbnails, a scrollbar, keyword highlights and
+            // text-mode switching regardless of installed COM handlers.
             if (!done && isPdf && !cloudOnly && !pdfAsText) {
                 step("its pages (the document reader)");
-                if (failed && !failed->recorded) { // still worth knowing when something else is looked into
-                    PreviewHost::Failure why;
-                    why.step = static_cast<PreviewHost::Failure::Step>(failed->step);
-                    why.error = failed->error;
-                    why.detail = failed->detail;
-                    why.viaHelper = failed->viaHelper;
-                    recordPreviewFailure(why, PreviewHost::inspect(path, failed->handler, true), integrity::processElevated());
-                }
-                pdfWhy = openPages(*loaded, native, item.words, pdf.at, pdf.width, pdf.dpr, stale);
+                pdfWhy = openPages(*loaded, native, item.words, pdf.at, pdf.width, pdf.dpr, pdf.widthIsWindow, pdf.showThumbs, stale);
                 done = pdfWhy.isEmpty();
                 if (done) {
                     loaded->kind = Pages;
@@ -1968,6 +2020,12 @@ void FilePreview::showWindow(QSize wanted)
         m_window = m_makeWindow();
         if (!m_window)
             return;
+        m_cloaked = false;
+        m_reveal.setWindow(m_window, kRevealWait, [this] { revealWindow(); });
+        connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
+            if (!visible)
+                uncloakWindow();
+        });
         // Moved without changing size: the handler's popup goes along too
         // (a new size reaches it from PreviewWindow.qml).
         connect(m_window, &QWindow::xChanged, this, &FilePreview::placeHandler);
@@ -1979,12 +2037,44 @@ void FilePreview::showWindow(QSize wanted)
     if (m_standalone)
         m_placed = m_window->geometry();
     if (!m_window->isVisible()) {
+        // Shown cloaked until a frame of this opening is drawn: DWM keeps the
+        // previous preview's swapchain frame until then, and would flash it at
+        // the new window's size before the new file renders (GitHub #844).
+        if (!m_window->handle())
+            m_window->create();
+        if (!m_cloaked) {
+            win::setCloaked(m_window, true);
+            m_cloaked = true;
+        }
+        m_reveal.begin();
+        m_reveal.arm();
         // Not activated: the launcher keeps the focus (and so stays open).
         m_window->setProperty("_q_showWithoutActivating", true);
         m_window->show();
         m_window->setProperty("_q_showWithoutActivating", QVariant());
+        if (m_cloaked)
+            m_window->update(); // a fresh frame even if geometry and contents did not change
+    } else if (m_cloaked) {
+        // Content or size arrived while still waiting for the opening frame
+        // (e.g. Loading was shown cloaked and the file finished before it swapped).
+        m_reveal.begin();
+        m_reveal.arm();
     }
     restack();
+}
+
+void FilePreview::revealWindow()
+{
+    uncloakWindow();
+}
+
+void FilePreview::uncloakWindow()
+{
+    m_reveal.cancel();
+    if (!std::exchange(m_cloaked, false))
+        return;
+    if (m_window)
+        win::setCloaked(m_window, false);
 }
 
 // Beside the launcher: just under it. Over its far side (no room beside it):
@@ -2069,10 +2159,14 @@ QRect FilePreview::placeBeside(QSize wanted)
             std::max(280, qCeil(wanted.height() / screen->devicePixelRatio()) + kPad + kHeader));
         break;
     case Handler: want = QSize(900, tallest * 90 / 100); break;
-    case Pages: // as tall as they are, up to that: a single slide leaves no bare half of a window under it
+    case Pages: { // as tall as they are, up to that: a single slide leaves no bare half of a window under it
+        const int pageWidth = s_pdfThumbnails && m_pages.pageCount() > 1 && kPagesWidth >= kPdfThumbsMinWidth
+            ? kPagesWidth - kPdfThumbsRailWidth
+            : kPagesWidth;
         want = QSize(kPagesWidth,
-            std::max(320, kHeader + qCeil(m_pages.heightFor(kPagesWidth, screen->devicePixelRatio(), tallest * 90 / 100 - kHeader))));
+            std::max(320, kHeader + qCeil(m_pages.heightFor(pageWidth, screen->devicePixelRatio(), tallest * 90 / 100 - kHeader))));
         break;
+    }
     case Loading:
         if (m_window && m_window->isVisible())
             return m_window->geometry(); // stays as it is until it is known what comes
@@ -2201,9 +2295,13 @@ QRect FilePreview::placeCentred(QSize wanted)
     case Handler:
         want = QSize(1040, most.height());
         break;
-    case Pages: // as tall as they are, up to the most
-        want = QSize(kPagesWidthAlone, std::max(360, chrome + qCeil(m_pages.heightFor(kPagesWidthAlone, dpr, most.height() - chrome))));
+    case Pages: { // as tall as they are, up to the most
+        const int pageWidth = s_pdfThumbnails && m_pages.pageCount() > 1 && kPagesWidthAlone >= kPdfThumbsMinWidth
+            ? kPagesWidthAlone - kPdfThumbsRailWidth
+            : kPagesWidthAlone;
+        want = QSize(kPagesWidthAlone, std::max(360, chrome + qCeil(m_pages.heightFor(pageWidth, dpr, most.height() - chrome))));
         break;
+    }
     case Loading:
         if (m_window && m_window->isVisible())
             return m_window->geometry(); // as it is until it is known what comes

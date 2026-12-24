@@ -373,6 +373,8 @@ class Launcher : public QObject {
     // pictures: they have no column headers (GitHub #483). -1: an order only
     // a header gives (names from z to a, by when made).
     Q_PROPERTY(int panelSortChoice READ panelSortChoice NOTIFY panelSortChanged FINAL)
+    // True when the panel has a saved or non-default column sort (enables 恢复默认排序).
+    Q_PROPERTY(bool panelSortCustom READ panelSortCustom NOTIFY panelSortChanged FINAL)
     // How many files and folders the last name search found in all (the
     // panel's footer says so); 0 while not known.
     Q_PROPERTY(int totalMatches READ totalMatches NOTIFY statusChanged FINAL)
@@ -1242,11 +1244,16 @@ public:
     int panelSortKey() const { return static_cast<int>(m_panelSort.key); }
     bool panelSortDescending() const { return m_panelSort.descending; }
     // A column's header clicked: by it (name and path up, size and time
-    // down); clicked again, the other way round. 0: as ranked.
+    // down); clicked again, the other way round; clicked a third time, back to
+    // default ranking (0). Persisted in Panel/Sort.
     Q_INVOKABLE void sortBy(int key);
     int panelSortChoice() const;
+    bool panelSortCustom() const;
     // One of the footer's sorts for the panel (most opened: as ranked).
     Q_INVOKABLE void choosePanelSort(int sort);
+    // Forget the panel's remembered column sort and return to Settings' Results/Sort.
+    Q_INVOKABLE void resetPanelSort();
+    void loadPanelSort(const QString& settingsFile);
     int totalMatches() const { return static_cast<int>(std::min<qint64>(m_totalMatches + m_extraNames, 1'000'000'000)); }
 
 signals:
@@ -1488,8 +1495,9 @@ private:
     EntryFilter panelFilter() const;
     QStringList quickConditions() const; // the queries of the quick filters on: by their chips (the panel), or named in the box
     QJsonObject pluginFilters() const;
-    void sortShownPanel(const QString& currentPath = {});
-    void setPanelSort(SortOrder order);
+    bool sortShownPanel(const QString& currentPath = {}, bool keepRow = true);
+    void setPanelSort(SortOrder order, bool persist = true);
+    void savePanelSort() const;
     QString panelKey() const;
     bool showsStartList() const; // nothing typed, and a list for it
     bool byOpenCount() const; // 打开最多 in force: typed, not the panel nor a command
@@ -1976,6 +1984,8 @@ private:
     QuickFilters m_quickFilters;
     QStringList m_quickFiltersOn; // their names
     SortOrder m_panelSort;
+    QString m_panelSortFile;
+    std::optional<SortOrder> m_savedPanelSort;
     // A quick filter's own order (followFilterSort): in force, or set aside by
     // a choice; which filter and order it is; the panel's before it.
     void followFilterSort();
