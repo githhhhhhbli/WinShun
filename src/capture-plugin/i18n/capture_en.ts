@@ -436,8 +436,8 @@
         <translation>Corners rounded by %1 px: click again for the next step, right-click for square corners</translation>
     </message>
     <message>
-        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档），这次截图有效</source>
-        <translation>Rounded corners: click to round the four corners of what you copy, save or pin (6, 12 or 20 px), for this capture only</translation>
+        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档）；默认圆角可在截图设置里固定</source>
+        <translation>Rounded corners: click to round the four corners of what you copy, save or pin (6, 12 or 20 px); set a default in Capture settings</translation>
     </message>
     <message>
         <source>另存为：选择保存位置</source>
@@ -1292,6 +1292,14 @@
         <translation>A translated pin: show the original / the translation</translation>
     </message>
     <message>
+        <source>截图翻译：在原位置直接显示译文，可悬停对照或切换目标语言</source>
+        <translation>Translate in place: show the translation right over the picture, hover to compare or switch target language</translation>
+    </message>
+    <message>
+        <source>原位翻译贴图里的文字</source>
+        <translation>Translate the pin&apos;s text in place</translation>
+    </message>
+    <message>
         <source>全选已识别的文字</source>
         <translation>Select all recognized text</translation>
     </message>
@@ -1615,6 +1623,18 @@
         <translation>Draw right on the screen or point with the laser pen; W/K switch to a whiteboard or blackboard, Esc lets the mouse use the programs underneath; press it again to finish. When recording or sharing, capture the display or share the entire screen</translation>
     </message>
     <message>
+        <source>自动保存截图</source>
+        <translation>Auto-save screenshots</translation>
+    </message>
+    <message>
+        <source>复制、贴图、挂到晾衣绳或完成长截图时，在后台自动保存一份到下方设置的文件夹，使用下面的格式和命名规则；手动保存不会重复保存。</source>
+        <translation>When copying, pinning, hanging on the clothesline, or finishing a long screenshot, save a copy in the background to the folder below using the chosen format and filename template; manual saves are not duplicated.</translation>
+    </message>
+    <message>
+        <source>自动保存;自动存盘;留底;归档;auto;save;autosave;PixPin</source>
+        <translation>auto;save;autosave;backup;archive;folder;PixPin</translation>
+    </message>
+    <message>
         <source>截图保存文件夹</source>
         <translation>Screenshot folder</translation>
     </message>
@@ -1675,8 +1695,8 @@
         <translation>Screenshot filename format</translation>
     </message>
     <message>
-        <source>自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
-        <translation>Default name for auto-save and Save As; leave blank for the default. Click a tag below to insert a placeholder</translation>
+        <source>直接保存、自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
+        <translation>Default name for direct save, auto-save, and Save As; leave blank for the default. Click a tag below to insert a placeholder</translation>
     </message>
     <message>
         <source>文件名</source>
@@ -1847,6 +1867,34 @@
         <translation>Include the cursor as it appeared when the screen was captured. Applies to copied, saved and pinned pictures.</translation>
     </message>
     <message>
+        <source>截图默认圆角</source>
+        <translation>Default rounded corners</translation>
+    </message>
+    <message>
+        <source>每次截图自动给图片四角加上圆角，复制、保存、贴图均生效；截图时仍可在工具条上临时换档或右键改回直角。</source>
+        <translation>Round the four corners of every screenshot automatically (applies to copy, save and pin). You can still change the radius or right-click for square corners on the toolbar during a capture.</translation>
+    </message>
+    <message>
+        <source>圆角;直角;方角;像素;默认;固定;corner;rounded;radius</source>
+        <translation>rounded;corners;square;radius;default;px</translation>
+    </message>
+    <message>
+        <source>直角</source>
+        <translation>Square</translation>
+    </message>
+    <message>
+        <source>6 像素</source>
+        <translation>6 px</translation>
+    </message>
+    <message>
+        <source>12 像素</source>
+        <translation>12 px</translation>
+    </message>
+    <message>
+        <source>20 像素</source>
+        <translation>20 px</translation>
+    </message>
+    <message>
         <source>HDR 屏幕上同时保存 HDR 图片</source>
         <translation>Also save an HDR picture on HDR screens</translation>
     </message>
@@ -1981,8 +2029,8 @@
         <translation>Mouse buttons after a selection</translation>
     </message>
     <message>
-        <source>选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
-        <translation>These actions apply to a selection, or to the window the pointer frames before one; with nothing selected yet, right-click leaves the capture. While annotating, right-click cancels the current stroke and other mouse actions are paused. Esc clears the selection so you can select again.</translation>
+        <source>选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。双击左键只在选区内生效（选区外单击用于扩大选区）；中键、侧键和右键在选区外也能触发。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
+        <translation>These actions apply to a selection, or to the window the pointer frames before one; with nothing selected yet, right-click leaves the capture. Double-clicking left only works inside the selection (a single click outside expands the selection); middle, side, and right buttons also work outside. While annotating, right-click cancels the current stroke and other mouse actions are paused. Esc clears the selection so you can select again.</translation>
     </message>
     <message>
         <source>识别出的文字可直接复制、送到 Win顺 搜索，或用网页搜索列表中的第一个网站查询。</source>
@@ -3167,6 +3215,62 @@
     <message>
         <source>复制译文</source>
         <translation>Copy the translation</translation>
+    </message>
+    <message>
+        <source>复制此段译文</source>
+        <translation>Copy this block&apos;s translation</translation>
+    </message>
+    <message>
+        <source>复制全部译文</source>
+        <translation>Copy all translations</translation>
+    </message>
+    <message>
+        <source>重新翻译</source>
+        <translation>Translate again</translation>
+    </message>
+    <message>
+        <source>已复制此段译文</source>
+        <translation>Block translation copied</translation>
+    </message>
+    <message>
+        <source>已复制全部译文</source>
+        <translation>All translations copied</translation>
+    </message>
+    <message>
+        <source>自动（中⇄英，日/韩→中）</source>
+        <translation>Auto (ZH⇄EN, JA/KO→ZH)</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Chinese</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Korean</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>French</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>German</translation>
+    </message>
+    <message>
+        <source>西班牙文</source>
+        <translation>Spanish</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Russian</translation>
     </message>
     <message>
         <source>收起译文</source>
@@ -4454,6 +4558,62 @@ click here to cancel</translation>
         <translation>Copy the translation</translation>
     </message>
     <message>
+        <source>复制此段译文</source>
+        <translation>Copy this block&apos;s translation</translation>
+    </message>
+    <message>
+        <source>复制全部译文</source>
+        <translation>Copy all translations</translation>
+    </message>
+    <message>
+        <source>重新翻译</source>
+        <translation>Translate again</translation>
+    </message>
+    <message>
+        <source>已复制此段译文</source>
+        <translation>Block translation copied</translation>
+    </message>
+    <message>
+        <source>已复制全部译文</source>
+        <translation>All translations copied</translation>
+    </message>
+    <message>
+        <source>自动（中⇄英，日/韩→中）</source>
+        <translation>Auto (ZH⇄EN, JA/KO→ZH)</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Chinese</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Korean</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>French</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>German</translation>
+    </message>
+    <message>
+        <source>西班牙文</source>
+        <translation>Spanish</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Russian</translation>
+    </message>
+    <message>
         <source>关闭其他</source>
         <translation>Close the others</translation>
     </message>
@@ -4908,6 +5068,50 @@ Original video kept at: %2</translation>
         <translation>Captured and pinned at once</translation>
     </message>
     <message>
+        <source>正在识别文字…</source>
+        <translation>Reading text…</translation>
+    </message>
+    <message>
+        <source>正在翻译 %1/%2…</source>
+        <translation>Translating %1/%2…</translation>
+    </message>
+    <message>
+        <source>图片里没有找到文字</source>
+        <translation>No text found in the picture</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <source>翻译插件已关闭</source>
+        <translation>Translate plugin is turned off</translation>
+    </message>
+    <message>
+        <source>未安装翻译插件</source>
+        <translation>Translate plugin is not installed</translation>
+    </message>
+    <message>
+        <source>打开翻译插件…</source>
+        <translation>Enable Translate…</translation>
+    </message>
+    <message>
+        <source>安装翻译插件…</source>
+        <translation>Install Translate…</translation>
+    </message>
+    <message>
+        <source>请先设置翻译服务</source>
+        <translation>Set up a translation service first</translation>
+    </message>
+    <message>
+        <source>设置翻译服务…</source>
+        <translation>Set up…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Translation failed</translation>
+    </message>
+    <message>
         <source>选好它，接着标注或调整</source>
         <translation>Selected for you, to annotate or adjust</translation>
     </message>
@@ -5122,6 +5326,14 @@ Original video kept at: %2</translation>
     <message>
         <source>截图没能保存</source>
         <translation>Could not save the screenshot</translation>
+    </message>
+    <message>
+        <source>截图没能自动保存</source>
+        <translation>Could not auto-save screenshot</translation>
+    </message>
+    <message>
+        <source>%1。请检查截图设置里的保存文件夹权限或磁盘空间；如仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>%1. Check permissions and free disk space for the screenshot save folder in settings; if the problem persists, export WinShun-diagnostics.zip under Settings › General › Diagnostic logs and send it to the developer.</translation>
     </message>
     <message>
         <source>没能保存到原文件</source>
@@ -5602,6 +5814,77 @@ Original video kept at: %2</translation>
     <message>
         <source>%1 × %2 · %3</source>
         <translation>%1 × %2 · %3</translation>
+    </message>
+</context>
+<context>
+    <name>ws::capture::PinTranslateBar</name>
+    <message>
+        <source>自动</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>ZH</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>EN</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>JA</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>KO</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>FR</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>DE</translation>
+    </message>
+    <message>
+        <source>西文</source>
+        <translation>ES</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>RU</translation>
+    </message>
+    <message>
+        <source>原文</source>
+        <translation>Orig</translation>
+    </message>
+    <message>
+        <source>译文</source>
+        <translation>Trans</translation>
+    </message>
+    <message>
+        <source>正在翻译…</source>
+        <translation>Translating…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Translation failed</translation>
+    </message>
+    <message>
+        <source>设置翻译…</source>
+        <translation>Set up…</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>对照</source>
+        <translation>Compare</translation>
     </message>
 </context>
 </TS>

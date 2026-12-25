@@ -808,6 +808,20 @@ void CaptureApp::apply()
         callbacks.saved = [this](const QString& path, const QString& error) {
             notifySaved(path, error, false, error.isEmpty() && shutter());
         };
+        callbacks.autoSaved = [this](const QString& path, const QString& error, const QString& stage) {
+            Q_UNUSED(path);
+            if (error.isEmpty()) {
+                if (m_idleTrim)
+                    m_idleTrim->poke();
+                return;
+            }
+            const QString format = m_settings.options().saveFormat;
+            qWarning().noquote() << u"Screen capture: auto-save failed (stage=%1, format=%2)"_s.arg(stage, format);
+            diagnostics::record(u"capture-auto-save-failed"_s, {{u"stage"_s, stage}, {u"format"_s, format}});
+            notify(tr("截图没能自动保存"),
+                tr("%1。请检查截图设置里的保存文件夹权限或磁盘空间；如仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip 发给开发者。")
+                    .arg(error));
+        };
         callbacks.ended = [this] {
             m_stallWatch.reset();
             m_idleTrim->poke();
@@ -837,10 +851,11 @@ void CaptureApp::apply()
         callbacks.closeCaptureSurface = [this] { m_protocol.tool(u"capture_surface_close"_s, {}); };
         callbacks.ocr = [this](const QImage& image, double dpr, const QRect& where) { ocrPressed(image, dpr, where); };
         callbacks.formula = [this](const QImage& image, const QRect& where) { showFormula(image, where); };
-        callbacks.ocrThen = [this](const QImage& image, double dpr, const QRect& where, capture::CaptureSession::Action then) {
+        callbacks.ocrThen = [this](const QImage& image, double dpr, const QRect& where, capture::CaptureSession::Action then,
+                                const capture::Capture::Callbacks::Read& read) {
             using Action = capture::CaptureSession::Action;
             if (then == Action::OcrTranslate) {
-                translateInPlace(image, dpr, where);
+                translateInPlace(image, dpr, where, read);
                 return;
             }
             if (then == Action::OcrTable) {
@@ -993,6 +1008,7 @@ void CaptureApp::apply()
     m_capture->setButtonFamilies(o.toolbarFamilies);
     m_capture->setToolbarFoldSecondRow(o.toolbarFoldSecondRow);
     m_capture->setIncludeCursor(o.cursor);
+    m_capture->setDefaultCornerRadius(o.cornerRadius);
     m_capture->setHdrFile(o.hdrFile);
     m_capture->setElementDetection(o.controlsUia);
     m_capture->setWindowsOnly(o.windowsOnly);
@@ -1005,6 +1021,7 @@ void CaptureApp::apply()
     m_capture->setKeys(o.keys);
     // A save folder chosen: Save goes straight into it, as in 0.16 (#194).
     m_capture->setSaveDirect(!o.saveFolder.isEmpty());
+    m_capture->setAutoSave(o.autoSave);
     const bool pinsOnly = o.pinSource == u"pins"_s;
     m_pinHistory.setLimit(o.pinHistoryCount);
     m_pinHistory.setOrder(capture::pinHistoryOrderFromName(o.pinHistoryOrder));
@@ -1681,10 +1698,12 @@ void CaptureApp::closeCaptureOcr(bool destroy)
         m_captureOcr->releasePicture(); // shown beside its words: its pixels go with the window
     if (destroy) {
         ++m_quickOcrTicket;
-        if (m_translateCancel) {
-            m_translateCancel->store(true, std::memory_order_release);
-            m_translateCancel.reset();
+        for (auto& [pin, cancel] : m_pinTranslateCancels) {
+            if (cancel)
+                cancel->store(true, std::memory_order_release);
         }
+        m_pinTranslateCancels.clear();
+        m_pinTranslateTickets.clear();
         m_ocrFrame.reset();
         m_captureOcr.reset(); // its thread, and the reader if still loaded
     }
@@ -1989,26 +2008,45 @@ void CaptureApp::closeCollage(bool destroy)
     }
 }
 
-void CaptureApp::translateInPlace(const QImage& image, double dpr, const QRect& where)
+void CaptureApp::translateInPlace(const QImage& image, double dpr, const QRect& where,
+    const std::optional<QList<capture::RedactLine>>& prescanned)
 {
     if (capture::PinWindow* pin = capture::CaptureOcr::available() ? pins().pin(image, where.topLeft()) : nullptr)
-        translatePin(pin, true);
+        translatePin(pin, true, {}, prescanned);
     else
         showCaptureOcr(image, dpr, where, nullptr, true);
 }
 
 namespace {
 
-// At most this many blocks are asked for one by one when the answer for all
-// of them at once came back with other lines than blocks (a chat model that
-// joined or split some): a request each, one after the other.
-constexpr qsizetype kOneByOne = 24;
+// Per-batch character budget when splitting large screenshots so they never hit
+// the 3000-character single-request limit.
+constexpr qsizetype kBatchCharBudget = 2400;
+// Bounded concurrency for multi-batch and per-block fallback requests.
+constexpr int kMaxTranslateConcurrent = 3;
+// Maximum number of blocks in a batch that may fall back to per-block calls
+// when a chat model joins or splits lines.
+constexpr qsizetype kOneByOne = 36;
+
+QStringList splitTranslationLines(const QString& text, qsizetype expected)
+{
+    QString normalized = text;
+    normalized.replace(u"\r\n"_s, u"\n"_s);
+    QStringList lines = normalized.split(u'\n');
+    while (lines.size() > expected && lines.last().trimmed().isEmpty())
+        lines.removeLast();
+    while (lines.size() > expected && lines.first().trimmed().isEmpty())
+        lines.removeFirst();
+    return lines;
+}
 
 } // namespace
 
-void CaptureApp::translatePin(capture::PinWindow* pin, bool own)
+void CaptureApp::translatePin(capture::PinWindow* pin, bool own, const QString& target,
+    const std::optional<QList<capture::RedactLine>>& prescanned)
 {
-    const QImage image = pin->readableImage(); // a see-through picture on its page: the translation is drawn on that
+    Q_UNUSED(own);
+    const QImage image = pin->readableOriginal(); // original on a page, even when re-translating into another language
     const double dpr = pin->dpr();
     const QRect where = pin->pictureRect();
     if (image.isNull())
@@ -2017,99 +2055,261 @@ void CaptureApp::translatePin(capture::PinWindow* pin, bool own)
         showCaptureOcr(image, dpr, where, nullptr, true); // says how to get the reader
         return;
     }
-    pin->note(tr("正在翻译…"), true);
+
     const int ticket = ++m_translateTicket;
     const int revision = pin->revision();
-    // The pin as it is when an answer comes: gone, or another picture by then, is no pin.
-    const auto still = [this, pin, revision]() -> capture::PinWindow* {
-        return m_pins && m_pins->contains(pin) && pin->revision() == revision ? pin : nullptr;
-    };
-    // The OCR window instead, with the words and what is in the way.
-    const auto instead = [this, still, own, image, dpr, where] {
-        if (capture::PinWindow* p = still()) {
-            if (own)
-                p->close(); // it was only the picture
-            else
-                p->note({});
-        }
-        showCaptureOcr(image, dpr, where, nullptr, true);
-    };
-    if (m_translateCancel)
-        m_translateCancel->store(true, std::memory_order_release);
-    m_translateCancel = std::make_shared<std::atomic<bool>>(false);
-    captureOcr().scan(image, dpr, [this, ticket, still, instead, image](QList<capture::RedactLine> lines) {
-        if (ticket != m_translateTicket)
-            return; // another translation was asked for: this pin stays as the picture
-        const QList<capture::TextBlock> blocks = capture::ocrBlocks(lines);
-        QStringList words;
-        for (const capture::TextBlock& block : blocks)
-            words.append(block.text);
-        const QString text = words.join(u'\n'); // a block a line: the translation comes back a line a block
+    m_pinTranslateTickets[pin] = ticket;
+    if (auto it = m_pinTranslateCancels.find(pin); it != m_pinTranslateCancels.end() && it->second)
+        it->second->store(true, std::memory_order_release);
+    auto cancel = std::make_shared<std::atomic<bool>>(false);
+    m_pinTranslateCancels[pin] = cancel;
+
+    const QString normTarget = target.trimmed().toLower() == u"auto"_s ? QString() : target.trimmed().toLower();
+
+    // 1) Already scanned on this pin: reuse cached OCR blocks directly (0 ms OCR).
+    if (!pin->translateBlocks().isEmpty()) {
+        const QList<capture::TextBlock> cached = pin->translateBlocks();
+        pin->setTranslating(tr("正在翻译…"), normTarget);
+        translatePinBlocks(pin, ticket, revision, image, cached, normTarget);
+        return;
+    }
+
+    // 2) Prescanned lines from Capture's smartPrescan or PinWindow's background auto-OCR (0 ms OCR!).
+    const std::optional<QList<capture::RedactLine>> knownLines = prescanned
+        ? prescanned
+        : (pin->hasRecognizedLines() && !pin->translationShown() ? std::optional<QList<capture::RedactLine>>(pin->recognizedLines())
+                                                                  : std::nullopt);
+    if (knownLines) {
+        const QList<capture::TextBlock> blocks = capture::ocrBlocks(*knownLines);
         if (blocks.isEmpty()) {
-            if (capture::PinWindow* p = still())
-                p->note(tr("没有找到文字"));
+            pin->setTranslationError(tr("图片里没有找到文字"), tr("重试"), false, revision);
             return;
         }
-        if (text.size() > capture::CaptureOcr::kMaxTranslate) {
-            instead();
+        pin->setTranslationPending(*knownLines, blocks, normTarget, tr("正在翻译…"), revision);
+        translatePinBlocks(pin, ticket, revision, image, blocks, normTarget);
+        return;
+    }
+
+    pin->setTranslating(tr("正在识别文字…"), normTarget);
+    QPointer<CaptureApp> self(this);
+    captureOcr().scan(image, dpr, [self, pin, ticket, revision, image, normTarget](QList<capture::RedactLine> lines) {
+        if (!self)
+            return;
+        auto it = self->m_pinTranslateTickets.find(pin);
+        if (it == self->m_pinTranslateTickets.end() || it->second != ticket)
+            return;
+        if (!self->m_pins || !self->m_pins->contains(pin) || pin->revision() != revision)
+            return;
+        const QList<capture::TextBlock> blocks = capture::ocrBlocks(lines);
+        if (blocks.isEmpty()) {
+            pin->setTranslationError(CaptureApp::tr("图片里没有找到文字"), CaptureApp::tr("重试"), false, revision);
             return;
         }
-        QPointer<CaptureApp> self(this);
-        const auto show = [self, still, image, blocks](const QStringList& translations) {
-            capture::PinWindow* p = still();
-            if (!self || !p)
-                return;
-            self->ensureUiFonts();
-            const QImage translated = capture::translatedPicture(image, blocks, translations, QGuiApplication::font());
-            if (p->setTranslation(translated, translations.join(u'\n'), p->revision())) {
-                // static: lupdate reads no tr() through self. The key for the words as text, when it has one.
-                const QString words = self->m_settings.options().keys.text(capture::KeyAction::PinOcr);
-                p->note(words.isEmpty() ? CaptureApp::tr("Tab 看原文") : CaptureApp::tr("Tab 看原文 · %1 原文和译文").arg(words));
-            }
+        pin->setTranslationPending(lines, blocks, normTarget, CaptureApp::tr("正在翻译…"), revision);
+        self->translatePinBlocks(pin, ticket, revision, image, blocks, normTarget);
+    }, cancel);
+}
+
+void CaptureApp::translatePinBlocks(capture::PinWindow* pin, int ticket, int revision, const QImage& image,
+    const QList<capture::TextBlock>& blocks, const QString& target)
+{
+    // Split blocks into batches within kBatchCharBudget so huge screenshots translate in place too.
+    struct Batch {
+        QList<qsizetype> indices;
+        QString text;
+    };
+    QList<Batch> batches;
+    Batch cur;
+    for (qsizetype i = 0; i < blocks.size(); ++i) {
+        const QString& w = blocks[i].text;
+        const qsizetype add = cur.text.isEmpty() ? w.size() : w.size() + 1;
+        if (!cur.indices.isEmpty() && cur.text.size() + add > kBatchCharBudget) {
+            batches.append(std::move(cur));
+            cur = {};
+        }
+        if (!cur.text.isEmpty())
+            cur.text += u'\n';
+        cur.text += w;
+        cur.indices.append(i);
+    }
+    if (!cur.indices.isEmpty())
+        batches.append(std::move(cur));
+
+    struct Run {
+        QList<capture::TextBlock> blocks;
+        QStringList translations;
+        QList<bool> pending;
+        QList<Batch> batches;
+        QList<qsizetype> singleQueue;
+        qsizetype nextBatch = 0;
+        qsizetype nextSingle = 0;
+        int inFlight = 0;
+        int doneBlocks = 0;
+        bool aborted = false;
+        QString firstError;
+        QString firstAction;
+        bool firstIsSetup = false;
+    };
+    auto run = std::make_shared<Run>();
+    run->blocks = blocks;
+    run->translations = QStringList(blocks.size());
+    run->pending = QList<bool>(blocks.size(), true);
+    run->batches = std::move(batches);
+
+    QPointer<CaptureApp> self(this);
+    const auto stillValid = [self, pin, ticket, revision]() -> capture::PinWindow* {
+        if (!self || !self->m_pins || !self->m_pins->contains(pin) || pin->revision() != revision)
+            return nullptr;
+        auto it = self->m_pinTranslateTickets.find(pin);
+        if (it == self->m_pinTranslateTickets.end() || it->second != ticket)
+            return nullptr;
+        return pin;
+    };
+
+    const auto pushProgress = [self, stillValid, run, image, target, revision](bool finalUpdate) {
+        capture::PinWindow* p = stillValid();
+        if (!p)
+            return;
+        if (finalUpdate) {
+            for (qsizetype i = 0; i < run->pending.size(); ++i)
+                run->pending[i] = false;
+        }
+        const bool anyTranslated = std::ranges::any_of(run->translations, [](const QString& s) { return !s.isEmpty(); });
+        if (finalUpdate && !anyTranslated && !run->firstError.isEmpty()) {
+            p->setTranslationError(run->firstError, run->firstAction, run->firstIsSetup, revision);
             self->m_idleTrim->poke();
+            return;
+        }
+        self->ensureUiFonts();
+        const capture::TranslatedLayout layout = capture::buildTranslatedLayout(
+            image, run->blocks, run->translations, QGuiApplication::font(), run->pending);
+        const QString progress = (!finalUpdate && layout.hasPending())
+            ? CaptureApp::tr("正在翻译 %1/%2…").arg(run->doneBlocks).arg(run->blocks.size())
+            : QString();
+        p->setTranslationLayout(layout, target, progress, revision);
+        if (finalUpdate)
+            self->m_idleTrim->poke();
+    };
+
+    const auto recordFailure = [run](const QJsonObject& answer, const QString& error) {
+        if (!run->firstError.isEmpty())
+            return;
+        const QString state = answer.value(u"state"_s).toString();
+        const QString msg = error.isEmpty() ? answer.value(u"message"_s).toString().trimmed() : error.trimmed();
+        if (state == u"plugin"_s) {
+            const bool off = answer.value(u"off"_s).toBool();
+            run->firstError = off ? CaptureApp::tr("翻译插件已关闭") : CaptureApp::tr("未安装翻译插件");
+            run->firstAction = off ? CaptureApp::tr("打开翻译插件…") : CaptureApp::tr("安装翻译插件…");
+            run->firstIsSetup = true;
+        } else if (state == u"service"_s) {
+            run->firstError = msg.isEmpty() ? CaptureApp::tr("请先设置翻译服务") : msg;
+            run->firstAction = CaptureApp::tr("设置翻译服务…");
+            run->firstIsSetup = true;
+        } else {
+            run->firstError = msg.isEmpty() ? CaptureApp::tr("翻译失败") : msg;
+            run->firstAction = CaptureApp::tr("重试");
+            run->firstIsSetup = false;
+        }
+    };
+
+    auto pump = std::make_shared<std::function<void()>>();
+    *pump = [self, stillValid, run, target, pushProgress, recordFailure, pump] {
+        if (run->aborted || !stillValid()) {
+            *pump = nullptr;
+            return;
+        }
+        const auto makeArgs = [&](const QString& text) {
+            QJsonObject args {{u"text"_s, text}};
+            if (!target.isEmpty())
+                args.insert(u"target"_s, target);
+            return args;
         };
-        m_protocol.tool(u"translate_text"_s, {{u"text"_s, text}},
-            [self, ticket, instead, show, words](const QJsonValue& result, const QString&) {
-                if (!self || ticket != self->m_translateTicket)
-                    return;
-                const QJsonObject answer = result.toObject();
-                if (answer.value(u"state"_s).toString() != u"ok") {
-                    instead(); // no service, no plugin, failed, or an older Win顺
-                    return;
-                }
-                const QStringList translations = answer.value(u"text"_s).toString().split(u'\n', Qt::SkipEmptyParts);
-                if (translations.size() == words.size()) {
-                    show(translations);
-                    return;
-                }
-                if (words.size() > kOneByOne) {
-                    instead();
-                    return;
-                }
-                // Other lines than blocks: each block on its own, in turn; one that fails keeps its words.
-                auto got = std::make_shared<QStringList>();
-                auto next = std::make_shared<std::function<void()>>();
-                *next = [self, ticket, show, words, got, next] {
-                    if (!self || ticket != self->m_translateTicket) {
-                        *next = nullptr;
+        while (run->inFlight < kMaxTranslateConcurrent && run->nextBatch < run->batches.size()) {
+            const qsizetype bIdx = run->nextBatch++;
+            const Batch& batch = run->batches[bIdx];
+            ++run->inFlight;
+            self->m_protocol.tool(u"translate_text"_s, makeArgs(batch.text),
+                [stillValid, run, batch, pushProgress, recordFailure, pump](const QJsonValue& result, const QString& error) {
+                    --run->inFlight;
+                    if (run->aborted || !stillValid()) {
+                        if (run->inFlight == 0)
+                            *pump = nullptr;
                         return;
                     }
-                    if (got->size() == words.size()) {
-                        show(*got);
-                        *next = nullptr; // lets go of itself
+                    const QJsonObject answer = result.toObject();
+                    if (answer.value(u"state"_s).toString() != u"ok"_s) {
+                        recordFailure(answer, error);
+                        const bool fatalSetup = answer.value(u"state"_s).toString() == u"plugin"_s
+                            || answer.value(u"state"_s).toString() == u"service"_s;
+                        if (fatalSetup) {
+                            run->aborted = true;
+                            pushProgress(true);
+                            *pump = nullptr;
+                            return;
+                        }
+                        for (qsizetype idx : batch.indices) {
+                            run->pending[idx] = false;
+                            ++run->doneBlocks;
+                        }
+                    } else {
+                        const QStringList lines = splitTranslationLines(answer.value(u"text"_s).toString(), batch.indices.size());
+                        if (lines.size() == batch.indices.size()) {
+                            for (qsizetype k = 0; k < batch.indices.size(); ++k) {
+                                const qsizetype idx = batch.indices[k];
+                                run->translations[idx] = lines[k].simplified();
+                                run->pending[idx] = false;
+                                ++run->doneBlocks;
+                            }
+                        } else if (batch.indices.size() <= kOneByOne) {
+                            // Model joined/split lines in this batch: fall back to bounded-concurrent per-block calls.
+                            for (qsizetype idx : batch.indices)
+                                run->singleQueue.append(idx);
+                        } else {
+                            // Too many blocks for per-block fallback: keep original for this batch.
+                            for (qsizetype idx : batch.indices) {
+                                run->pending[idx] = false;
+                                ++run->doneBlocks;
+                            }
+                        }
+                    }
+                    const bool done = run->inFlight == 0 && run->nextBatch >= run->batches.size()
+                        && run->nextSingle >= run->singleQueue.size();
+                    pushProgress(done);
+                    if (done)
+                        *pump = nullptr;
+                    else if (*pump)
+                        (*pump)();
+                });
+        }
+        while (run->inFlight < kMaxTranslateConcurrent && run->nextSingle < run->singleQueue.size()) {
+            const qsizetype idx = run->singleQueue[run->nextSingle++];
+            ++run->inFlight;
+            self->m_protocol.tool(u"translate_text"_s, makeArgs(run->blocks[idx].text),
+                [stillValid, run, idx, pushProgress, recordFailure, pump](const QJsonValue& result, const QString& error) {
+                    --run->inFlight;
+                    if (run->aborted || !stillValid()) {
+                        if (run->inFlight == 0)
+                            *pump = nullptr;
                         return;
                     }
-                    self->m_protocol.tool(u"translate_text"_s, {{u"text"_s, words[got->size()]}},
-                        [got, next](const QJsonValue& one, const QString&) {
-                            const QJsonObject o = one.toObject();
-                            got->append(o.value(u"state"_s).toString() == u"ok" ? o.value(u"text"_s).toString().simplified() : QString());
-                            if (*next)
-                                (*next)();
-                        });
-                };
-                (*next)();
-            });
-    }, m_translateCancel);
+                    const QJsonObject o = result.toObject();
+                    if (o.value(u"state"_s).toString() == u"ok"_s)
+                        run->translations[idx] = o.value(u"text"_s).toString().simplified();
+                    else
+                        recordFailure(o, error);
+                    run->pending[idx] = false;
+                    ++run->doneBlocks;
+                    const bool done = run->inFlight == 0 && run->nextBatch >= run->batches.size()
+                        && run->nextSingle >= run->singleQueue.size();
+                    pushProgress(done);
+                    if (done)
+                        *pump = nullptr;
+                    else if (*pump)
+                        (*pump)();
+                });
+        }
+    };
+    (*pump)();
 }
 
 // 识别文字并复制 (readScreenText) and the mouse buttons' 搜索 / 网页搜索: reuse
@@ -2526,6 +2726,8 @@ capture::PinManager& CaptureApp::pins()
         callbacks.collage = [this](const QImage& image, const QRect& where) { addToCollage(image, where); };
         callbacks.edit = [this](capture::PinWindow* pin) { editPin(pin); };
         callbacks.translate = [this](capture::PinWindow* pin) { translatePin(pin, false); };
+        callbacks.retranslate = [this](capture::PinWindow* pin, const QString& target) { translatePin(pin, false, target); };
+        callbacks.openTranslateSetup = [this] { m_protocol.tool(u"translate_text"_s, {{u"setup"_s, true}}); };
         callbacks.closing = [this](capture::PinWindow* pin) { onPinClosing(pin); };
         callbacks.closed = [this] { m_idleTrim->poke(); }; // its pixels can go back to Windows
         callbacks.dark = [] { return isDarkMode(); };
@@ -3320,6 +3522,14 @@ void CaptureApp::encodeHistoryAsync(quint64 id, quint64 generation, QImage image
 
 void CaptureApp::onPinClosing(capture::PinWindow* pin)
 {
+    if (pin) {
+        if (auto it = m_pinTranslateCancels.find(pin); it != m_pinTranslateCancels.end()) {
+            if (it->second)
+                it->second->store(true, std::memory_order_release);
+            m_pinTranslateCancels.erase(it);
+        }
+        m_pinTranslateTickets.erase(pin);
+    }
     if (!pin || !m_pinHistory.enabled())
         return;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();

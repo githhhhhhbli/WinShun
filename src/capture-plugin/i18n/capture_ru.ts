@@ -436,8 +436,8 @@
         <translation>Радиус %1 пикс. Нажмите ещё раз, чтобы увеличить, или правой кнопкой, чтобы убрать скругление</translation>
     </message>
     <message>
-        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档），这次截图有效</source>
-        <translation>Скруглить углы при копировании, сохранении и закреплении (6, 12 или 20 пикс.). Только для этого снимка</translation>
+        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档）；默认圆角可在截图设置里固定</source>
+        <translation>Скруглить углы при копировании, сохранении и закреплении (6, 12 или 20 пикс.); значение по умолчанию задаётся в настройках скриншота</translation>
     </message>
     <message>
         <source>另存为：选择保存位置</source>
@@ -1292,6 +1292,14 @@
         <translation>Скриншот-переводчик: показать оригинал / показать перевод</translation>
     </message>
     <message>
+        <source>截图翻译：在原位置直接显示译文，可悬停对照或切换目标语言</source>
+        <translation>Перевод на месте: показать перевод прямо поверх картинки, наведение для сравнения или смены языка</translation>
+    </message>
+    <message>
+        <source>原位翻译贴图里的文字</source>
+        <translation>Перевести текст на пине на месте</translation>
+    </message>
+    <message>
         <source>全选已识别的文字</source>
         <translation>Выделить все распознанный текст</translation>
     </message>
@@ -1615,6 +1623,18 @@
         <translation>Рисуйте прямо на экране или указывайте лазерной ручкой; W/K переключает доску/черновую доску, Esc отдает управление мышью программ под ней; нажимайте снова, чтобы закончить. При записи или передаче выбирайте захват экрана или передачу всего экрана</translation>
     </message>
     <message>
+        <source>自动保存截图</source>
+        <translation>Автосохранение скриншотов</translation>
+    </message>
+    <message>
+        <source>复制、贴图、挂到晾衣绳或完成长截图时，在后台自动保存一份到下方设置的文件夹，使用下面的格式和命名规则；手动保存不会重复保存。</source>
+        <translation>При копировании, закреплении, подвешивании на бельевую верёвку или завершении длинного скриншота в фоне сохраняется копия в указанную ниже папку с выбранным форматом и шаблоном имени; ручное сохранение не дублируется.</translation>
+    </message>
+    <message>
+        <source>自动保存;自动存盘;留底;归档;auto;save;autosave;PixPin</source>
+        <translation>автосохранение;сохранение;копия;архив;auto;save;autosave;PixPin</translation>
+    </message>
+    <message>
         <source>截图保存文件夹</source>
         <translation>Папка для сохранения скриншотов</translation>
     </message>
@@ -1675,8 +1695,8 @@
         <translation>Формат имени файла скриншота</translation>
     </message>
     <message>
-        <source>自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
-        <translation>Имя по умолчанию для автосохранения и «Сохранить как»; пусто — стандартный формат. Нажмите тег ниже, чтобы вставить заполнитель</translation>
+        <source>直接保存、自动保存和“另存为”默认使用这个名字，留空恢复默认。点下方标签可插入占位符</source>
+        <translation>Имя по умолчанию для быстрого сохранения, автосохранения и «Сохранить как»; пусто — стандартный формат. Нажмите тег ниже, чтобы вставить заполнитель</translation>
     </message>
     <message>
         <source>文件名</source>
@@ -1847,6 +1867,34 @@
         <translation>Сохранять курсор мыши в том виде, в котором он был при захвате экрана. Действует при копировании, сохранении и закреплении.</translation>
     </message>
     <message>
+        <source>截图默认圆角</source>
+        <translation>Скругление углов по умолчанию</translation>
+    </message>
+    <message>
+        <source>每次截图自动给图片四角加上圆角，复制、保存、贴图均生效；截图时仍可在工具条上临时换档或右键改回直角。</source>
+        <translation>Автоматически скруглять углы каждого снимка (при копировании, сохранении и закреплении). Во время съёмки радиус всё так же можно сменить на панели или сбросить правой кнопкой.</translation>
+    </message>
+    <message>
+        <source>圆角;直角;方角;像素;默认;固定;corner;rounded;radius</source>
+        <translation>скругление;углы;прямые;радиус;по умолчанию;пикс</translation>
+    </message>
+    <message>
+        <source>直角</source>
+        <translation>Прямые</translation>
+    </message>
+    <message>
+        <source>6 像素</source>
+        <translation>6 пикс.</translation>
+    </message>
+    <message>
+        <source>12 像素</source>
+        <translation>12 пикс.</translation>
+    </message>
+    <message>
+        <source>20 像素</source>
+        <translation>20 пикс.</translation>
+    </message>
+    <message>
         <source>HDR 屏幕上同时保存 HDR 图片</source>
         <translation>Сохранять HDR-изображение на экранах с HDR</translation>
     </message>
@@ -1981,8 +2029,8 @@
         <translation>Действия мышью после выделения</translation>
     </message>
     <message>
-        <source>选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
-        <translation>Эти действия применяются к выделенной области или к окну, обведённому под указателем до выделения; пока ничего не выделено, правая кнопка выходит из режима захвата. При аннотировании правая кнопка отменяет текущий штрих, другие действия мыши приостанавливаются; Esc очищает выделение, чтобы вы могли выбрать снова.</translation>
+        <source>选好区域后，或鼠标框住窗口时，使用以下动作；还没选区时右键退出截图。双击左键只在选区内生效（选区外单击用于扩大选区）；中键、侧键和右键在选区外也能触发。标注时右键撤回当前笔画，其他鼠标动作暂停；Esc 可取消选区、重新框选。</source>
+        <translation>Эти действия применяются к выделенной области или к окну под указателем до выделения; пока ничего не выделено, правая кнопка выходит из режима захвата. Двойной щелчок левой кнопкой работает только внутри области (одиночный щелчок снаружи расширяет её); средняя, боковые и правая кнопки срабатывают и снаружи. При аннотировании правая кнопка отменяет текущий штрих, остальные действия мыши приостанавливаются; Esc очищает выделение, чтобы выбрать снова.</translation>
     </message>
     <message>
         <source>识别出的文字可直接复制、送到 Win顺 搜索，或用网页搜索列表中的第一个网站查询。</source>
@@ -3167,6 +3215,62 @@
     <message>
         <source>复制译文</source>
         <translation>Копировать перевод</translation>
+    </message>
+    <message>
+        <source>复制此段译文</source>
+        <translation>Копировать перевод блока</translation>
+    </message>
+    <message>
+        <source>复制全部译文</source>
+        <translation>Копировать весь перевод</translation>
+    </message>
+    <message>
+        <source>重新翻译</source>
+        <translation>Перевести снова</translation>
+    </message>
+    <message>
+        <source>已复制此段译文</source>
+        <translation>Перевод блока скопирован</translation>
+    </message>
+    <message>
+        <source>已复制全部译文</source>
+        <translation>Весь перевод скопирован</translation>
+    </message>
+    <message>
+        <source>自动（中⇄英，日/韩→中）</source>
+        <translation>Авто (ZH⇄EN, JA/KO→ZH)</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Китайский</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>Английский</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Японский</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Корейский</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>Французский</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>Немецкий</translation>
+    </message>
+    <message>
+        <source>西班牙文</source>
+        <translation>Испанский</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Русский</translation>
     </message>
     <message>
         <source>收起译文</source>
@@ -4454,6 +4558,62 @@
         <translation>Копировать перевод</translation>
     </message>
     <message>
+        <source>复制此段译文</source>
+        <translation>Копировать перевод блока</translation>
+    </message>
+    <message>
+        <source>复制全部译文</source>
+        <translation>Копировать весь перевод</translation>
+    </message>
+    <message>
+        <source>重新翻译</source>
+        <translation>Перевести снова</translation>
+    </message>
+    <message>
+        <source>已复制此段译文</source>
+        <translation>Перевод блока скопирован</translation>
+    </message>
+    <message>
+        <source>已复制全部译文</source>
+        <translation>Весь перевод скопирован</translation>
+    </message>
+    <message>
+        <source>自动（中⇄英，日/韩→中）</source>
+        <translation>Авто (ZH⇄EN, JA/KO→ZH)</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Китайский</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>Английский</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Японский</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Корейский</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>Французский</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>Немецкий</translation>
+    </message>
+    <message>
+        <source>西班牙文</source>
+        <translation>Испанский</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Русский</translation>
+    </message>
+    <message>
         <source>关闭其他</source>
         <translation>Закрыть остальные</translation>
     </message>
@@ -4908,6 +5068,50 @@
         <translation>Сделано и сразу закреплено на экране</translation>
     </message>
     <message>
+        <source>正在识别文字…</source>
+        <translation>Распознавание текста…</translation>
+    </message>
+    <message>
+        <source>正在翻译 %1/%2…</source>
+        <translation>Перевод %1/%2…</translation>
+    </message>
+    <message>
+        <source>图片里没有找到文字</source>
+        <translation>Текст на изображении не найден</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>翻译插件已关闭</source>
+        <translation>Плагин перевода отключён</translation>
+    </message>
+    <message>
+        <source>未安装翻译插件</source>
+        <translation>Плагин перевода не установлен</translation>
+    </message>
+    <message>
+        <source>打开翻译插件…</source>
+        <translation>Включить перевод…</translation>
+    </message>
+    <message>
+        <source>安装翻译插件…</source>
+        <translation>Установить перевод…</translation>
+    </message>
+    <message>
+        <source>请先设置翻译服务</source>
+        <translation>Сначала настройте сервис перевода</translation>
+    </message>
+    <message>
+        <source>设置翻译服务…</source>
+        <translation>Настроить…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
         <source>选好它，接着标注或调整</source>
         <translation>Выбрано для вас, для аннотирования или корректировки</translation>
     </message>
@@ -5122,6 +5326,14 @@
     <message>
         <source>截图没能保存</source>
         <translation>Скриншот не удалось сохранить</translation>
+    </message>
+    <message>
+        <source>截图没能自动保存</source>
+        <translation>Не удалось автосохранить скриншот</translation>
+    </message>
+    <message>
+        <source>%1。请检查截图设置里的保存文件夹权限或磁盘空间；如仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>%1. Проверьте права доступа и свободное место в папке сохранения скриншотов в настройках; если проблема сохраняется, экспортируйте WinShun-diagnostics.zip в «Настройки › Основные › Журналы диагностики» и отправьте разработчику.</translation>
     </message>
     <message>
         <source>没能保存到原文件</source>
@@ -5603,6 +5815,77 @@
     <message>
         <source>%1 × %2 · %3</source>
         <translation>%1 × %2 · %3</translation>
+    </message>
+</context>
+<context>
+    <name>ws::capture::PinTranslateBar</name>
+    <message>
+        <source>自动</source>
+        <translation>Авто</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>ZH</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>EN</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>JA</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>KO</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>FR</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>DE</translation>
+    </message>
+    <message>
+        <source>西文</source>
+        <translation>ES</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>RU</translation>
+    </message>
+    <message>
+        <source>原文</source>
+        <translation>Ориг</translation>
+    </message>
+    <message>
+        <source>译文</source>
+        <translation>Перев</translation>
+    </message>
+    <message>
+        <source>正在翻译…</source>
+        <translation>Перевод…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
+        <source>设置翻译…</source>
+        <translation>Настроить…</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Повтор</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>Копия</translation>
+    </message>
+    <message>
+        <source>对照</source>
+        <translation>Сравн.</translation>
     </message>
 </context>
 </TS>

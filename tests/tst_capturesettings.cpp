@@ -1559,6 +1559,66 @@ private slots:
         settings.setCapturePresentHotkey(u"Ctrl+Alt+P"_s);
         QVERIFY(settings.presentHotkeyClash().contains(u"隐藏 / 显示全部贴图"_s));
     }
+
+    // GitHub #855: default screenshot corner radius persists and clamps out-of-range values.
+    void defaultCornerRadiusPersistsAndClamps()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(u"capture.ini"_s);
+        QCOMPARE(CaptureOptions::load(file).cornerRadius, 0);
+
+        ws::captureplugin::CaptureSettings settings(file);
+        QCOMPARE(settings.captureCornerRadius(), 0);
+        QSignalSpy changed(&settings, &ws::captureplugin::CaptureSettings::changed);
+        settings.setCaptureCornerRadius(12);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(CaptureOptions::load(file).cornerRadius, 12);
+
+        // Clamps above max and below zero both via setter and hand-edited INI.
+        settings.setCaptureCornerRadius(999);
+        QCOMPARE(settings.captureCornerRadius(), ws::capture::kMaxCornerRadius);
+        settings.setCaptureCornerRadius(-5);
+        QCOMPARE(settings.captureCornerRadius(), 0);
+        QCOMPARE(CaptureOptions::load(file).cornerRadius, 0); // flush async write before raw QSettings edits
+
+        {
+            QSettings raw(file, QSettings::IniFormat);
+            raw.setValue(u"Capture/CornerRadius"_s, 200);
+            raw.sync();
+        }
+        QCOMPARE(CaptureOptions::load(file).cornerRadius, ws::capture::kMaxCornerRadius);
+        {
+            QSettings raw(file, QSettings::IniFormat);
+            raw.setValue(u"Capture/CornerRadius"_s, -10);
+            raw.sync();
+        }
+        QCOMPARE(CaptureOptions::load(file).cornerRadius, 0);
+    }
+
+    // GitHub #853: automatic screenshot saving defaults to off and persists cleanly.
+    void autoSavePersists()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(u"capture.ini"_s);
+        QCOMPARE(CaptureOptions::load(file).autoSave, false);
+
+        ws::captureplugin::CaptureSettings settings(file);
+        QCOMPARE(settings.captureAutoSave(), false);
+        QSignalSpy changed(&settings, &ws::captureplugin::CaptureSettings::changed);
+        settings.setCaptureAutoSave(true);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(settings.captureAutoSave(), true);
+        QCOMPARE(CaptureOptions::load(file).autoSave, true);
+
+        settings.setCaptureAutoSave(true); // no-op: no extra signal
+        QCOMPARE(changed.count(), 1);
+
+        settings.setCaptureAutoSave(false);
+        QCOMPARE(changed.count(), 2);
+        QCOMPARE(CaptureOptions::load(file).autoSave, false);
+    }
 };
 
 QTEST_GUILESS_MAIN(CaptureSettingsTest)

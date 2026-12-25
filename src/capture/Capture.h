@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AnnotationFormat.h"
+#include "CaptureAutoSave.h"
 #include "CaptureDiagnostics.h"
 #include "CaptureHistory.h"
 #include "CaptureSession.h"
@@ -113,15 +114,19 @@ public:
         std::function<void(const QString&)> copyColor; // C: "#RRGGBB"
         std::function<SavePrefs()> savePrefs;
         std::function<void(const QString& path, const QString& error)> saved; // Ctrl+S
+        // Auto-save (#853) finished off the GUI thread: empty `error` is silent success;
+        // non-empty `error` + `stage` lets the app log diagnostics and notify the user.
+        std::function<void(const QString& path, const QString& error, const QString& stage)> autoSaved;
         std::function<void()> ended; // the overlays are gone and the memory let go of
         // 识别文字: the picture, the scale of the monitor it was on, where it
         // is on the screen (physical; the OCR window goes beside it).
         std::function<void(const QImage&, double dpr, const QRect& where)> ocr;
         // 识别文字并复制 / 搜索 / 网页搜索 (the mouse buttons' choices): read, then go
         // on at once with `then` (OcrCopy, OcrSearch or OcrWeb) without the window;
-        // OcrTranslate: a pin with them translated in place (the app decides; the window when that cannot be).
+        // OcrTranslate: a pin with them translated in place (reusing `read` when
+        // smartPrescan already scanned the selection so OCR takes 0 ms).
         // Also what triggerOcr(OcrPurpose::Translate) (#356) hands over, as its picking ends.
-        std::function<void(const QImage&, double dpr, const QRect& where, CaptureSession::Action then)> ocrThen;
+        std::function<void(const QImage&, double dpr, const QRect& where, CaptureSession::Action then, const Read& read)> ocrThen;
         // 公式识别 (Shift+F): the picture and where it is on the screen (physical; the formula window goes beside it).
         std::function<void(const QImage&, const QRect& where)> formula;
         // 识别屏幕文字 (triggerOcr, #198): the region picked, to be read and its
@@ -189,6 +194,8 @@ public:
     void setGridLines(bool on) { m_session.setGridLines(on); }
     // How thick the frame round the selection is, the long screenshot's and the recording's too ([Capture] LineWeight, #823).
     void setLineWeight(LineWeight weight);
+    // Default picture corner radius in pixels for each new capture ([Capture] CornerRadius, #855).
+    void setDefaultCornerRadius(int pixels) { m_session.setDefaultCornerRadius(pixels); }
     void setMagnifier(bool on)
     {
         m_session.setMagnifier(on);
@@ -214,6 +221,9 @@ public:
     // A save folder was chosen: Save goes straight into it, 另存为… asks (#194).
     // The long screenshot's save key alike.
     void setSaveDirect(bool on);
+    // Automatically save a background copy to the configured folder when a
+    // screenshot is copied, pinned, hung, or a long screenshot finishes (#853).
+    void setAutoSave(bool on) { m_autoSave = on; }
     // The mouse cursor drawn into the frozen picture ([Capture] IncludeCursor).
     void setIncludeCursor(bool on) { m_includeCursor = on; }
     // On an HDR monitor, saving writes an HDR file (.jxr) beside the PNG too
@@ -333,6 +343,7 @@ public:
     void save(const QImage& image, const QString& path = {}, std::shared_ptr<const HdrPixels> hdr = {});
 
 private:
+    void enqueueAutoSave(const QImage& image, std::shared_ptr<const HdrPixels> hdr = {});
     enum class State { Idle, Waiting, Showing, ChoosingSave, Closing };
     struct Overlay {
         QPointer<QScreen> screen;
@@ -450,6 +461,7 @@ private:
     QElapsedTimer m_clock; // since the hotkey
     bool m_includeCursor = false;
     bool m_hdrFile = false;
+    bool m_autoSave = false;
     bool m_detectElements = true;
     std::unique_ptr<ElementReader> m_elements; // made with the first question of a capture
     std::unique_ptr<UiaProbe> m_uia; // made with the first question of a capture
@@ -582,6 +594,7 @@ private:
     QTimer m_hideTimeout;
     QTimer m_rebuild;
     std::jthread m_saver; // last: joined first
+    AutoSaveQueue m_autoSaver;
 };
 
 } // namespace ws::capture

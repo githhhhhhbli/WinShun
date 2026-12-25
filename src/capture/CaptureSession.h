@@ -342,6 +342,10 @@ public:
     // saved, pinned, hung (CopyPin is a copy that also pins). Not what is read,
     // or taken on to record or scroll.
     static bool roundsPicture(Action action);
+    // What auto-save (#853) writes a background copy for: capture outputs that
+    // produce a screenshot without already writing a file (copy, pin, hang).
+    // Never manual saves, OCR-only flows, or actions that leave no picture yet.
+    static bool autoSavesPicture(Action action, bool ocrOnly = false);
     static constexpr int kLongMinimum = 48;
     static constexpr int kSelectionHistoryLimit = 10;
     // The "screen" of a selection over more than one monitor (GitHub #409):
@@ -506,6 +510,9 @@ public:
     bool ratioLocked() const { return !m_ratio.isEmpty(); }
     QSize ratio() const { return m_ratio; }
     int cornerRadius() const { return m_cornerRadius; }
+    int defaultCornerRadius() const { return m_defaultCornerRadius; }
+    // Default corner radius for each new capture (0..kMaxCornerRadius; #855).
+    void setDefaultCornerRadius(int pixels);
     // 0 to kMaxCornerRadius (RoundedCorners.h); the toolbar button goes to the next step.
     Q_INVOKABLE void setCornerRadius(int pixels);
     Q_INVOKABLE void stepCornerRadius();
@@ -792,6 +799,7 @@ private:
     bool m_switchNotice = false; // the notice up is Tab's (switchPicking): a press that picks puts it away
     bool m_sizeEditing = false;
     QSize m_ratio; // the shape held; empty: none
+    int m_defaultCornerRadius = 0; // pixels of the picture; restored for each new capture (#855)
     int m_cornerRadius = 0; // pixels of the picture; for this capture only
     bool m_cursorShown = false;
     bool m_cursorAvailable = false;

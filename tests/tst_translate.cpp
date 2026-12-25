@@ -2071,10 +2071,12 @@ bank,[bæŋk],"n. a financial institution\nn. land beside a river","n. 银行\n[
         };
         row("latin", "hello world", "auto", "zh");
         row("chinese", "你好", "auto", "en");
-        row("mixed", "buy 苹果 now", "auto", "en");
-        row("kana", "こんにちは", "auto", "en");
-        row("katakana", "コーヒー", "auto", "en");
-        row("hangul", "안녕하세요", "auto", "en");
+        row("mixed chinese dominant", "buy 苹果 now", "auto", "en");
+        row("english with stray chinese", "Click Settings to configure your account 登录", "auto", "zh");
+        row("kana", "こんにちは", "auto", "zh");
+        row("katakana", "コーヒー", "auto", "zh");
+        row("japanese mixed", "設定を開く", "auto", "zh");
+        row("hangul", "안녕하세요", "auto", "zh");
         row("extension A", "\xE3\x90\x80", "auto", "en");
         row("accents are latin", "café déjà vu", "auto", "zh");
         row("symbols", "→ 1 + 1 = 2 …", "auto", "zh");
@@ -2385,6 +2387,9 @@ bank,[bæŋk],"n. a financial institution\nn. land beside a river","n. 银行\n[
         QCOMPARE(QString::fromStdString(a.text), QString::fromUtf8("[1] 保存\n[2] 取消"));
         a = tr::parseAnswer(openai(), chat("[\"a\", 2]"), true);
         QCOMPARE(QString::fromStdString(a.text), QString::fromUtf8("[\"a\", 2]"));
+        // Leading/middle empty strings keep their line slots so multi-block translation stays aligned.
+        a = tr::parseAnswer(openai(), chat("[\"\", \"保存\", \"\", \"取消\"]"), true);
+        QCOMPARE(QString::fromStdString(a.text), QString::fromUtf8("\n保存\n\n取消"));
 
         // Microsoft and DeepL: a text each, a translation each.
         tr::Settings microsoft = openai();
@@ -2859,6 +2864,75 @@ bank,[bæŋk],"n. a financial institution\nn. land beside a river","n. 银行\n[
         const Json first = plugin.item(2, 0);
         QCOMPARE(first["id"].toString(), std::string("setup"));
         QCOMPARE(first["open"]["url"].toString(), std::string("winshun:settings"));
+
+        plugin.send("shutdown", Json::Object {}, 99);
+        QVERIFY(QTest::qWaitFor([&] { return plugin.process.state() == QProcess::NotRunning; }));
+    }
+
+    // Concurrent command queries (e.g. screenshot translation batches / per-block fallback)
+    // must not cancel each other, and repeated identical command queries hit the LRU cache.
+    void concurrentCommandQueriesAndCache()
+    {
+        int requests = 0;
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
+            while (QTcpSocket* socket = server.nextPendingConnection()) {
+                auto buf = std::make_shared<QByteArray>();
+                QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket, buf, &requests] {
+                    buf->append(socket->readAll());
+                    const int sep = buf->indexOf("\r\n\r\n");
+                    if (sep < 0)
+                        return;
+                    const QByteArray raw = *buf;
+                    const int clPos = raw.toLower().indexOf("content-length:");
+                    int need = 0;
+                    if (clPos >= 0 && clPos < sep) {
+                        const int end = raw.indexOf("\r\n", clPos);
+                        need = raw.mid(clPos + 15, end - clPos - 15).trimmed().toInt();
+                    }
+                    if (raw.size() - (sep + 4) < need)
+                        return;
+                    const QByteArray reqBody = raw.mid(sep + 4, need);
+                    ++requests;
+                    const QByteArray answer = reqBody.contains("alpha") ? QByteArray("阿尔法") : QByteArray("贝塔");
+                    const QByteArray body = "{\"choices\":[{\"message\":{\"content\":\"" + answer + "\"}}]}";
+                    // Delay replies slightly so two concurrent command requests genuinely overlap in flight.
+                    QTimer::singleShot(120, socket, [socket, body] {
+                        socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
+                            + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                        socket->disconnectFromHost();
+                    });
+                });
+            }
+        });
+
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        Runner plugin;
+        QVERIFY(plugin.process.waitForStarted(3000));
+        const std::string endpoint = "http://127.0.0.1:" + std::to_string(server.serverPort()) + "/v1";
+        plugin.send("initialize", Json::Object {
+            {"dataDir", data.path().toStdString()},
+            {"locale", "zh"},
+            {"settings", Json::Object {{"provider", "openai"}, {"endpoint", endpoint}, {"model", "mock"}}},
+        }, 1);
+        QVERIFY(plugin.answered(1));
+
+        // Fire two command queries back-to-back without waiting for the first to finish.
+        plugin.send("query", Json::Object {{"queryId", 20}, {"command", "tr"}, {"source", "command"}, {"text", "alpha"}}, 2);
+        plugin.send("query", Json::Object {{"queryId", 21}, {"command", "tr"}, {"source", "command"}, {"text", "beta"}}, 3);
+        QVERIFY(plugin.answered(2, 5000));
+        QVERIFY(plugin.answered(3, 5000));
+        QCOMPARE(QString::fromStdString(plugin.item(2, 0)["copy"].toString()), u"阿尔法"_s);
+        QCOMPARE(QString::fromStdString(plugin.item(3, 0)["copy"].toString()), u"贝塔"_s);
+        QCOMPARE(requests, 2);
+
+        // Repeat the exact same query: served immediately from the command LRU cache (0 extra HTTP calls).
+        plugin.send("query", Json::Object {{"queryId", 22}, {"command", "tr"}, {"source", "command"}, {"text", "alpha"}}, 4);
+        QVERIFY(plugin.answered(4, 3000));
+        QCOMPARE(QString::fromStdString(plugin.item(4, 0)["copy"].toString()), u"阿尔法"_s);
+        QCOMPARE(requests, 2);
 
         plugin.send("shutdown", Json::Object {}, 99);
         QVERIFY(QTest::qWaitFor([&] { return plugin.process.state() == QProcess::NotRunning; }));
