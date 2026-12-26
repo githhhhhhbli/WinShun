@@ -1307,6 +1307,14 @@ private slots:
     // instead of colliding and rolling back.
     void helperAvoidsLockedLeftoverBackup()
     {
+        // CreateProcess inherits the parent token, including on elevated CI runners.
+        HANDLE token = nullptr;
+        QVERIFY(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        const auto closeToken = qScopeGuard([token] { ::CloseHandle(token); });
+        TOKEN_ELEVATION parentElevation {};
+        DWORD elevationSize = 0;
+        QVERIFY(::GetTokenInformation(token, TokenElevation, &parentElevation, sizeof(parentElevation), &elevationSize));
+        const bool expectedElevated = parentElevation.TokenIsElevated != 0;
         QTemporaryDir dir;
         const QString app = dir.filePath(u"app"_s);
         QVERIFY(QDir().mkpath(app + u"/.stage"_s));
@@ -1338,7 +1346,7 @@ private slots:
         qInfo().noquote() << u"helper log:\n"_s + QString::fromUtf8(readFile(log)).trimmed();
         QCOMPARE(helper.exitCode(), 0);
         QCOMPARE(readFile(app + u"/version.txt"_s), QByteArray("new"));
-        QCOMPARE(readFile(app + u"/data/ran.txt"_s), QByteArray("new normal"));
+        QCOMPARE(readFile(app + u"/data/ran.txt"_s), expectedElevated ? QByteArray("new elevated") : QByteArray("new normal"));
         QCOMPARE(readFile(app + u"/data/keep.txt"_s), QByteArray("the user's"));
         QVERIFY(!QFileInfo::exists(app + u"/.stage"_s));
         // The fresh backup folder created beside the locked one was removed on success.
@@ -1351,6 +1359,14 @@ private slots:
     // the helper waits for --pid to exit, swaps in the new files, and starts the new copy.
     void helperWaitsForRunningOldProcessBeforeSwap()
     {
+        // CreateProcess inherits the parent token, including on elevated CI runners.
+        HANDLE token = nullptr;
+        QVERIFY(::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token));
+        const auto closeToken = qScopeGuard([token] { ::CloseHandle(token); });
+        TOKEN_ELEVATION parentElevation {};
+        DWORD elevationSize = 0;
+        QVERIFY(::GetTokenInformation(token, TokenElevation, &parentElevation, sizeof(parentElevation), &elevationSize));
+        const bool expectedElevated = parentElevation.TokenIsElevated != 0;
         QTemporaryDir dir;
         const QString app = dir.filePath(u"app"_s);
         QVERIFY(QDir().mkpath(app + u"/.stage"_s));
@@ -1390,7 +1406,7 @@ private slots:
         qInfo().noquote() << u"helper log:\n"_s + QString::fromUtf8(logBytes).trimmed();
         QCOMPARE(helper.exitCode(), 0);
         QCOMPARE(readFile(app + u"/version.txt"_s), QByteArray("new"));
-        QCOMPARE(readFile(app + u"/data/ran.txt"_s), QByteArray("new normal"));
+        QCOMPARE(readFile(app + u"/data/ran.txt"_s), expectedElevated ? QByteArray("new elevated") : QByteArray("new normal"));
         QCOMPARE(readFile(app + u"/data/keep.txt"_s), QByteArray("the user's"));
         QVERIFY(!update::portableUpdateFailure(logBytes).has_value());
         const QString exePath = app + u"/WinShun.exe"_s;
