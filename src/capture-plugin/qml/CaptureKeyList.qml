@@ -15,6 +15,7 @@ QtObject {
     // editor has a use of its own for it (pinEditFinishes; the default E is the ellipse).
     property bool pin: false
     property bool hangable: false // the 晾衣绳 is on: its key is in the list
+    property bool fromLine: false // opened from 晾衣绳: hang updates that card in place
     property bool collageable: true // 加入拼图 can be done here (#802): its key is in the list
     property string pinEditKey: ""
     property bool pinEditFinishes: false
@@ -57,7 +58,8 @@ QtObject {
                                                           : qsTranslate("AnnotateToolbar", "另存为：选择保存位置")] : [],
              annot && annot.pinKeyText.length > 0 ? [annot.pinKeyText, qsTranslate("AnnotateToolbar", "贴图")] : [],
              hangable && annot && annot.hangKeyText.length > 0
-                 ? [annot.hangKeyText, qsTranslate("AnnotateToolbar", "挂到晾衣绳：挂在屏幕顶部，不改剪贴板")] : [],
+                 ? [annot.hangKeyText, fromLine ? qsTranslate("AnnotateToolbar", "更新回晾衣绳：替换绳上原图，保留位置、固定状态和标注，不改剪贴板")
+                                                : qsTranslate("AnnotateToolbar", "挂到晾衣绳：挂在屏幕顶部，不改剪贴板")] : [],
              collageable && annot && annot.collageKeyText.length > 0
                  ? [annot.collageKeyText, qsTranslate("AnnotateToolbar", "加入拼图：和别的截图、贴图排成一张，不改剪贴板")] : [])
     readonly property var overlayRows: [
@@ -73,6 +75,7 @@ QtObject {
         qsTr("框选 / 调选区时按住空格"), qsTr("选框保持大小，跟着鼠标走；松开空格，接着从新位置拉大小"),
         "F", qsTr("框选前按预设尺寸或比例框选；框选后输入尺寸、锁定比例、选预设"),
         "H", qsTranslate("AnnotateToolbar", "隐藏 / 显示工具条"),
+        qsTr("拖工具条左侧或空白处"), qsTr("把工具条移开，避免挡住要标注的位置"),
         "?、F1", qsTranslate("AnnotateToolbar", "显示 / 隐藏屏幕角落的快捷键提示（只管这次截图）"),
         "C、Shift", qsTranslate("AnnotateToolbar", "复制颜色并结束截图；单按 Shift 换颜色格式（HEX 带或不带 #、RGB、HSL）"),
         "Shift+C", qsTranslate("AnnotateToolbar", "识别选区里的文字并复制"),

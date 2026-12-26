@@ -182,7 +182,7 @@ struct Settings {
     // The user was asked under the dialog bar whether to go by itself (or set it in Settings): asked once.
     bool dialogAutoJumpAsked = false;
     QStringList dialogBarExcludedApps; // program files ("notepad.exe") whose file dialogs are left alone: no bar, no going by themselves
-    // explorer | totalcmd | dopus | xyplorer | pulse | onecommander | custom: where folders
+    // filemanager::kSettingNames: where folders
     // open and items are shown (shell::setFileManager); Explorer while the one
     // chosen is not installed. custom: by the command lines below (GitHub #23).
     // pulse: GitHub #41. onecommander: its public UI Automation interface.
@@ -192,6 +192,10 @@ struct Settings {
     // standing for it (pathtext::customCommand).
     QString fileManagerOpenCommand;
     QString fileManagerRevealCommand;
+    // Invoked by shortcut / double-tap from a file manager window: opening a
+    // folder or revealing a single item navigates that window's current tab
+    // in place instead of opening in the default file manager.
+    bool openInOriginTab = false;
     bool explorerMenu = true; // "用 Win顺 搜索此处" in Explorer's right-click menu (shellmenu::)
     bool explorerPinPicture = true; // "贴到屏幕（Win顺）" on pictures in Explorer's right-click menu (shellmenu::applyPinPicture)
     bool explorerHangPicture = true; // "挂到晾衣绳（Win顺）" under it (shellmenu::applyHangPicture)
@@ -605,7 +609,7 @@ struct Settings {
 
     // [Appearance]
     QString theme = QStringLiteral("system"); // system | light | dark
-    QString language = QStringLiteral("system"); // system | zh | en | ru
+    QString language = QStringLiteral("system"); // system | zh | zh_TW | en | ru
     QString transparency; // off | on: Mica behind the windows, where Windows 11 has it; defaults() picks by memory
     int glassTransparency = 50; // 0..100, liquid background; 50 preserves the theme's default
     int glassClarity = 50; // 0..100, liquid reading surfaces; higher is more opaque

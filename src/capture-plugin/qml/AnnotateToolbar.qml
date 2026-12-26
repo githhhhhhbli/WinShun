@@ -24,7 +24,7 @@ Item {
     property bool editor: false
     property bool movable: false
     property Item keyTarget: null
-    readonly property bool dragging: toolbarDrag.active
+    readonly property bool dragging: toolbarDrag.active || first.dragging || second.dragging
     property bool ocrAvailable: session ? session.ocrAvailable : false
     // The buttons the settings leave off (CaptureSession.hiddenButtons; the
     // editing window shows them all): their keys work all the same.
@@ -64,6 +64,8 @@ Item {
     property bool pinnable: true
     // 挂到晾衣绳 has a button: the 晾衣绳 is on (and in the editing window the picture is not a lent one).
     property bool hangable: session ? session.lineAvailable : false
+    // Opened from 晾衣绳: clicking the hanger button (or F4) updates that card in place; right-click hangs a new copy.
+    property bool fromLine: false
     // 加入拼图 has a button (#802): not in the editing window on a lent picture.
     property bool collageable: true
     // The toolbar's rows on the screen now (this one, and the style panel
@@ -91,6 +93,7 @@ Item {
         annot: bar.annot
         pin: bar.pin
         hangable: bar.hangable
+        fromLine: bar.fromLine
         collageable: bar.collageable
         pinEditKey: bar.pinEditKey
         pinEditFinishes: bar.pinEditFinishes
@@ -565,10 +568,14 @@ Item {
         ActionButton {
             objectName: "captureToolbarHang"
             glyph: bar.buttons.glyphs.hang
-            name: qsTr("挂到晾衣绳")
-            tipText: qsTr("挂到晾衣绳：挂在屏幕顶部，之后单击复制或拖进别的程序；不改剪贴板")
+            name: bar.fromLine ? qsTr("更新回晾衣绳") : qsTr("挂到晾衣绳")
+            acceptsRightClick: bar.fromLine
+            tipText: bar.fromLine
+                ? qsTr("更新回晾衣绳：替换绳上原图，保留位置、固定状态和标注；右键另挂一张，不改剪贴板")
+                : qsTr("挂到晾衣绳：挂在屏幕顶部，之后单击复制或拖进别的程序；不改剪贴板")
             tipKeys: bar.annot ? bar.annot.hangKeyText : ""
             onClicked: bar.act(CaptureSession.Hang)
+            onRightClicked: bar.act(CaptureSession.HangNew)
         }
     }
     Component {
@@ -810,6 +817,7 @@ Item {
     // One card of the toolbar: its buttons go into the row inside.
     component Card: Item {
         default property alias content: cardRow.data
+        readonly property alias dragging: cardBg.moving
 
         implicitWidth: cardRow.width + 2 * bar.pad
         implicitHeight: bar.buttonHeight + 2 * bar.pad
@@ -822,11 +830,45 @@ Item {
             dpr: bar.dpr
         }
 
-        MouseArea { // presses between the buttons stay here, not on the picture beneath
+        MouseArea { // presses between the buttons stay here; dragging empty margins/gaps moves the toolbar when movable
+            id: cardBg
+            property bool arming: false
+            property bool moving: false
+            property point pressScene: Qt.point(0, 0)
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            cursorShape: Qt.ArrowCursor
+            cursorShape: moving ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            onPressed: (mouse) => {
+                if (bar.movable && mouse.button === Qt.LeftButton) {
+                    arming = true
+                    moving = false
+                    pressScene = mapToItem(null, mouse.x, mouse.y)
+                }
+            }
+            onPositionChanged: (mouse) => {
+                if (!arming)
+                    return
+                const now = mapToItem(null, mouse.x, mouse.y)
+                const dx = now.x - pressScene.x
+                const dy = now.y - pressScene.y
+                if (!moving) {
+                    if (Math.hypot(dx, dy) < Qt.styleHints.startDragDistance)
+                        return
+                    moving = true
+                    bar.keysOpen = false
+                    bar.moveStarted()
+                }
+                bar.moveBy(dx, dy)
+            }
+            onReleased: {
+                arming = false
+                moving = false
+            }
+            onCanceled: {
+                arming = false
+                moving = false
+            }
             onWheel: (wheel) => { wheel.accepted = true }
         }
 

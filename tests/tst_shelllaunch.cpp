@@ -171,26 +171,43 @@ int xyplorerFixture(const QString& ready, const QString& stateFile)
 
 int tessoaFixture(const QString& ready, const QString& folderFile)
 {
-    const HWND window = ::CreateWindowExW(WS_EX_NOACTIVATE, L"STATIC", L"Tessoa fixture", WS_OVERLAPPED,
-        0, 0, 100, 100, nullptr, nullptr, nullptr, nullptr);
-    if (!window) return 1;
-    const auto destroy = qScopeGuard([&] { ::DestroyWindow(window); });
+    WNDCLASSEXW helperClass {sizeof helperClass};
+    helperClass.lpfnWndProc = ::DefWindowProcW;
+    helperClass.hInstance = ::GetModuleHandleW(nullptr);
+    helperClass.lpszClassName = L"Winit Thread Event Target";
+    ::RegisterClassExW(&helperClass);
+    const HWND helper = ::CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"Winit Thread Event Target", L"",
+        WS_POPUP | WS_VISIBLE, -32000, -32000, 15, 15, nullptr, nullptr, helperClass.hInstance, nullptr);
+    const HWND window = ::CreateWindowExW(WS_EX_NOACTIVATE, L"STATIC", L"Tessoa fixture", WS_OVERLAPPED | WS_VISIBLE,
+        -32000, -32000, 100, 100, nullptr, nullptr, nullptr, nullptr);
+    if (!helper || !window) {
+        if (helper) ::DestroyWindow(helper);
+        if (window) ::DestroyWindow(window);
+        return 1;
+    }
+    const auto destroy = qScopeGuard([&] {
+        ::DestroyWindow(window);
+        ::DestroyWindow(helper);
+    });
     const std::wstring name = L"\\\\.\\pipe\\tessoa.q." + std::to_wstring(::GetCurrentProcessId());
     ws::win32::UniqueHandle pipe(::CreateNamedPipeW(name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 0, nullptr));
     if (!pipe.valid()) return 2;
     QFile signal(ready);
     if (!signal.open(QIODevice::WriteOnly)) return 3;
-    signal.write(QByteArray::number(reinterpret_cast<quintptr>(window)));
+    signal.write(QByteArray::number(reinterpret_cast<quintptr>(window)) + '\n'
+        + QByteArray::number(reinterpret_cast<quintptr>(helper)));
     signal.close();
-    for (int i = 0; i < 2; ++i) {
+    const QByteArray suffix = "\nhwnd " + QByteArray::number(reinterpret_cast<quintptr>(window)) + '\n';
+    for (int i = 0; i < 13; ++i) {
         if (!::ConnectNamedPipe(pipe.get(), nullptr) && ::GetLastError() != ERROR_PIPE_CONNECTED) return 4;
         quint32 length = 0;
         DWORD done = 0;
         if (!::ReadFile(pipe.get(), &length, 4, &done, nullptr) || done != 4 || length > 256) return 5;
         QByteArray request(length, Qt::Uninitialized);
         if (!::ReadFile(pipe.get(), request.data(), length, &done, nullptr) || done != length) return 6;
-        if (request != QByteArray("v 1\nop query-cwd\nhwnd ") + QByteArray::number(reinterpret_cast<quintptr>(window)) + '\n') return 7;
+        const bool ok = request == ("v 1\nop query-cwd" + suffix) || request == ("v 1\nop query-tabs" + suffix);
+        if (!ok) return 7;
         QFile content(folderFile);
         if (!content.open(QIODevice::ReadOnly)) return 8;
         const QByteArray answer = content.readAll();
@@ -1382,14 +1399,119 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(ready).size() > 0, 5000);
         QFile handshake(ready);
         QVERIFY(handshake.open(QIODevice::ReadOnly));
-        const HWND window = reinterpret_cast<HWND>(handshake.readAll().toULongLong());
+        const QList<QByteArray> handles = handshake.readAll().split('\n');
+        QCOMPARE(handles.size(), 2);
+        const HWND window = reinterpret_cast<HWND>(handles[0].toULongLong());
+        const HWND helper = reinterpret_cast<HWND>(handles[1].toULongLong());
         QVERIFY(ws::filemanager::kindOf(window) == ws::filemanager::Kind::Tessoa);
+        QVERIFY(!ws::filemanager::kindOf(helper).has_value());
         QCOMPARE(QString::fromStdWString(ws::filemanager::frontFolder(window)), folder);
         QVERIFY(state.open(QIODevice::WriteOnly | QIODevice::Truncate));
         state.close(); // Tessoa's next active tab is a virtual page.
-        QVERIFY(ws::filemanager::frontFolder(window).empty());
-        QVERIFY(child.waitForFinished(5000));
+        QVERIFY(ws::filemanager::frontFolder(window).empty()); // #2
+        // Our test copy lacks the tessoa-file-app-api=1 Comments resource, so
+        // program() must refuse to pick it (an installed copy on the host may still be returned).
+        const std::wstring foundProgram = ws::filemanager::program(ws::filemanager::Kind::Tessoa);
+        QVERIFY(foundProgram.empty() || ::_wcsicmp(foundProgram.c_str(), executable.toStdWString().c_str()) != 0);
+        QCOMPARE(ws::tessoa::tabs(window).api, 1); // #3: empty frame -> API 1 peer
+        QVERIFY(state.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        state.write("api 2\ntab 15 c " + folder.toUtf8() + "\ntab 42 v \\\\nas\\share\ntab 9 b C:\\work\n");
+        state.close();
+        const auto listing = ws::tessoa::tabs(window); // #4
+        QCOMPARE(listing.api, 2);
+        QCOMPARE(listing.tabs.size(), 3u);
+        QCOMPARE(listing.tabs[0].path, folder);
+        QCOMPARE(listing.tabs[1].path, u"\\\\nas\\share"_s);
+        QCOMPARE(listing.tabs[2].state, u'b');
+        // openFolders() marks current tab automatic and other panes/background tabs manualOnly.
+        {
+            const std::vector<ws::filemanager::Folder> open = ws::filemanager::openFolders(); // #5
+            const auto find = [&](const QString& target) {
+                return std::ranges::find_if(open, [&](const ws::filemanager::Folder& f) {
+                    return f.shownIn == ws::filemanager::Kind::Tessoa && QString::fromStdWString(f.path) == target;
+                });
+            };
+            const auto cur = find(folder);
+            const auto pane = find(u"\\\\nas\\share"_s);
+            const auto bg = find(u"C:\\work"_s);
+            QVERIFY(cur != open.end() && !cur->manualOnly);
+            QVERIFY(pane != open.end() && pane->manualOnly);
+            QVERIFY(bg != open.end() && bg->manualOnly);
+            QVERIFY(cur < pane && pane < bg);
+        }
+        // Virtual page in front (no 'c' row): only manualOnly background suggestions.
+        QVERIFY(state.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        state.write("api 2\ntab 9 b " + folder.toUtf8() + "\n");
+        state.close();
+        {
+            const std::vector<ws::filemanager::Folder> open = ws::filemanager::openFolders(); // #6
+            const auto it = std::ranges::find_if(open, [&](const ws::filemanager::Folder& f) {
+                return f.shownIn == ws::filemanager::Kind::Tessoa && QString::fromStdWString(f.path) == folder;
+            });
+            QVERIFY(it != open.end() && it->manualOnly);
+        }
+        const QString log = fixture.filePath(u"tessoa-call.json"_s);
+        const auto call = [&] {
+            QFile result(log);
+            if (!result.open(QIODevice::ReadOnly))
+                return QJsonArray();
+            return QJsonDocument::fromJson(result.readAll()).array();
+        };
+        QVERIFY(ws::tessoa::navigate(window, folder.toStdWString(), true)); // #7
+        const auto tab = u"--in-tab=%1"_s.arg(reinterpret_cast<quintptr>(window));
+        QTRY_COMPARE(call(), QJsonArray({u"--reveal-window="_s + folder, tab}));
+        QVERIFY(state.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        state.write("api 3\n"); // even on a virtual page the API level is known
+        state.close();
+        QVERIFY(ws::tessoa::navigate(window, folder.toStdWString(), false)); // #8
+        QTRY_COMPARE(call(), QJsonArray({u"--open-window="_s + folder, tab}));
+        QVERIFY(!ws::tessoa::navigate(window, folder.toStdWString(), false, ws::tessoa::Target::Picker)); // #9: not tessoa.picker
+        // Scoped navigate must report failure on non-zero exit code or stalled forwarder.
+        {
+            QFile failMarker(fixture.filePath(u"tessoa-fail"_s));
+            QVERIFY(failMarker.open(QIODevice::WriteOnly));
+            failMarker.close();
+            QVERIFY(!ws::tessoa::navigate(window, folder.toStdWString(), false)); // #10
+            QVERIFY(QFile::remove(fixture.filePath(u"tessoa-fail"_s)));
+        }
+        {
+            const QString hangMarkerPath = fixture.filePath(u"tessoa-hang"_s);
+            const QString hangDonePath = fixture.filePath(u"tessoa-hang-done"_s);
+            QFile hangMarker(hangMarkerPath);
+            QVERIFY(hangMarker.open(QIODevice::WriteOnly));
+            hangMarker.close();
+            QVERIFY(!ws::tessoa::navigate(window, folder.toStdWString(), false)); // #11: timeout must fail scoped call
+            QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(hangDonePath), 3000);
+            QVERIFY(QFile::remove(hangMarkerPath));
+        }
+        // Unified goToInWindow for Tessoa: folder opens in-tab, item reveals in-tab.
+        const QString item = QDir::toNativeSeparators(QDir(folder).filePath(u"note.txt"_s));
+        QVERIFY(ws::filemanager::goToInWindow(ws::filemanager::Kind::Tessoa, window, window, folder.toStdWString())); // #12
+        QTRY_COMPARE(call(), QJsonArray({u"--open-window="_s + folder, tab}));
+        QVERIFY(ws::filemanager::goToInWindow(
+            ws::filemanager::Kind::Tessoa, window, window, folder.toStdWString(), item.toStdWString())); // #13
+        QTRY_COMPARE(call(), QJsonArray({u"--reveal-window="_s + item, tab}));
+        QVERIFY(child.state() == QProcess::NotRunning || child.waitForFinished(5000));
         QCOMPARE(child.exitCode(), 0);
+        QVERIFY(ws::tessoa::launch(executable.toStdWString(), folder.toStdWString(), false));
+        QTRY_COMPARE(call(), QJsonArray({u"--open-window="_s + folder}));
+    }
+
+    void tessoaTabRows()
+    {
+        const auto result = ws::tessoa::parseTabs(u"api 3\ntab 1 v D:\\Other pane\ntab 2 b C:\\Background\n"
+            "tab 3 c relative\ntab x c C:\\bad\ntab 5 ? C:\\bad\ntab 6 c C:\\bad\r\n"_s);
+        QCOMPARE(result.api, 3);
+        QCOMPARE(result.tabs.size(), 2u);
+        QCOMPARE(result.tabs.front().state, u'v'); // no invented current folder
+        QCOMPARE(result.tabs.front().path, u"D:\\Other pane"_s);
+        QCOMPARE(ws::tessoa::parseTabs(u"api 2"_s).api, 2); // single-line answer without trailing newline
+        QCOMPARE(ws::tessoa::parseTabs(u"api 2\n"_s).api, 2);
+        QCOMPARE(ws::tessoa::parseTabs(u"api 1\n"_s).api, 0);
+        QCOMPARE(ws::tessoa::parseTabs(u"api 3broken\n"_s).api, 0);
+        QCOMPARE(ws::tessoa::parseTabs(u"tab 7 c C:\\stale\n"_s).api, 0);
+        QCOMPARE(ws::tessoa::parseTabs(QString()).api, 0);
+        QCOMPARE(ws::tessoa::parseTabs(QStringLiteral("")).api, 1);
     }
 
     // Rustyfiles (GitHub #549): its main window known, its popups not; what its
@@ -1452,10 +1574,12 @@ private slots:
         QVERIFY(ws::filemanager::openFolder(ws::filemanager::Kind::Rustyfiles, behind.toStdWString()));
         QVERIFY(ws::filemanager::goToInFront(ws::filemanager::Kind::Rustyfiles, front.toStdWString()));
         QVERIFY(ws::filemanager::reveal(ws::filemanager::Kind::Rustyfiles, {targetFile.toStdWString()}));
-        QTRY_VERIFY_WITH_TIMEOUT(readLoggedCalls().size() >= 3, 5000);
+        QVERIFY(ws::filemanager::goToInWindow(ws::filemanager::Kind::Rustyfiles, window, window, second.toStdWString()));
+        QTRY_VERIFY_WITH_TIMEOUT(readLoggedCalls().size() >= 4, 5000);
         const QStringList logged = readLoggedCalls();
         QVERIFY(logged.contains(behind));
         QVERIFY(logged.contains(front));
+        QVERIFY(logged.contains(second));
         QVERIFY(logged.contains(u"--select|"_s + targetFile));
 
         // Two windows, neither active (dialog in front), listed in reverse Z-order
@@ -2341,6 +2465,24 @@ private slots:
         const QStringList withRoot {u"C:\\"_s, u"C:\\a.txt"_s};
         QCOMPARE(ws::shell::prepareRecyclePaths(withRoot), QStringList {u"C:\\"_s});
     }
+
+    void launchWorkingDirectoryAndDefaultBrowser()
+    {
+        // Portable programs and shortcuts get their own directory as CWD; shell IDs and bare names stay empty.
+        QCOMPARE(ws::shell::launchWorkingDirectory(uR"(D:\Program Files (x86)\Vial\Vial.exe)"_s),
+            uR"(D:\Program Files (x86)\Vial)"_s);
+        QCOMPARE(ws::shell::launchWorkingDirectory(u"D:/Tools/App/Tool.lnk"_s), uR"(D:\Tools\App)"_s);
+        QCOMPARE(ws::shell::launchWorkingDirectory(u"shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"_s), QString());
+        QCOMPARE(ws::shell::launchWorkingDirectory(u"shell:MyComputerFolder"_s), QString());
+        QCOMPARE(ws::shell::launchWorkingDirectory(u"notepad.exe"_s), QString());
+        QCOMPARE(ws::shell::launchWorkingDirectory(QString()), QString());
+
+        // Windows default browser resolves to an existing executable with a readable display name.
+        const QString browser = ws::shell::defaultBrowserProgram();
+        QVERIFY2(!browser.isEmpty(), "Expected a registered default https/http browser on Windows");
+        QVERIFY(QFileInfo::exists(browser));
+        QVERIFY(!ws::shell::browserDisplayName(browser).isEmpty());
+    }
 };
 
 int main(int argc, char** argv)
@@ -2354,6 +2496,21 @@ int main(int argc, char** argv)
         return xyplorerFixture(args[2], args[3]);
     if (args.size() == 4 && args[1] == u"--tessoa-fixture")
         return tessoaFixture(args[2], args[3]);
+    if (args.size() >= 2 && (args[1].startsWith(u"--reveal-window=") || args[1].startsWith(u"--open-window="))) {
+        const QDir dir(QCoreApplication::applicationDirPath());
+        if (dir.exists(u"tessoa-hang"_s)) {
+            ::Sleep(3900);
+            QFile done(dir.filePath(u"tessoa-hang-done"_s));
+            if (done.open(QIODevice::WriteOnly))
+                done.write("1");
+            return 0;
+        }
+        if (dir.exists(u"tessoa-fail"_s))
+            return 1;
+        QFile file(dir.filePath(u"tessoa-call.json"_s));
+        return file.open(QIODevice::WriteOnly) && file.write(QJsonDocument(QJsonArray::fromStringList(args.mid(1))).toJson()) > 0
+            ? 0 : 1;
+    }
     if (args.size() == 4 && args[1] == u"--rustyfiles-fixture")
         return rustyfilesFixture(args[2], args[3]);
     // When invoked as the copied rustyfiles.exe by openFolder/reveal tests, record the received args and exit.

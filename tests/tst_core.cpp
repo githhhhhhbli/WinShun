@@ -1896,12 +1896,18 @@ private slots:
 
         // A function the running version lacks opens its error window (GitHub #740):
         // pathreal() (22.40.0244) only behind the version, dualpane() (27.20.0707) not at all.
-        for (QString script : {pathtext::xyplorerAskScript(u"123"_s), pathtext::xyplorerGoScript(u"D:\\It's\\"_s, {u"a.txt"_s})}) {
+        for (QString script : {pathtext::xyplorerAskScript(u"123"_s), pathtext::xyplorerGoScript(u"D:\\It's\\"_s, {u"a.txt"_s}),
+                 pathtext::xyplorerCurrentTabScript(u"D:\\It's\\"_s, {u"a.txt"_s})}) {
             script.remove(u"if (\"<xyver>\" >= '22.40.0244') { $r = pathreal($t); }"_s);
             QVERIFY2(!script.contains(u"pathreal"_s) && !script.contains(u"dualpane"_s), qUtf8Printable(script));
             QVERIFY2(!script.contains(u'%'), qUtf8Printable(script));
         }
         QVERIFY(pathtext::xyplorerGoScript(u"D:\\It's\\"_s, {}).contains(u"$p = 'd:\\it''s';"_s));
+        const QString inTab = pathtext::xyplorerCurrentTabScript(u"D:\\It's\\"_s, {u"a.txt"_s});
+        QVERIFY(inTab.startsWith(u"::goto 'D:\\It''s\\';"_s));
+        QVERIFY(inTab.contains(u"selectitems 'a.txt', , 1;"_s));
+        QVERIFY(inTab.endsWith(u"focus 'XY';"_s));
+        QVERIFY(!inTab.contains(u"tab('new'"_s));
     }
 
     // What Pulse keeps in its session.json (filemanager::, GitHub #41).
@@ -14199,14 +14205,22 @@ private slots:
         catalog.setPowerCommands(true);
         QCOMPARE(catalogChanged.size(), 1); // nothing new, no new search
         SearchEngine engine(&service, &apps, &catalog);
-        QSignalSpy spy(&engine, &SearchEngine::resultsReady);
+        SearchResults rows;
+        bool done = false;
+        quint64 want = 0;
+        QObject::connect(&engine, &SearchEngine::resultsReady, &engine,
+            [&](quint64 id, const SearchResults& got) {
+                if (id == want) {
+                    rows = got;
+                    done = true;
+                }
+            });
         SearchEngine::Request req;
         req.text = u"gj"_s;
         req.scope = Scope::All;
         req.limit = 20;
-        engine.submit(std::move(req));
-        QVERIFY(spy.wait(5000));
-        const SearchResults rows = spy.first().at(1).value<SearchResults>();
+        want = engine.submit(std::move(req));
+        QTRY_VERIFY_WITH_TIMEOUT(done, 5000);
         QVERIFY(rows.size() >= 2);
         QCOMPARE(rows.first().name, u"GJ Notes"_s);
 
@@ -15079,8 +15093,13 @@ private slots:
         };
         for (const QString& file : {u"Tool.exe"_s, u"unins000.exe"_s, u"readme.txt"_s, u"Shortcut.lnk"_s, u"Hidden.exe"_s,
                  uR"(Everything-1.4\Everything.exe)"_s, uR"(Everything-1.4\es.exe)"_s,
+                 uR"(Everything-1.4\sub\nested.exe)"_s,
                  uR"(PotPlayer\PotPlayerMini64.exe)"_s, uR"(PotPlayer\Update.exe)"_s, uR"(Suite\a.exe)"_s,
-                 uR"(Suite\b.exe)"_s, uR"(Deep\x\y.exe)"_s})
+                 uR"(Suite\b.exe)"_s,
+                 uR"(MyApp\bin\MyApp.exe)"_s, uR"(MyApp\bin\cli.exe)"_s,
+                 uR"(Tencent\Weixin\Weixin.exe)"_s, uR"(Tencent\Weixin\Uninstall.exe)"_s,
+                 uR"(Tencent\Weixin\4.2.1.11\WeixinPlayer.exe)"_s,
+                 uR"(Deep\x\y\z.exe)"_s})
             make(file);
         QVERIFY(::SetFileAttributesW(reinterpret_cast<LPCWSTR>((root + uR"(\Hidden.exe)"_s).utf16()), FILE_ATTRIBUTE_HIDDEN));
         const auto namesOf = [](const AppList& apps) {
@@ -15089,24 +15108,30 @@ private slots:
                 names.append(a.name);
             return names;
         };
-        const QStringList found {u"Shortcut"_s, u"Tool"_s, u"Everything"_s, u"PotPlayerMini64"_s, u"a"_s, u"b"_s};
+        // Level 0 + level 1 + level 2 ONLY under folders with no level-1 programs (Tencent\Weixin, MyApp\bin);
+        // never descends below an app folder that already has programs (Everything-1.4\sub) or into level 3.
+        const QStringList found {
+            u"Shortcut"_s, u"Tool"_s, u"Everything"_s, u"MyApp"_s, u"PotPlayerMini64"_s, u"a"_s, u"b"_s, u"Weixin"_s};
         QCOMPARE(namesOf(portablePrograms({root})), found);
         QCOMPARE(namesOf(portablePrograms({root, root + u'\\'})), found); // the same folder twice: once
         QCOMPARE(namesOf(portablePrograms({u"Z:\\no such folder"_s})), QStringList());
         QCOMPARE(portablePrograms({root}).front().id, root + uR"(\Shortcut.lnk)"_s);
 
-        // Named program files are apps too, if they are there.
+        // Named program files are apps too, even at level 3+, if they are there.
         UserApps user;
         user.folders = {root};
-        user.names = {{root + uR"(\Deep\x\y.exe)"_s, u"深处"_s}, {root + uR"(\Deep\gone.exe)"_s, u"不在"_s},
+        user.names = {{root + uR"(\Deep\x\y\z.exe)"_s, u"深处"_s}, {root + uR"(\Deep\gone.exe)"_s, u"不在"_s},
             {u"shell:AppsFolder\\Some.App"_s, u"某应用"_s}};
-        QCOMPARE(namesOf(userPrograms(user)), found + QStringList {u"y"_s});
+        QCOMPARE(namesOf(userPrograms(user)), found + QStringList {u"z"_s});
 
-        // Something added where they are looked for changes the fingerprint.
+        // Something added where they are looked for (level 1 or level 2) changes the fingerprint.
         const quint64 before = portableFingerprint({root});
         QCOMPARE(portableFingerprint({root}), before);
         make(uR"(Suite\c.exe)"_s);
-        QVERIFY(portableFingerprint({root}) != before);
+        const quint64 afterLevel1 = portableFingerprint({root});
+        QVERIFY(afterLevel1 != before);
+        make(uR"(Tencent\QQ\QQ.exe)"_s);
+        QVERIFY(portableFingerprint({root}) != afterLevel1);
 
         // The list: the Start menu's apps, then the programs it has not;
         // named as the user named them, the hidden ones left out.
@@ -22460,6 +22485,20 @@ private slots:
         QCOMPARE(highlight(u"a<b>\n图片"_s, {{5, 2}}, u"#0067c0"_s),
             u"a&lt;b&gt;<br><font color=\"#0067c0\">图片</font>"_s);
         QCOMPARE(highlight(u"x"_s, {{3, 1}}, u"red"_s), u"x"_s); // past the end: ignored
+
+        // Tooltip text is searchable like description, but only reports tip spans when it matches
+        // so rows with a long "i" tooltip do not expand it inline on a title-only hit.
+        Fields withTip;
+        withTip.title = u"自动检查更新"_s;
+        withTip.tip = u"访问 lcstp.com，只发送 Windows 版本和安装方式"_s;
+        const Match titleHit = match(parse(u"自动检查"_s), withTip);
+        QVERIFY(titleHit.score > 0);
+        QCOMPARE(titleHit.title, (QList<Span> {{0, 4}}));
+        QVERIFY(titleHit.tip.isEmpty());
+        const Match tipHit = match(parse(u"lcstp.com"_s), withTip);
+        QVERIFY(tipHit.score > 0);
+        QVERIFY(tipHit.title.isEmpty());
+        QCOMPARE(tipHit.tip, (QList<Span> {{3, 9}}));
     }
 
     // Clipboard entries of copied files that are gone (MissingFiles, GitHub
@@ -22710,6 +22749,27 @@ private slots:
         ::SetEnvironmentVariableW(L"WINSHUN_SERVICE", L"nonsense");
         const ServiceState real = S::state();
         QVERIFY(real >= ServiceState::Unknown && real <= ServiceState::Running);
+    }
+
+    // GitHub #860: quarantined/deleted WinShunService.exe must be reported as
+    // missing rather than "installed for this user only" or "unsafe location".
+    void serviceBinaryMissingCases()
+    {
+        using S = ntfs::ServiceVolumeAccess;
+        // Installed in SCM, stopped/disabled, registered exe missing (quarantined).
+        QVERIFY(S::isBinaryMissing(true, false, true, false, true));
+        QVERIFY(S::isBinaryMissing(true, false, true, true, false)); // portable copy still has exe, protected copy quarantined
+        // Installed and running: not missing.
+        QVERIFY(!S::isBinaryMissing(true, true, true, false, true));
+        QVERIFY(!S::isBinaryMissing(true, true, false, true, true));
+        // Installed and stopped, registered exe still exists: just stopped.
+        QVERIFY(!S::isBinaryMissing(true, false, false, true, true));
+        // Not installed in SCM: All-Users install missing WinShunService.exe IS missing.
+        QVERIFY(S::isBinaryMissing(false, false, false, false, true));
+        // Not installed in SCM: CurrentUser ("只为我安装") legitimately omits WinShunService.exe.
+        QVERIFY(!S::isBinaryMissing(false, false, false, false, false));
+        // Not installed in SCM: All-Users with exe present -> simply not installed.
+        QVERIFY(!S::isBinaryMissing(false, false, false, true, true));
     }
 
     // GitHub #52: the Run-key value that stands in for the logon task.

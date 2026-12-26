@@ -796,10 +796,11 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         int page;
         int tab;
     };
-    // Words in the language the window is in (--english, --russian): a word typed in another
+    // Words in the language the window is in (--english, --russian, --traditional): a word typed in another
     // one finds nothing. A probe of Chinese words only is left out in the others (no word).
     const QString language = previewLanguage(args);
     const bool chinese = language == u"zh";
+    const bool traditional = language == u"zh_TW";
     const bool english = language == u"en";
     // The English keywords of 命令行 and 终端 keep the Chinese words, typed by those who read
     // Chinese with the window in English; the Russian ones do not.
@@ -817,6 +818,7 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
     const int syntaxTab = window->property("keysSyntaxTab").toInt();
     const Probe probes[] = {
         {u"Русский"_s, window->property("appearancePage").toInt(), 0},
+        {u"繁體中文"_s, window->property("appearancePage").toInt(), 0},
         {quickPasteProbe, window->property("clipboardPage").toInt(), 1},
         // 快捷键 › 搜索语法 (GitHub #516): by its name, and by what one of its rows does
         {QCoreApplication::translate("SettingsWindow", "搜索语法"), syntaxPage, syntaxTab},
@@ -839,11 +841,11 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         // Apart from 自动检查更新 since 0.56.0; "自动更新" finds both.
         {QCoreApplication::translate("SettingsWindow", "自动更新插件"), window->property("generalPage").toInt(), 0},
         {u"AI"_s, aiPage, 0},
-        {keepsChinese ? u"命令行"_s : QString(), aiPage, 0},
+        {keepsChinese ? u"命令行"_s : traditional ? u"命令列"_s : QString(), aiPage, 0},
         {u"ws"_s, aiPage, 0}, // the word itself before the WSL folders it starts (Russian: "Команда ws")
         {u"command line"_s, aiPage, 0},
         // A setting titled with the word comes first: 在终端中打开 (GitHub #386), above the AI page's keyword.
-        {keepsChinese ? u"终端"_s : QString(), resultsPage, 2},
+        {keepsChinese ? u"终端"_s : traditional ? u"終端機"_s : QString(), resultsPage, 2},
         {english ? u"terminal"_s : QCoreApplication::translate("SettingsWindow", "在终端中打开"), resultsPage, 2},
         // "Favorites" also matches the opening-menu option; use this page's exact setting title.
         {QCoreApplication::translate("FavoritesSection", "拖文件时按 ` 键或点中键，弹出收藏圆盘"), favoritesPage, 0},
@@ -973,8 +975,8 @@ int runSettings(const QStringList& args)
     SystemTheme::setUiSize(settings.uiSize);
     settings.mcp = true;
     settings.mcpPlugins = true;
-    if (args.contains(u"--russian"_s) || args.contains(u"--english"_s))
-        settings.language = uiLanguage::code(QLocale().language());
+    if (args.contains(u"--russian"_s) || args.contains(u"--english"_s) || args.contains(u"--traditional"_s))
+        settings.language = uiLanguage::code(QLocale());
     settings.taskbarSearchBox = true; // its style row
     settings.pasteFileEnabled = true; // its card's two ways in
     settings.dialogBar = true; // the rows they keep away when off, whatever the defaults
@@ -1029,6 +1031,20 @@ int runSettings(const QStringList& args)
     if (args.contains(u"--double-tap-note"_s))
         editor->setDoubleTapNote(App::tr("任务管理器、注册表编辑器这类管理员窗口在前面时，Windows 不让普通程序听到按键：%1组合键在那些窗口里照常能用。")
                                      .arg(App::tr("还没装索引服务，装上就好。")));
+    // --service-missing: 索引服务 as when WinShunService.exe was quarantined or
+    // deleted from an all-users install (GitHub #860).
+    if (args.contains(u"--service-missing"_s)) {
+        SettingsEditor::IndexAccessState s;
+        s.effective = u"walk"_s;
+        s.status = App::tr("现在：%1").arg(App::tr("缺少 WinShunService.exe（可能被安全软件误报隔离），现在按文件夹遍历整个磁盘。"));
+        s.administrator = true;
+        s.serviceInstalled = true;
+        s.serviceShipped = false;
+        s.serviceState = u"stopped"_s;
+        s.serviceInstallable = true;
+        s.serviceBinaryMissing = true;
+        editor->setIndexAccessState(s);
+    }
     // --ocr-missing: 增强文字识别 and its models as on a computer without
     // them, whatever this one has (their 下载并安装, 从本地安装 and
     // 复制下载地址, GitHub #595): an empty components folder beside the
@@ -1133,8 +1149,7 @@ int runSettings(const QStringList& args)
     { // 打开时显示's list, as Clipboard::openTabChoices gives it with two groups of the user's
         QVariantList tabs;
         for (const auto& [value, text] : std::initializer_list<std::pair<QString, QString>> {{u"all"_s, u"全部"_s},
-                 {u"last"_s, u"上次看的"_s}, {u"text"_s, u"文本"_s}, {u"links"_s, u"链接"_s}, {u"images"_s, u"图片"_s},
-                 {u"files"_s, u"文件"_s}, {u"pinned"_s, u"固定"_s}, {u"group:2"_s, u"常用回复"_s}, {u"group:3"_s, u"地址"_s}})
+                 {u"last"_s, u"上次看的"_s}, {u"pinned"_s, u"固定"_s}, {u"group:2"_s, u"常用回复"_s}, {u"group:3"_s, u"地址"_s}})
             tabs.append(QVariantMap {{u"value"_s, value}, {u"text"_s, text}});
         editor->setClipboardOpenTabs(tabs);
     }

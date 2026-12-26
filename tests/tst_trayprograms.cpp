@@ -114,6 +114,17 @@ private slots:
         QCOMPARE(tray::appFor(apps, u"c:/program files/tencent/weixin/WEIXIN.exe"_s, pcFolders()), std::optional<std::size_t>(0));
         // By the very program, anywhere, even in the Windows folder.
         QCOMPARE(tray::appFor(apps, u"C:\\Windows\\System32\\notepad.exe"_s, pcFolders()), std::optional<std::size_t>(1));
+        const std::vector<std::optional<std::size_t>> batch = tray::appsFor(
+            apps,
+            {u"c:/program files/tencent/weixin/WEIXIN.exe"_s, u""_s, u"C:\\Program Files\\Tencent\\Weixin\\Weixin.exe"_s,
+                u"D:\\Other\\unknown.exe"_s, u"C:\\Windows\\System32\\notepad.exe"_s},
+            pcFolders());
+        QCOMPARE(batch.size(), std::size_t(5));
+        QCOMPARE(batch[0], std::optional<std::size_t>(0));
+        QVERIFY(!batch[1]);
+        QCOMPARE(batch[2], std::optional<std::size_t>(0));
+        QVERIFY(!batch[3]);
+        QCOMPARE(batch[4], std::optional<std::size_t>(1));
     }
 
     void aTrayProgramBesideTheLauncherIsTheApp()
@@ -206,6 +217,13 @@ private slots:
             window(0x86C70000, 1320, 1217, false, u"微信"_s, 0x100, false, u"Qt51514QWindowIcon"_s),
         };
         QVERIFY(!tray::hiddenMainWindow(weixinQt));
+        // GitHub #859: hasHiddenMainWindow DOES recognize Qt hidden main windows
+        // (WeChat 4.x closed to tray) so All search can offer Enter-to-wake, while
+        // tray-only helpers (message windows / tool windows / Chrome background) return false.
+        QVERIFY(tray::hasHiddenMainWindow(weixinQt));
+        QVERIFY(tray::hasHiddenMainWindow(nativeApp));
+        QVERIFY(!tray::hasHiddenMainWindow({nativeApp[0], nativeApp[1], nativeApp[3]}));
+        QVERIFY(!tray::hasHiddenMainWindow({}));
 
         // Tray icon tooltip matching for UIA Invoke (#774).
         QVERIFY(tray::trayIconNameMatches(u"微信"_s, {u"微信"_s, u"Weixin"_s}));

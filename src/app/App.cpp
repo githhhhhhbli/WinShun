@@ -968,6 +968,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         [](bool source) { ini::Store::of(statePath()).setValue(u"Preview/MarkdownSource"_s, source); });
     FilePreview::setPdfThumbnails(ini::Store::of(statePath()).value(u"Preview/PdfThumbnails"_s, true).toBool(),
         [](bool on) { ini::Store::of(statePath()).setValue(u"Preview/PdfThumbnails"_s, on); });
+    FilePreview::setMarkdownOutline(ini::Store::of(statePath()).value(u"Preview/MarkdownOutline"_s, true).toBool(),
+        [](bool on) { ini::Store::of(statePath()).setValue(u"Preview/MarkdownOutline"_s, on); });
     m_preview = std::make_unique<FilePreview>();
     m_preview->setWindowFactory([this] { return createPreviewWindow(); });
     m_launcher->setPreview(m_preview.get());
@@ -1014,8 +1016,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     connect(&m_typingSelectionTimer, &QTimer::timeout, this, [this] {
         const int pointed = m_launcher->pointedRow();
         const auto* row = m_launcher->results()->at(pointed >= 0 ? pointed : m_launcher->currentRow());
-        if (!row || row->isApp() || row->elsewhere || !m_typingOrigin.tab || m_typingOrigin.in != TypingIn::Explorer
-            || !launcherShown()) {
+        if (!row || row->isApp() || row->elsewhere || !m_typingOrigin.tab || m_typingOrigin.shortcutManager
+            || m_typingOrigin.in != TypingIn::Explorer || !launcherShown()) {
             hideSelectionMark(); // no file of that folder: what Explorer has selected is not the row's
             return;
         }
@@ -1439,7 +1441,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
                                                 }},
         backupfiles::computerName());
     connect(m_sync.get(), &SettingsSync::stateChanged, this, [this] { m_backup->setSync(m_sync->state()); });
-    m_updater->setChinese(m_language == u"zh");
+    m_updater->setChinese(uiLanguage::isChinese(m_language));
     connect(m_updater.get(), &Updater::changed, this, [this] {
         // Where the tray's badge is for a newer Win顺, the footer's word is
         // too: the one place seen with the icon off or folded away, or the
@@ -2191,17 +2193,24 @@ void App::applyWebSearch()
     m_launcher->setWebBrowser(m_settings.webBrowser);
 }
 
+void App::openBrowserUrl(const QString& url)
+{
+    if (url.isEmpty())
+        return;
+    static const bool dryRun = qEnvironmentVariableIsSet("WINSHUN_WEB_DRYRUN");
+    qInfo().noquote() << (dryRun ? u"Web: would open %1"_s : u"Web: open %1"_s).arg(url);
+    if (!dryRun && m_settings.webBrowser.isEmpty())
+        shell::openUrl(url);
+    else if (!dryRun)
+        shell::openUrlWith(m_settings.webBrowser, url);
+}
+
 bool App::openWebSearch(const QString& query)
 {
     const QString url = selectedWordsUrl(activeWebShortcuts(), query);
     if (url.isEmpty())
         return false;
-    static const bool dryRun = qEnvironmentVariableIsSet("WINSHUN_WEB_DRYRUN");
-    qInfo().noquote() << (dryRun ? u"Web: would open %1 (the words read from a picture)"_s : u"Web: open %1 (the words read from a picture)"_s).arg(url);
-    if (!dryRun && m_settings.webBrowser.isEmpty())
-        shell::openUrl(url);
-    else if (!dryRun)
-        shell::openUrlWith(m_settings.webBrowser, url);
+    openBrowserUrl(url);
     return true;
 }
 
@@ -2444,7 +2453,7 @@ void App::applyAppearance()
     uiLanguage::apply(m_translator, u"winshun"_s, language);
     QGuiApplication::setApplicationDisplayName(tr("Win顺"));
     if (m_updater)
-        m_updater->setChinese(language == u"zh");
+        m_updater->setChinese(uiLanguage::isChinese(language));
 
     if (m_pluginHost)
         m_pluginHost->setAppearance(language, isDarkMode() ? u"dark"_s : u"light"_s, pluginLook());
@@ -2940,6 +2949,10 @@ void App::giveMemoryBack()
 {
     if (m_settingsWindow && m_settingsWindow->isVisible())
         QMetaObject::invokeMethod(m_settingsWindow, "trimUnusedPagesNow");
+    // Ask the screenshot plugin to unlock any VirtualLock'd pages of its own
+    // before trimAll() runs SetProcessWorkingSetSizeEx on child processes.
+    if (m_pluginHost)
+        m_pluginHost->notify(u"winshun.capture"_s, u"trimMemory"_s, {});
     ThumbnailProvider::trimCache(2LL * 1024 * 1024);
     ClipThumbnailProvider::trimCache(2LL * 1024 * 1024);
     FileIconProvider::trimCache(2LL * 1024 * 1024);
@@ -2958,19 +2971,17 @@ void App::giveMemoryBack()
         m_settingsQml->collectGarbage();
         m_settingsQml->trimComponentCache();
     }
-    // Give deleteLater() from unloaded settings pages a turn before trimming working sets.
+    // Give deleteLater() from unloaded settings pages a turn before unlocking
+    // pinned pages and trimming working sets.
     QTimer::singleShot(200ms, this, [this] {
         if (m_settingsQml)
             m_settingsQml->collectGarbage();
-        std::thread([self = QPointer<App>(this)] {
-            const qint64 megabytes = memory::trimAll();
-            QMetaObject::invokeMethod(qApp, [self, megabytes] {
-                if (!self)
-                    return;
-                self->m_idleTrim->noteTrim(megabytes);
-                self->m_health->refreshMemory();
-            }, Qt::QueuedConnection);
-        }).detach();
+        if (m_idleTrim) {
+            m_idleTrim->giveBackNow(&memory::trimAll, [self = QPointer<App>(this)] {
+                if (self && self->m_health)
+                    self->m_health->refreshMemory();
+            });
+        }
     });
 }
 

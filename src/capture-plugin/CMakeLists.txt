@@ -29,22 +29,23 @@ set(own_qml)
 foreach(name IN ITEMS CaptureOverlay AnnotateToolbar AnnotateToolIcon AnnotateStylePanel AnnotateSmartHint AnnotateLayer AnnotateObjects AnnotateGuides
                       EditWindow EditPinBar EditCropFrame OcrPanel OcrBubble KeyAgainHint LongCapturePanel RecordingPanel RecordingButton RecordingOptions CaptureOptions CaptureSettingsWindow CaptureSaveButton
                       SettingsSearch CaptureKeyHints CaptureKeyList CaptureSizeBox PresenterOverlay PresenterToolbar PinGroupPrompt
-                      FormulaPanel CollagePanel CaptureToolbarButtons CaptureToolbarEditor CaptureCodeMarks
+                      FormulaPanel CollagePanel PinHistoryPanel CaptureToolbarButtons CaptureToolbarEditor CaptureCodeMarks
                       CaptureButtonIcon CaptureFamilyButton CaptureFamilyMenu)
     list(APPEND own_qml "qml/${name}.qml")
 endforeach()
 winshun_window(WinShunCaptureApp
     SOURCES
         PluginMain.cpp
-        CaptureApp.cpp CaptureApp.h
+        CaptureApp.cpp CaptureApp.h CaptureAppPinHistory.cpp
         CaptureCollage.cpp CaptureCollage.h
+        CapturePinHistory.cpp CapturePinHistory.h
         OcrBubbleWatch.cpp OcrBubbleWatch.h
         LineHost.cpp LineHost.h
         FileClip.cpp FileClip.h
         LineWindow.cpp LineWindow.h
         LineZoom.cpp LineZoom.h LineHanger.cpp LineHanger.h LayeredPicture.cpp LayeredPicture.h
         PinImage.cpp PinImage.h
-        CapturePreview.cpp CapturePreview.h LongCapturePreview.cpp OverlayPixelsPreview.cpp OverlayLatencyPreview.cpp LinePreview.cpp TaskViewPreview.cpp PresenterPreview.cpp WinShiftSPreview.cpp PinKeyLook.h
+        CapturePreview.cpp CapturePreview.h CollagePreview.cpp PinHistoryPreview.cpp LongCapturePreview.cpp OverlayPixelsPreview.cpp OverlayLatencyPreview.cpp LinePreview.cpp TaskViewPreview.cpp PresenterPreview.cpp WinShiftSPreview.cpp PinKeyLook.h
         RawClicks.cpp RawClicks.h
         RawKeys.cpp RawKeys.h
         Protocol.cpp Protocol.h
@@ -100,7 +101,7 @@ target_link_options(WinShunCaptureApp PRIVATE /DELAYLOAD:mfplat.dll /DELAYLOAD:m
 # Embedded English and Russian translations, as in the host.
 # cmake --build --preset release --target update_translations.
 qt_add_lupdate(WinShunCaptureApp LUPDATE_TARGET capture_lupdate
-    TS_FILES i18n/capture_en.ts i18n/capture_ru.ts
+    TS_FILES i18n/capture_en.ts i18n/capture_ru.ts i18n/capture_zh_TW.ts
     SOURCES ${PROJECT_SOURCE_DIR}/src/capture/AnnotationCommands.cpp
             ${PROJECT_SOURCE_DIR}/src/capture/AnnotationFormat.cpp
             ${PROJECT_SOURCE_DIR}/src/capture/AnnotationStyles.cpp

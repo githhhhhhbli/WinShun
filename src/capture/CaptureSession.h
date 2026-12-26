@@ -246,7 +246,7 @@ class CaptureSession : public QObject {
     // `text`, and `link` when that is a web address. A button by each reads it.
     Q_PROPERTY(QVariantList codeMarks READ codeMarks NOTIFY codeMarksChanged FINAL)
     // H hides the toolbar (the selection may sit under it).
-    Q_PROPERTY(bool toolbarHidden READ toolbarHidden NOTIFY toolbarHiddenChanged FINAL)
+    Q_PROPERTY(bool toolbarHidden READ toolbarHidden WRITE setToolbarHidden NOTIFY toolbarHiddenChanged FINAL)
     // With Shift held to add an element to the selection (#776), the toolbar
     // and the size box are out of the way: the element may lie under them.
     // From the pointer coming onto one, or an element added, until Shift is let go.
@@ -328,7 +328,7 @@ public:
     // Hang: onto the 晾衣绳 (F4), the clipboard left alone: where a picture goes
     // because the user sent it there, whether or not the others hang by themselves.
     // Collage: into the 拼图 window (#802, Alt+D), the clipboard left alone.
-    enum class Action { Copy, Save, Cancel, Pin, Ocr, OcrCopy, OcrSearch, OcrWeb, Long, Qr, Delay, CopyPin, Record, SavePrevious, SaveAs, OcrTranslate, Formula, Hang, SavePdf, OcrTable, Collage };
+    enum class Action { Copy, Save, Cancel, Pin, Ocr, OcrCopy, OcrSearch, OcrWeb, Long, Qr, Delay, CopyPin, Record, SavePrevious, SaveAs, OcrTranslate, Formula, Hang, SavePdf, OcrTable, Collage, HangNew };
     Q_ENUM(Action)
     // One-shot picking modes: a drag or click finishes immediately without the toolbar.
     // Ocr: 识别屏幕文字 / 截图翻译 (#198, #356); Pin: 截图并直接贴图 (#450);
@@ -567,6 +567,7 @@ public:
     annot::StyleMemory styles() const;
     bool stylesChanged() const;
     bool toolbarHidden() const { return m_toolbarHidden; }
+    void setToolbarHidden(bool hidden);
     bool toolsAside() const { return m_toolsAside; }
     bool toolHintSeen() const { return m_toolHintSeen; }
     void setToolHintSeen(bool seen);

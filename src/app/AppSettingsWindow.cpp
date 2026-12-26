@@ -1063,9 +1063,11 @@ void App::exportDiagnostics(std::function<void(const QString&)> done)
                                                                   : u"other"_s;
     const QString serviceFolder = QDir(QString::fromStdWString(win32::expandEnvironment(L"%ProgramData%")))
                                       .filePath(u"WinShun"_s);
+    const QString updatesFolder = update::updatesFolder(kind, Settings::profile(), Settings::portableFolder(),
+        QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     m_diagnosticsExporting = true;
     m_diagnosticsExport = std::jthread([this, log, context = std::move(context), index, appDir, dataFolder, indexFolder,
-                                           portable, installKind, serviceFolder,
+                                           portable, installKind, serviceFolder, updatesFolder,
                                            launcherPages = m_launcherPages, clipPages = m_clipPages, barPages = m_barPages,
                                            done = std::move(done)]() mutable {
         diagnostics::Exported exported;
@@ -1158,7 +1160,9 @@ void App::exportDiagnostics(std::function<void(const QString&)> done)
             context[u"preview"_s] = FilePreview::diagnosticStatus();
             // Disk usage by WinShun's own categories (bytes only, no paths or filenames).
             context[u"storage"_s] = diagnostics::storageSummary(appDir, dataFolder, indexFolder, portable, installKind);
-            exported = diagnostics::exportArchive(*log, dataFolder, serviceFolder, std::move(context));
+            // Installed OCR runtime and active recognition model (built-in id only, no custom paths).
+            context[u"ocr"_s] = ocr::diagnosticStatus(appDir);
+            exported = diagnostics::exportArchive(*log, dataFolder, serviceFolder, std::move(context), updatesFolder);
         } catch (...) {
             qWarning("WinShun: diagnostics export threw an unexpected exception");
             exported.error = QCoreApplication::translate("ws::diagnostics", "生成诊断包失败");

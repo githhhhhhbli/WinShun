@@ -76,6 +76,7 @@ public:
             std::shared_ptr<const std::atomic<bool>> cancelled)>
             readLines;
         std::function<bool()> ocrAvailable; // checked again after an on-demand installation
+        std::function<QString()> ocrModelKey; // active OCR recognition model key (#861)
         // The host supplies its themed native menu; standalone previews can use the system menu.
         std::function<int(HWND, const std::vector<shell::MenuItem>&, POINT)> popupMenu;
         // The key card's colours (the 界面风格's); empty: PinKeyCard::Look::fallback.
@@ -114,6 +115,9 @@ public:
     bool contains(const PinWindow* pin) const;
     // Whether an open pin currently tracks PinHistory entry `historyId` (#446).
     bool hasHistoryPin(quint64 historyId) const;
+    PinWindow* findHistoryPin(quint64 historyId) const;
+    // Un-hides (if hidden or in another group) and brings the pin to the front (#868).
+    bool revealHistoryPin(quint64 historyId);
     bool anyClickThrough() const;
     void clearClickThrough(); // the tray menu, the restore hotkey: every pin takes the mouse again
     void closeAll();

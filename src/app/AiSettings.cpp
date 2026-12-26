@@ -277,6 +277,7 @@ std::vector<Entry> buildCatalog()
                 {u"onecommander"_s, u"OneCommander"_s, "OneCommander"},
                 {u"arke"_s, u"Arke, an open-source file manager"_s, "Arke"},
                 {u"rustyfiles"_s, u"Rustyfiles, an open-source file manager"_s, "Rustyfiles"},
+                {u"tessoa"_s, u"Tessoa, a file manager with file application API 1 or later"_s, "Tessoa"},
                 {u"custom"_s, u"a program with the user's own command lines"_s, QT_TRANSLATE_NOOP("AiSettings", "其他（自定义）")}}));
         e.check = [](const State& s, const QString& value, const Env& env) -> QString {
             if (value == u"custom" && s.settings.fileManagerOpenCommand.isEmpty())
@@ -292,6 +293,9 @@ std::vector<Entry> buildCatalog()
     add(readOnlyText({"Launcher/FileManagerRevealCommand", QT_TRANSLATE_NOOP("AiSettings", "其他文件管理器：显示所在位置的命令"), "files_and_dialogs", 1,
                          "The command line that shows a file selected in its folder with the 'custom' file manager. AI can read it and not change it."},
         &Settings::fileManagerRevealCommand));
+    add(boolean({"Launcher/OpenInOriginTab", QT_TRANSLATE_NOOP("AiSettings", "从文件管理器呼出时在原标签页打开"), "files_and_dialogs", 1,
+                    "When WinShun is opened by shortcut or double-tap from a file manager window, opening a folder or revealing a single item (Ctrl+Enter) navigates that window's current tab in place instead of opening in the default file manager."},
+        &Settings::openInOriginTab));
     add(boolean({"Launcher/ExplorerMenu", QT_TRANSLATE_NOOP("AiSettings", "资源管理器右键“用 Win顺 搜索此处”"), "files_and_dialogs", 1,
                     "Adds 用 Win顺 搜索此处 to the right-click menu of folders in File Explorer."},
         &Settings::explorerMenu));
@@ -669,6 +673,7 @@ std::vector<Entry> buildCatalog()
         &Settings::language,
         {{u"system"_s, u"the language Windows is shown in"_s, QT_TRANSLATE_NOOP("AiSettings", "跟随系统")},
             {u"zh"_s, u"Simplified Chinese"_s, "简体中文"},
+            {u"zh_TW"_s, u"Traditional Chinese (Taiwan)"_s, "繁體中文"},
             {u"en"_s, u"English"_s, "English"},
             {u"ru"_s, u"Russian"_s, "Русский"}}));
 
@@ -1680,8 +1685,8 @@ QString applyChange(const Entry& e, State& s, const Change& c, const Env& env)
     case Type::Choice: {
         if (!v.isString())
             return u"Must be one of: %1."_s.arg(allowedChoices(e));
-        const QString given = v.toString().trimmed().toLower();
-        const auto it = std::ranges::find_if(e.choices, [&](const Choice& ch) { return ch.value == given; });
+        const QString given = v.toString().trimmed();
+        const auto it = std::ranges::find_if(e.choices, [&](const Choice& ch) { return ch.value.compare(given, Qt::CaseInsensitive) == 0; });
         if (it == e.choices.end())
             return u"'%1' is not one of: %2."_s.arg(v.toString(), allowedChoices(e));
         if (e.check) {

@@ -1447,6 +1447,8 @@ Window {
             if (!window.launcher.screenshotMode || ctrl || shift || searchBar.hasSelection
                     || searchBar.field.cursorPosition < searchBar.field.length || view.currentIndex < 0)
                 return
+            if (event.isAutoRepeat)
+                break
             act(Launcher.RemoveScreenshot)
             break
         case Qt.Key_Z:
@@ -1465,6 +1467,8 @@ Window {
             // clipboard's list has it.
             if (!ctrl || shift || !rowsTakeSelectAll())
                 return
+            if (event.isAutoRepeat)
+                break
             pointerKeys.keysMoved()
             window.launcher.selectAllRows()
             break

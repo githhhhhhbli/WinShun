@@ -188,6 +188,8 @@ void writeEdges(QQuickWindow* window, const QString& path)
     walk(window->contentItem(), 0, QString());
 }
 
+} // namespace
+
 bool saveGrab(QQuickWindow* window, const QString& path)
 {
     const QImage image = window->grabWindow();
@@ -197,8 +199,6 @@ bool saveGrab(QQuickWindow* window, const QString& path)
     say(u"%1 %2 %3x%4"_s.arg(saved ? u"saved"_s : u"NOT saved"_s, path).arg(image.width()).arg(image.height()));
     return saved;
 }
-
-} // namespace
 
 // Off the screen, never activated: the software renderer draws what is
 // shown, and the grab takes the frame.
@@ -222,8 +222,6 @@ int finish(QQuickWindow* window, bool saved)
     return saved ? std::min(g_warnings, 100) : 4;
 }
 
-namespace {
-
 // Repeater delegates belong to the visual tree, not necessarily to the
 // window's QObject tree.
 QQuickItem* visualItem(QQuickItem* root, const QString& name)
@@ -237,6 +235,8 @@ QQuickItem* visualItem(QQuickItem* root, const QString& name)
     return nullptr;
 }
 
+namespace {
+
 int runSettings(const QStringList& args)
 {
     const QDir out(valueAfter(args, kSettingsFlag));
@@ -245,7 +245,8 @@ int runSettings(const QStringList& args)
         return 4;
     QTranslator translator;
     if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     CaptureSettings editor(temporary.filePath(u"capture.ini"_s));
     WindowFrame frame(false);
@@ -828,7 +829,8 @@ int runFormula(const QStringList& args)
     const QDir out(valueAfter(args, kFormulaFlag));
     QTranslator translator;
     if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     // No model at first (an empty folder): the states before it is there.
     ocr::setComponentsRoot(out.filePath(u"components"_s));
@@ -1074,6 +1076,22 @@ bool previewOcrPictures(QQuickWindow* window, capture::CaptureOcr& reader, const
         all = saveGrab(window, out.filePath(u"ocr-picture-wide-translated.png"_s)) && reader.translationShown() && all;
         reader.closeTranslation();
     }
+    // Non-Chinese language pack active (#861): lit globe button + banner with one-click switch back.
+    if (const QString tiny = QCoreApplication::applicationDirPath() + u"/ocr/PP-OCRv6_rec_tiny.onnx"_s; QFileInfo::exists(tiny)) {
+        const QString ownDir = ocr::ownFolder();
+        QDir().mkpath(ownDir); QFile::remove(ownDir + u"/model.onnx"_s); QFile::copy(tiny, ownDir + u"/model.onnx"_s);
+        if (QFile r(ownDir + u"/.ready"_s); r.open(QIODevice::WriteOnly | QIODevice::Truncate)) r.write("latin_PP-OCRv5_rec_mobile.onnx");
+        const auto waitDone = [&](auto cond) { QElapsedTimer t; for (t.start(); cond() && t.elapsed() < 20'000;) pump(30); };
+        reader.read(drawn({420, 110}, 16, u"取件码 4-2-3087，请在今天 21:00 前到东门快递柜领取。"_s), window->devicePixelRatio());
+        waitDone([&] { return reader.busy(); }); settle(window);
+        all = saveGrab(window, out.filePath(u"ocr-picture-other-language.png"_s)) && reader.activeLanguage() == u"latin"_s && all;
+        if (QObject* btn = window->findChild<QObject*>(u"ocrUnsureLanguage"_s)) {
+            const int before = reader.round(); QMetaObject::invokeMethod(btn, "clicked");
+            waitDone([&] { return reader.busy() || reader.round() == before; });
+            all = reader.activeLanguage().isEmpty() && all;
+        }
+        ocr::clearOwnModel();
+    }
     return all;
 }
 
@@ -1082,7 +1100,8 @@ int runOcr(const QStringList& args)
     const QDir out(valueAfter(args, kOcrFlag));
     QTranslator translator;
     if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     ocr::setComponentsRoot(out.filePath(u"components"_s));
     // --pictures reads with what is in this build's own folder; the others have no reader.
@@ -1105,13 +1124,15 @@ int runOcr(const QStringList& args)
             {u"reading"_s, QString(), QString()},
             {u"copied"_s, u"识别屏幕文字（#198）：按下快捷键直接框选，松开鼠标就识别并复制。\n第二行：Win顺 WinShun 0.20.0\n第三行，比较长的一行文字，用来看看三行之后是否会被省略号截断。\n第四行不该显示"_s, QString()},
             {u"unsure"_s, u"「态寸百7才一于工>夕少丰一」"_s, QString()},
+            {u"otherLanguage"_s, u"→→ CPU \"(1.2.7CPU)\"\nWindows 11 26H2"_s, QString()},
             {u"copiedTable"_s, u"项目\t数量\t金额\n苹果\t3\t15.00\n香蕉\t5\t12.50"_s, u"已复制为表格（3 行 × 3 列）"_s},
             {u"copiedFallback"_s, u"第一行普通文字\n第二行普通文字"_s, u"未检测到表格，已复制纯文字"_s},
             {u"none"_s, QString(), QString()},
         };
         for (const auto& [state, words, detail] : states) {
             window->setProperty("unsure", state == u"unsure");
-            QMetaObject::invokeMethod(window, "present", Q_ARG(QVariant, state == u"unsure" ? u"copied"_s : state), Q_ARG(QVariant, words), Q_ARG(QVariant, detail));
+            window->setProperty("activeLanguageName", state == u"otherLanguage" ? capture::CaptureOcr::languageLabel(u"latin"_s) : QString());
+            QMetaObject::invokeMethod(window, "present", Q_ARG(QVariant, (state == u"unsure" || state == u"otherLanguage") ? u"copied"_s : state), Q_ARG(QVariant, words), Q_ARG(QVariant, detail));
             settle(window);
             if (state == u"copied"_s) {
                 const auto* headline = window->findChild<QQuickItem*>(u"ocrBubbleHeadline"_s);
@@ -1294,8 +1315,23 @@ int runOcr(const QStringList& args)
                 .arg(copyTableCloses ? u"ok"_s : u"FAIL"_s).arg(copiedTableText.size()).arg(copiedTableHtml.size()).arg(closes));
         all = copyTableCloses && all;
 
+        // With a recognized bare web address (e.g. BG4JTS.github.io/ohmy-tab): the web button
+        // automatically labels itself 打开网址 / Open URL instead of 网页搜索.
+        reader.showText(u"BG4JTS.github.io/ohmy-tab"_s);
+        settle(window);
+        QObject* webAction = window->findChild<QObject*>(u"ocrWebAction"_s);
+        const QString urlLabel = webAction ? webAction->property("text").toString() : QString();
+        const QString activeUrl = window->property("activeUrl").toString();
+        const bool urlModeOk = webAction && activeUrl == u"https://BG4JTS.github.io/ohmy-tab"_s && !urlLabel.isEmpty();
+        say(u"ocr url mode: %1 (label '%2', url '%3')"_s.arg(urlModeOk ? u"ok"_s : u"FAIL"_s, urlLabel, activeUrl));
+        all = urlModeOk && saveGrab(window, out.filePath(u"ocr-url.png"_s)) && all;
+
         reader.showText(u"other words"_s); // the part closes with the words it was for
         settle(window);
+        const QString plainLabel = webAction ? webAction->property("text").toString() : QString();
+        const bool plainModeOk = window->property("activeUrl").toString().isEmpty() && plainLabel != urlLabel;
+        say(u"ocr plain mode: %1 (label '%2')"_s.arg(plainModeOk ? u"ok"_s : u"FAIL"_s, plainLabel));
+        all = plainModeOk && all;
         say(u"translation closed: %1 (plain %2), setup asked %3"_s.arg(window->height()).arg(plain).arg(setup));
         // As high as the new words alone (the window follows its words): no part under them.
         return finish(window, all && setup && !reader.translationShown() && window->height() == window->property("plainHeight").toInt());
@@ -1767,7 +1803,8 @@ int runFamilies(const QStringList& args)
     QDir().mkpath(out.path());
     QTranslator translator;
     if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     const qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
     const QSize logical(1120, 800);
@@ -1941,7 +1978,9 @@ int runToolbarDrag(const QStringList& args)
     const QDir out(valueAfter(args, kCaptureToolsFlag));
     QDir().mkpath(out.path());
     QTranslator translator;
-    if (args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
+    if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     const qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
     const QSize logical(1120, 620);
@@ -2303,6 +2342,65 @@ int runToolbarDrag(const QStringList& args)
         check(panel && panel->isVisible() && panel->width() > 0
                 && std::abs(panel->x() + panel->width() - toolbar->width()) < 1 / dpr,
             "the style panel is not at the toolbar's right end after a drag to the right");
+        // Dragging empty margins/gaps of the toolbar cards and style panel also moves the toolbar.
+        const auto dragFrom = [&](QPointF from, QPointF delta, int steps = 8) {
+            send(QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+            for (int i = 1; i <= steps; ++i)
+                send(QEvent::MouseMove, from + delta * (double(i) / steps), Qt::NoButton, Qt::LeftButton);
+            send(QEvent::MouseButtonRelease, from + delta, Qt::LeftButton, Qt::NoButton);
+            settle(window);
+        };
+        if (row2 && row2->isVisible()) {
+            const QPointF beforeRow2 = toolbar->position();
+            const QPointF row2Margin = row2->mapToScene(QPointF(row2->width() / 2, 2));
+            clickAt(row2Margin); // a plain click on card padding stays put and does not reach the picture
+            check(toolbar->position() == beforeRow2 && !session.annotation()->hasItems(),
+                "clicking row 2 margin moved the toolbar or drew on the picture");
+            dragFrom(row2Margin, QPointF(-45, -35));
+            check(toolbar->x() < beforeRow2.x() - 30 && toolbar->y() < beforeRow2.y() - 20,
+                "dragging row 2 margin did not move the toolbar");
+            check(screen.selection() == selection && !session.annotation()->hasItems(),
+                "dragging row 2 margin reached the selection or annotation canvas");
+        }
+        if (panel && panel->isVisible()) {
+            const QPointF beforePanel = toolbar->position();
+            const QPointF panelMargin = panel->mapToScene(QPointF(panel->width() / 2, 2));
+            dragFrom(panelMargin, QPointF(40, -25), 1); // fast single-move drag
+            check(toolbar->x() > beforePanel.x() + 25 && toolbar->y() < beforePanel.y() - 15,
+                "fast dragging style panel margin did not move the toolbar");
+            check(screen.selection() == selection && !session.annotation()->hasItems(),
+                "dragging style panel margin reached the selection or annotation canvas");
+        }
+        // Pressing H hides the toolbar and shows the floating hint; drawing over it fades it aside, clicking it restores the toolbar.
+        session.keyPressed(Qt::Key_H, Qt::NoModifier);
+        settle(window);
+        auto* hiddenHint = window->findChild<QQuickItem*>(u"annotateToolbarHiddenHint"_s);
+        check(session.toolbarHidden() && hiddenHint && hiddenHint->isVisible() && hiddenHint->opacity() > 0.5,
+            "H did not show the floating restore-toolbar hint");
+        grab(u"toolbar-hidden-hint");
+        if (hiddenHint) {
+            const QPointF hintCenter = hiddenHint->mapToScene(QPointF(hiddenHint->width() / 2, hiddenHint->height() / 2));
+            // Start a rectangle outside the hint and drag across it: the hint steps aside while drawing.
+            const QPointF drawStart(selection.x() / dpr + 20, selection.y() / dpr + 20);
+            send(QEvent::MouseButtonPress, drawStart, Qt::LeftButton, Qt::LeftButton);
+            send(QEvent::MouseMove, hintCenter, Qt::NoButton, Qt::LeftButton);
+            settle(window);
+            check(session.annotation()->gestureActive() && !hiddenHint->property("shown").toBool() && !hiddenHint->isEnabled(),
+                "drawing over the hidden-toolbar hint did not step it aside");
+            send(QEvent::MouseButtonRelease, hintCenter, Qt::LeftButton, Qt::NoButton);
+            session.annotation()->undo();
+            settle(window);
+            check(hiddenHint->property("shown").toBool() && hiddenHint->isEnabled(),
+                "the hidden-toolbar hint did not come back after drawing ended");
+            // Right-clicking the hint does not restore the toolbar; left-clicking does.
+            send(QEvent::MouseButtonPress, hintCenter, Qt::RightButton, Qt::RightButton);
+            send(QEvent::MouseButtonRelease, hintCenter, Qt::RightButton, Qt::NoButton);
+            settle(window);
+            check(session.toolbarHidden(), "right-clicking the hidden-toolbar hint restored the toolbar");
+            clickAt(hintCenter);
+            check(!session.toolbarHidden() && toolbar->isVisible(),
+                "clicking the hidden-toolbar hint did not restore the toolbar");
+        }
     }
     grip->forceActiveFocus(Qt::TabFocusReason);
     const QPointF beforeKey = toolbar->position();
@@ -2683,10 +2781,12 @@ int runKeyHints(const QStringList& args)
     return finish(window, ok);
 }
 
-// --preview-capture-tools <dir> --edit-window [--english|--russian] [--tool <kind>]:
+// --preview-capture-tools <dir> --edit-window [--english|--russian] [--tool <kind>] [--line]:
 // the editing window (EditWindow, 编辑 on a pin or a picture) over a plain
 // picture, off the screen, in the 界面风格 asked for: its title bar, toolbar
-// and canvas (edit-window.png). With --tool <kind> (arrow, rect, pen …), that
+// and canvas (edit-window.png). With --line, opened from 晾衣绳 so the hanger
+// button tooltip and key list show 更新回晾衣绳 (edit-line-tip.png, edit-line-keys.png).
+// With --tool <kind> (arrow, rect, pen …), that
 // tool's style panel at the window's minimum width; with --opacity, strokes
 // and light fills see-through over the words (edit-opacity.png, #793); with
 // --watermark, words over the whole picture (edit-watermark.png, #805); with
@@ -2742,7 +2842,17 @@ int runEditWindow(const QStringList& args)
         painter.drawText(QRect(32, 90, 300, 180), Qt::AlignCenter, u"线上 128 单"_s);
         painter.drawText(QRect(360, 90, 300, 180), Qt::AlignCenter, u"到店 96 单"_s);
     }
-    bool ok = editor.openImage(picture);
+    const bool fromLine = args.contains(u"--line"_s);
+    if (fromLine)
+        editor.setLineAvailable(true);
+    bool ok = false;
+    if (fromLine) {
+        CaptureEditor::LineTarget target;
+        target.image = picture;
+        ok = editor.openLine(std::move(target));
+    } else {
+        ok = editor.openImage(picture);
+    }
     if (!ok)
         say(u"edit window: the picture did not open"_s);
     if (!window->isVisible())
@@ -2874,6 +2984,43 @@ int runEditWindow(const QStringList& args)
         model->release(QPoint(560, 330));
         hover(QPointF(200, 200));
         grab(u"edit-crop-cut"_s);
+    }
+    if (fromLine) {
+        const auto findByName = [&](const QString& name) -> QQuickItem* {
+            QList<QQuickItem*> left {window->contentItem()};
+            while (!left.isEmpty()) {
+                QQuickItem* item = left.takeFirst();
+                if (item->objectName() == name && item->isVisible())
+                    return item;
+                left += item->childItems();
+            }
+            return nullptr;
+        };
+        QQuickItem* hangButton = findByName(u"captureToolbarHang"_s);
+        QQuickItem* helpButton = findByName(u"captureToolbarHelp"_s);
+        ok = hangButton && helpButton && ok;
+        if (hangButton) {
+            const QPointF at = hangButton->mapToScene(QPointF(hangButton->width() / 2, hangButton->height() / 2));
+            for (const QPointF& p : {at + QPointF(0, 60), at + QPointF(3, 0), at}) {
+                QMouseEvent event(QEvent::MouseMove, p, window->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &event);
+                pump(60);
+            }
+            pump(1200);
+            grab(u"edit-line-tip"_s);
+        }
+        if (helpButton) {
+            if (window->height() < 760)
+                window->resize(window->width(), 760);
+            settle(window);
+            const QPointF at = helpButton->mapToScene(QPointF(helpButton->width() / 2, helpButton->height() / 2));
+            QMouseEvent pressEvent(QEvent::MouseButtonPress, at, window->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QMouseEvent releaseEvent(QEvent::MouseButtonRelease, at, window->mapToGlobal(at), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(window, &pressEvent);
+            QCoreApplication::sendEvent(window, &releaseEvent);
+            pump(250);
+            grab(u"edit-line-keys"_s);
+        }
     }
     say(u"edit window: %1"_s.arg(ok ? u"passed"_s : u"failed"_s));
     editor.close();
@@ -3165,7 +3312,8 @@ int runLongPanel(const QStringList& args)
     QDir().mkpath(out.path());
     QTranslator translator;
     if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
         QCoreApplication::installTranslator(&translator);
     QQmlApplicationEngine engine;
     LongCapture capture(&engine, {});
@@ -3222,157 +3370,6 @@ int runLongPanel(const QStringList& args)
         ok = saveGrab(window, out.filePath(u"long-panel-%1.png"_s.arg(name))) && !cut && ok;
     }
     say(u"long panel: %1"_s.arg(ok ? u"passed"_s : u"failed"_s));
-    return finish(window, ok);
-}
-
-// --preview-capture-tools <dir> --collage [--english|--russian]: the 拼图
-// window (GitHub #802, CollagePanel.qml) off the screen: empty, with three
-// screenshots down and across, on each background, saying what was done, too
-// long to make, and at its narrowest (collage-*.png). Its words may not be cut
-// short, nor its buttons stand over them or past the window.
-int runCollage(const QStringList& args)
-{
-    namespace collage = capture::collage;
-    const QDir out(valueAfter(args, kCaptureToolsFlag));
-    QDir().mkpath(out.path());
-    QTranslator translator;
-    if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
-        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s)))
-        QCoreApplication::installTranslator(&translator);
-    CaptureCollage model;
-    model.setKeys(u"Alt+D"_s, false);
-    WindowFrame frame(true); // its own title bar, as CaptureApp makes it
-    QQmlApplicationEngine engine;
-    engine.addImportPath(QDir(valueAfter(args, u"--app-dir")).filePath(u"qml"_s));
-    QQmlComponent component(&engine, u"WinShun"_s, u"CollagePanel"_s);
-    auto* window = qobject_cast<QQuickWindow*>(component.createWithInitialProperties(
-        {{u"collage"_s, QVariant::fromValue(&model)}, {u"frame"_s, QVariant::fromValue(&frame)}}));
-    if (!window) { say(component.errorString()); return 3; }
-    frame.setWindow(window);
-    showOffScreen(window);
-    settle(window);
-
-    bool ok = true;
-    const auto check = [&](bool condition, const QString& what) {
-        say((condition ? u"ok: "_s : u"FAIL: "_s) + what);
-        ok = ok && condition;
-    };
-    const auto part = [&](const QString& name) { return visualItem(window->contentItem(), name); };
-    // The footer's words whole, and every button inside the window and after them.
-    const auto footerFits = [&](const QString& name) {
-        const QQuickItem* status = part(u"collageSize"_s);
-        const bool whole = !status || !status->isVisible() || !status->property("truncated").toBool();
-        qreal left = window->width();
-        qreal right = 0;
-        for (const char* button : {"collageEdit", "collagePin", "collageSaveAs", "collageSave", "collageCopy"}) {
-            if (const QQuickItem* item = part(QString::fromLatin1(button))) {
-                const QRectF at = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
-                left = std::min(left, at.left());
-                right = std::max(right, at.right());
-            }
-        }
-        const qreal words = status && status->isVisible() ? status->mapRectToScene(QRectF(0, 0, status->width(), 0)).right() : 0;
-        check(whole && words <= left && right <= window->width(),
-            u"%1: %2 x %3 logical, the footer's words %4 (%5), buttons %6–%7"_s.arg(name).arg(window->width()).arg(window->height())
-                .arg(whole ? u"whole"_s : u"CUT SHORT"_s, status ? status->property("text").toString() : QString())
-                .arg(left).arg(right));
-    };
-    // What was just done, over the preview's foot: inside the card, in three lines at most.
-    const auto noticeFits = [&](const QString& name) {
-        const QQuickItem* notice = part(u"collageNotice"_s);
-        if (!notice || !notice->isVisible())
-            return;
-        const QQuickItem* card = notice->parentItem();
-        const QRectF at = notice->mapRectToItem(card, QRectF(0, 0, notice->width(), notice->height()));
-        int lines = 0;
-        for (const QQuickItem* child : notice->childItems())
-            lines = std::max(lines, child->property("lineCount").toInt());
-        check(QRectF(0, 0, card->width(), card->height()).contains(at) && lines <= 3,
-            u"%1: the notice %2 x %3 in %4 line(s), in a card %5 x %6"_s.arg(name).arg(at.width()).arg(at.height())
-                .arg(lines).arg(card->width()).arg(card->height()));
-    };
-    const auto shot = [&](const QString& name) {
-        pump(50); // the preview is made on the next turn
-        settle(window, 2);
-        footerFits(name);
-        noticeFits(name);
-        ok = saveGrab(window, out.filePath(u"collage-%1.png"_s.arg(name))) && ok;
-    };
-
-    shot(u"empty"_s);
-
-    // Three screenshots as they come: a notice, a chat, a table; of other sizes.
-    const auto screenshot = [](QSize size, QColor paper, QColor ink, const QString& title, const QStringList& lines) {
-        QImage image(size, QImage::Format_RGB32);
-        image.fill(paper);
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::Antialiasing);
-        QFont font(QGuiApplication::font().family());
-        font.setPixelSize(34);
-        font.setBold(true);
-        painter.setFont(font);
-        painter.setPen(ink);
-        painter.drawText(QRect(40, 30, size.width() - 80, 60), Qt::AlignLeft | Qt::AlignVCenter, title);
-        font.setPixelSize(24);
-        font.setBold(false);
-        painter.setFont(font);
-        for (qsizetype i = 0; i < lines.size(); ++i)
-            painter.drawText(QRect(40, 110 + int(i) * 52, size.width() - 80, 44), Qt::AlignLeft | Qt::AlignVCenter, lines[i]);
-        return image;
-    };
-    const std::array pictures {
-        screenshot({900, 520}, QColor(252, 248, 240), QColor(70, 56, 40), u"周末市集"_s,
-            {u"12 月 26 日 10:00 – 18:00"_s, u"河滨公园东门，凭码入场"_s, u"带上自己的购物袋"_s}),
-        screenshot({620, 760}, QColor(237, 242, 247), QColor(36, 48, 64), u"小组讨论"_s,
-            {u"周五下午三点开会可以吗？"_s, u"可以，我把资料带上"_s, u"会议室订好了：二楼东侧"_s, u"好的，到时见"_s}),
-        screenshot({1200, 400}, QColor(255, 255, 255), QColor(30, 30, 30), u"本月支出"_s,
-            {u"房租 2800 元，水电 236 元，交通 180 元"_s, u"餐饮 1240 元，日用 315 元，其他 96 元"_s}),
-    };
-    for (const QImage& picture : pictures)
-        model.add(picture);
-    std::vector<QSize> sizes;
-    for (const QImage& picture : pictures)
-        sizes.push_back(picture.size());
-    const QSize down = collage::place(sizes, model.layout()).size;
-    shot(u"down"_s);
-    check(model.count() == 3 && !model.preview().isNull() && model.sizeText().contains(QString::number(down.height())),
-        u"three pictures down: %1 (%2 x %3 expected), a preview of %4 x %5"_s.arg(model.sizeText()).arg(down.width())
-            .arg(down.height()).arg(model.preview().width()).arg(model.preview().height()));
-
-    model.setDirection(CaptureCollage::Across);
-    model.setAlign(CaptureCollage::Middle);
-    shot(u"across"_s);
-    model.setBackground(CaptureCollage::Black);
-    model.setGap(40);
-    shot(u"black"_s);
-    model.setBackground(CaptureCollage::Clear);
-    shot(u"clear"_s);
-    model.setBackground(CaptureCollage::Grey);
-    model.say(QCoreApplication::translate("ws::captureplugin::CaptureCollage", "已复制"));
-    shot(u"notice"_s);
-    model.say(QCoreApplication::translate("ws::captureplugin::CaptureCollage", "内存不够，拼不出这么大的图，去掉几张再试"), true);
-    shot(u"notice-failed"_s);
-    model.say({});
-
-    // At its narrowest, the longest words it has in the footer.
-    window->resize(window->minimumWidth(), window->minimumHeight());
-    settle(window);
-    shot(u"narrowest"_s);
-    model.setDirection(CaptureCollage::Down);
-
-    // Longer than a picture may be: said, and nothing to make.
-    QImage strip(8, collage::kMaxSide, QImage::Format_RGB32);
-    strip.fill(QColor(200, 210, 220));
-    model.add(strip);
-    shot(u"too-long"_s);
-    const QQuickItem* why = part(u"collageTooLong"_s);
-    check(model.tooLarge() && model.preview().isNull() && why && why->isVisible(), u"too long: nothing to make, and why"_s);
-    check(model.composed().isNull(), u"too long: none made when asked"_s);
-    shot(u"too-long-asked"_s); // composed() said so
-    window->resize(940, 640);
-    settle(window);
-    shot(u"too-long-wide"_s);
-    say(u"collage: %1"_s.arg(ok ? u"passed"_s : u"failed"_s));
     return finish(window, ok);
 }
 
@@ -3516,6 +3513,8 @@ int runCaptureTools(const QStringList& args)
         return runLongPanel(args);
     if (args.contains(u"--collage"_s))
         return runCollage(args);
+    if (args.contains(u"--pin-history"_s))
+        return runPinHistory(args);
     if (args.contains(u"--edit-window"_s) && args.contains(u"--pin"_s))
         return runEditPin(args);
     if (args.contains(u"--pin-keys"_s))

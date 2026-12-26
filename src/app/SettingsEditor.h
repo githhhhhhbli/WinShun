@@ -100,6 +100,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(QString fileManagerOpenCommand READ fileManagerOpenCommand WRITE setFileManagerOpenCommand NOTIFY changed FINAL)
     Q_PROPERTY(QString fileManagerRevealCommand READ fileManagerRevealCommand WRITE setFileManagerRevealCommand NOTIFY changed FINAL)
     Q_PROPERTY(QString fileManagerProblem READ fileManagerProblem NOTIFY changed FINAL)
+    Q_PROPERTY(bool openInOriginTab READ openInOriginTab WRITE setOpenInOriginTab NOTIFY changed FINAL)
     Q_PROPERTY(bool explorerMenu READ explorerMenu WRITE setExplorerMenu NOTIFY changed FINAL)
     Q_PROPERTY(bool explorerPinPicture READ explorerPinPicture WRITE setExplorerPinPicture NOTIFY changed FINAL)
     Q_PROPERTY(bool explorerHangPicture READ explorerHangPicture WRITE setExplorerHangPicture NOTIFY changed FINAL)
@@ -200,6 +201,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(bool indexServiceBusy READ indexServiceBusy NOTIFY indexAccessStateChanged FINAL)
     Q_PROPERTY(QString indexServiceState READ indexServiceState NOTIFY indexAccessStateChanged FINAL)
     Q_PROPERTY(bool indexServiceInstallable READ indexServiceInstallable NOTIFY indexAccessStateChanged FINAL)
+    Q_PROPERTY(bool indexServiceBinaryMissing READ indexServiceBinaryMissing NOTIFY indexAccessStateChanged FINAL)
     Q_PROPERTY(bool indexServiceUnsafeLocation READ indexServiceUnsafeLocation NOTIFY indexAccessStateChanged FINAL)
     Q_PROPERTY(bool indexServiceUnreachable READ indexServiceUnreachable NOTIFY indexAccessStateChanged FINAL)
     Q_PROPERTY(QString indexServiceMessage READ indexServiceMessage NOTIFY indexAccessStateChanged FINAL)
@@ -490,6 +492,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(QStringList uiFonts READ uiFonts CONSTANT FINAL)
     Q_PROPERTY(bool uiFontAvailable READ uiFontAvailable NOTIFY changed FINAL)
     Q_PROPERTY(QString uiFontPreview READ uiFontPreview NOTIFY changed FINAL)
+    Q_PROPERTY(int uiFontPreviewWeight READ uiFontPreviewWeight NOTIFY changed FINAL)
     Q_PROPERTY(bool fontRestartRequired READ fontRestartRequired NOTIFY changed FINAL)
     Q_PROPERTY(QString corners READ corners WRITE setCorners NOTIFY changed FINAL) // round | square
     Q_PROPERTY(QString uiStyle READ uiStyle WRITE setUiStyle NOTIFY changed FINAL) // fluent | brand | tactile | liquid
@@ -640,6 +643,8 @@ public:
     QString fileManagerRevealCommand() const { return m_settings.fileManagerRevealCommand; }
     void setFileManagerRevealCommand(const QString& command);
     QString fileManagerProblem() const;
+    bool openInOriginTab() const { return m_settings.openInOriginTab; }
+    void setOpenInOriginTab(bool on);
     // Asks for a program: a command line running it with {path}, to fill a
     // command in with; empty when none was picked.
     Q_INVOKABLE QString pickFileManagerProgram();
@@ -799,6 +804,7 @@ public:
         bool serviceShipped = false; // WinShunService.exe is beside this copy (an install for one user has none)
         QString serviceState; // the SCM's word: not_installed | disabled | stopped | starting | running | unknown
         bool serviceInstallable = false; // the account can install it (an administrator's); else it is not offered (GitHub #52)
+        bool serviceBinaryMissing = false; // WinShunService.exe missing on disk (e.g. quarantined by antivirus, GitHub #860)
         bool serviceUnsafeLocation = false; // installed from a user-writable folder (an old portable copy): offer to repair
         bool serviceUnreachable = false; // installed and running in SCM, wanted, yet failed to connect or protocol mismatched
         bool serviceBusy = false; // --install / --uninstall running
@@ -822,6 +828,7 @@ public:
     bool indexServiceBusy() const { return m_indexAccessState.serviceBusy; }
     QString indexServiceState() const { return m_indexAccessState.serviceState; }
     bool indexServiceInstallable() const { return m_indexAccessState.serviceInstallable; }
+    bool indexServiceBinaryMissing() const { return m_indexAccessState.serviceBinaryMissing; }
     bool indexServiceUnsafeLocation() const { return m_indexAccessState.serviceUnsafeLocation; }
     bool indexServiceUnreachable() const { return m_indexAccessState.serviceUnreachable; }
     QString indexServiceMessage() const { return m_indexAccessState.serviceMessage; }
@@ -932,6 +939,7 @@ public:
     QStringList uiFonts() const;
     bool uiFontAvailable() const;
     QString uiFontPreview() const;
+    int uiFontPreviewWeight() const;
     bool fontRestartRequired() const;
     void setUiFont(const QString& family);
     void setUiSize(const QString& size);

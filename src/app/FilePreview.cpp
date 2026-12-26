@@ -459,6 +459,26 @@ struct FilePreview::Loaded {
     bool isDir = false;
 };
 
+// Plain-language, actionable reason when WinShunExtract.exe failed to start
+// (GitHub #866): distinguishes missing/quarantined exe, AV/policy block,
+// missing runtime DLL (STATUS_DLL_NOT_FOUND), and generic startup errors.
+QString extractorStartMessage(const DocExtractor::StartFailure& failure)
+{
+    const auto tr = [](const char* text) { return QCoreApplication::translate("ws::FilePreview", text); };
+    if (failure.missing)
+        return tr("找不到后台读取程序 WinShunExtract.exe（可能被安全软件误删或隔离，或安装包文件不完整）。请先在安全软件隔离区恢复并加入白名单，或重新安装 / 覆盖解压 Win顺");
+    if (failure.error == ERROR_ACCESS_DENIED || failure.error == ERROR_VIRUS_INFECTED
+        || failure.error == ERROR_VIRUS_DELETED || failure.error == ERROR_ACCESS_DISABLED_BY_POLICY)
+        return tr("后台读取程序 WinShunExtract.exe 被系统或安全软件拦截（错误 %1）。请将其加入安全软件白名单后重试").arg(failure.error);
+    if (failure.step && std::string_view(failure.step) == "Ready" && failure.error == 0xC0000135u)
+        return tr("后台读取程序 WinShunExtract.exe 缺少运行组件未能启动（错误 0xC0000135）。请重新安装或覆盖解压 Win顺");
+    if (failure.step && failure.error)
+        return tr("后台读取程序 WinShunExtract.exe 未能启动（%1，错误 %2）。请稍后再试；若仍失败，请到「设置 › 常规 › 诊断日志」导出 WinShun-diagnostics.zip 发给开发者")
+            .arg(QString::fromLatin1(failure.step))
+            .arg(failure.error);
+    return tr("后台读取程序 WinShunExtract.exe 未能启动。请稍后再试；若仍失败，请到「设置 › 常规 › 诊断日志」导出 WinShun-diagnostics.zip 发给开发者");
+}
+
 // Opens a PDF for its pages and draws the one it opens at: `at`, or the first
 // with a word searched for. Returns why it cannot be shown; empty: it can.
 QString FilePreview::openPages(Loaded& loaded, const std::wstring& path, const QStringList& words, int at, qreal width, qreal dpr,
@@ -472,12 +492,19 @@ QString FilePreview::openPages(Loaded& loaded, const std::wstring& path, const Q
         using extractproto::Status;
         if (stale())
             return u"-"_s; // nobody sees it
+        const DocExtractor::StartFailure startFailure = opened.retry ? previewReader().lastStartFailure() : DocExtractor::StartFailure {};
         if (opened.status != Status::Encrypted && opened.status != Status::Broken) { // those two are the file's own doing
             qWarning("WinShun: a PDF could not be opened for its pages (status %d%s)", static_cast<int>(opened.status),
                 opened.retry ? ", the document reader did not start" : "");
-            diagnostics::record(u"pdf-pages-failed"_s, {{u"status"_s, static_cast<int>(opened.status)}, {u"retry"_s, opened.retry}});
+            QJsonObject details {{u"status"_s, static_cast<int>(opened.status)}, {u"retry"_s, opened.retry}};
+            if (startFailure.step) {
+                details[u"start_step"_s] = QString::fromLatin1(startFailure.step);
+                details[u"start_error"_s] = static_cast<qint64>(startFailure.error);
+                details[u"program_missing"_s] = startFailure.missing;
+            }
+            diagnostics::record(u"pdf-pages-failed"_s, std::move(details));
         }
-        return opened.retry ? QCoreApplication::translate("ws::FilePreview", "读取 PDF 的后台程序没能启动，稍后再试；一直这样，请重启 Win顺")
+        return opened.retry ? extractorStartMessage(startFailure)
             : opened.status == Status::Encrypted
             ? QCoreApplication::translate("ws::FilePreview", "加了密码，要用 PDF 阅读器打开并输入密码才能看")
             : opened.status == Status::Failed
@@ -930,8 +957,7 @@ void FilePreview::openArchivePicture(int picture)
             note = tr("这张图片太大（超过 64 MB），解压出来再看");
             break;
         default:
-            // retry and not given up: the reader did not start (it read the list a moment ago)
-            note = read.retry ? tr("这会儿取不出这张图片：读压缩包的后台程序没能启动，稍后再点一次")
+            note = read.retry ? extractorStartMessage(previewReader().lastStartFailure())
                               : tr("没能从压缩包里取出这张图片：压缩包可能改动过或已损坏");
             break;
         }
@@ -1050,6 +1076,13 @@ QString FilePreview::markdownBlockText(int index) const
         : QString();
 }
 
+QList<int> FilePreview::markdownBlockSpans(int index) const
+{
+    return index >= 0 && index < static_cast<int>(m_markdownDoc.blocks.size())
+        ? m_markdownDoc.blocks[static_cast<std::size_t>(index)].codeSpans
+        : QList<int>();
+}
+
 QUrl FilePreview::markdownBlockImageUrl(int index) const
 {
     return index >= 0 && index < static_cast<int>(m_markdownDoc.blocks.size())
@@ -1104,6 +1137,52 @@ void FilePreview::setMarkdownSource(bool source, std::function<void(bool)> keep)
                 inst->setSelection(0, 0, 0, 0);
                 emit inst->contentChanged();
             }
+        }
+    }
+}
+
+QVariantList FilePreview::markdownHeadings() const
+{
+    if (!markdownRendered() || m_markdownDoc.headings.empty())
+        return {};
+    int minLevel = 6;
+    for (const markdownpreview::Heading& h : m_markdownDoc.headings)
+        minLevel = std::min(minLevel, h.level);
+    QVariantList list;
+    list.reserve(static_cast<qsizetype>(m_markdownDoc.headings.size()));
+    for (const markdownpreview::Heading& h : m_markdownDoc.headings) {
+        list.append(QVariantMap {
+            {u"level"_s, h.level},
+            {u"indent"_s, std::clamp(h.level - minLevel, 0, 4)},
+            {u"title"_s, h.title},
+            {u"block"_s, h.blockIndex},
+        });
+    }
+    return list;
+}
+
+void FilePreview::toggleMarkdownOutline()
+{
+    s_markdownOutline = !s_markdownOutline;
+    if (s_keepMarkdownOutline)
+        s_keepMarkdownOutline(s_markdownOutline);
+    const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+    for (const QPointer<FilePreview>& inst : live) {
+        if (inst)
+            emit inst->markdownOutlineChanged();
+    }
+}
+
+void FilePreview::setMarkdownOutline(bool on, std::function<void(bool)> keep)
+{
+    const bool changed = s_markdownOutline != on;
+    s_markdownOutline = on;
+    s_keepMarkdownOutline = std::move(keep);
+    if (changed) {
+        const QList<QPointer<FilePreview>> live(s_instances.cbegin(), s_instances.cend());
+        for (const QPointer<FilePreview>& inst : live) {
+            if (inst)
+                emit inst->markdownOutlineChanged();
         }
     }
 }
@@ -1612,6 +1691,65 @@ void FilePreview::load(const Item& item, bool followed)
                                  : QCoreApplication::translate("ws::FilePreview", "%1 个文件夹，%2 个文件").arg(folders).arg(files);
                 summary.insert(1, holds);
                 fact(QCoreApplication::translate("ws::FilePreview", "包含"), holds);
+                // Directory tree preview for non-empty, locally accessible folders (#843).
+                if (!cloudOnly && folders + files > 0 && !stale()) {
+                    step("listing the folder tree");
+                    const bool remote = native.starts_with(L"\\\\")
+                        || (native.size() >= 3 && native[1] == L':' && ::GetDriveTypeW(native.substr(0, 3).c_str()) == DRIVE_REMOTE);
+                    archivetree::FolderScanOptions scanOptions;
+                    if (remote) {
+                        scanOptions.maxEntries = 500;
+                        scanOptions.maxDepth = 2;
+                        scanOptions.timeLimit = std::chrono::milliseconds(500);
+                    }
+                    const archivetree::FolderScan scanned = archivetree::listFolder(native, scanOptions, stale);
+                    if (!scanned.members.empty() && !stale()) {
+                        const auto tr = [](const char* text, int n = -1) {
+                            return QCoreApplication::translate("ws::FilePreview", text, nullptr, n);
+                        };
+                        const archivetree::Tree tree = archivetree::build(scanned.members, kArchiveRows);
+                        loaded->kind = Archive;
+                        loaded->archive.reserve(static_cast<qsizetype>(tree.rows.size()));
+                        for (const archivetree::Row& row : tree.rows) {
+                            ArchiveRows::Row made;
+                            made.name = QString::fromUtf8(row.name.data(), static_cast<qsizetype>(row.name.size()));
+                            made.depth = static_cast<int>(row.depth);
+                            made.folder = row.folder;
+                            made.end = static_cast<int>(row.end);
+                            if (row.more > 0) {
+                                made.more = true;
+                                made.name = tr("还有 %n 项没有显示", static_cast<int>(row.more));
+                                loaded->archive.append(std::move(made));
+                                continue;
+                            }
+                            if (!row.folder || row.size > 0)
+                                made.size = sizeText(row.size);
+                            if (row.folder)
+                                made.items = tr("%n 项", static_cast<int>(row.items));
+                            loaded->archive.append(std::move(made));
+                        }
+                        loaded->archiveOpen = static_cast<int>(archivetree::openDepth(tree, kArchiveOpenRows));
+                        const int treeFiles = static_cast<int>(tree.files);
+                        const int treeFolders = static_cast<int>(tree.folders);
+                        QString treeHolds = treeFolders == 0 ? tr("%n 个文件", treeFiles)
+                            : treeFiles == 0 ? tr("%n 个文件夹", treeFolders)
+                                             : tr("%1，%2").arg(tr("%n 个文件夹", treeFolders)).arg(tr("%n 个文件", treeFiles));
+                        if (tree.bytes > 0)
+                            treeHolds += u"  ·  "_s + sizeText(tree.bytes);
+                        loaded->archiveSummary = treeHolds;
+                        QStringList notes;
+                        if (scanned.cutByTime)
+                            notes << tr("文件夹较大，一时读不完，下面只是已经读到的部分");
+                        else if (scanned.cutByCount)
+                            notes << tr("里面的文件太多，下面只是读到的部分");
+                        if (scanned.cutByDepth)
+                            notes << tr("子目录层级较深，下面只展开到前 %1 层").arg(scanOptions.maxDepth);
+                        if (tree.hidden > 0)
+                            notes << tr("还有 %n 项没有显示", static_cast<int>(tree.hidden));
+                        loaded->archiveNote = notes.join(u"  ·  "_s);
+                        done = true;
+                    }
+                }
             } else if (!cloudOnly && isVideo(suffix) && VideoView::available()) {
                 // Played in the window (VideoView, from the path); here its
                 // size for the window's, its length, and a first picture
@@ -1754,8 +1892,8 @@ void FilePreview::load(const Item& item, bool followed)
                         archiveWhy = tr("读不出来：文件已损坏，或是不支持的格式");
                     break;
                 default:
-                    if (!listed.retry)
-                        archiveWhy = tr("没能读出来");
+                    archiveWhy = listed.retry ? extractorStartMessage(previewReader().lastStartFailure())
+                                              : tr("没能读出来");
                     break;
                 }
             } else if (!cloudOnly && !isPdf
@@ -1885,6 +2023,8 @@ void FilePreview::load(const Item& item, bool followed)
                     loaded->kind = Message;
                     loaded->message = read.large
                         ? QCoreApplication::translate("ws::FilePreview", "这份 PDF 太大（超过 64 MB），没有读取里面的文字")
+                        : read.retry
+                        ? extractorStartMessage(previewReader().lastStartFailure())
                         : read.status == extractproto::Status::NoText || read.status == extractproto::Status::Ok
                         ? QCoreApplication::translate("ws::FilePreview", "这份 PDF 里没有可以复制的文字，多半是扫描的图片")
                         : QCoreApplication::translate("ws::FilePreview", "没能读出这份 PDF 里的文字");
@@ -2439,14 +2579,26 @@ QJsonObject FilePreview::diagnosticStatus()
         for (const QJsonObject& item : g_recentFallbacks)
             fallbacks.append(item);
     }
-    return {
+    const QString extractExe = QString::fromStdWString(DocExtractor::programPath());
+    const QFileInfo extractInfo(extractExe);
+    QJsonObject status {
         {u"handlers"_s, handlers},
         {u"registered_previewers"_s, PreviewHost::registeredPreviewers()},
         {u"recent_failures"_s, recent},
         {u"failure_count"_s, count},
         {u"recent_fallbacks"_s, fallbacks},
         {u"fallback_count"_s, fallbackCount},
+        {u"extract_helper_present"_s, extractInfo.exists()},
+        {u"pdfium_present"_s, QFileInfo::exists(extractInfo.dir().filePath(u"pdfium.dll"_s))},
     };
+    if (const DocExtractor::StartFailure failure = previewReader().lastStartFailure(); failure.step) {
+        status[u"extractor_start_failure"_s] = QJsonObject {
+            {u"step"_s, QString::fromLatin1(failure.step)},
+            {u"error"_s, static_cast<qint64>(failure.error)},
+            {u"missing"_s, failure.missing},
+        };
+    }
+    return status;
 }
 
 void FilePreview::clearDiagnosticsNotice()

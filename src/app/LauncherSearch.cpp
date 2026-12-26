@@ -129,7 +129,8 @@ std::optional<SearchResult> Launcher::webFallbackRow() const
     const QString words = m_query.trimmed();
     if (!m_webFallback || m_scope != All || m_panel || m_folderSearch || m_keyword || m_filePrefix || m_regexMode
         || words.isEmpty() || !m_queryError.isEmpty() || !m_typingPrefix.isEmpty() || !typedQuick().filters.isEmpty()
-        || typedKeyword(m_web, m_query) || words.contains(QDir::separator()) || words.contains(u'/') || runLine())
+        || typedKeyword(m_web, m_query) || words.contains(QDir::separator()) || words.contains(u'/') || runLine()
+        || favoriteFolderKeyword())
         return std::nullopt;
     const qsizetype first = defaultWebSearch(m_web);
     if (first < 0)
@@ -153,7 +154,7 @@ std::optional<SearchResult> Launcher::webAddressRow() const
 {
     if (m_web.isEmpty() || m_scope != All || m_panel || m_folderSearch || m_keyword || m_filePrefix || m_regexMode
         || !m_queryError.isEmpty() || !m_typingPrefix.isEmpty() || !typedQuick().filters.isEmpty() || typedKeyword(m_web, m_query)
-        || runLine())
+        || runLine() || favoriteFolderKeyword())
         return std::nullopt;
     const QString words = m_query.trimmed();
     const std::optional<QString> address = typedWebAddress(words);
@@ -324,7 +325,8 @@ bool Launcher::matchesShownRows() const
                                    && contentTypesKey() == m_shownContentTypes))
         && (!text.isEmpty() || (m_startList == m_shownStartList && m_newestFolders == m_shownNewestFolders && m_favoriteGroup == m_shownFavoriteGroup))
         && panelKey() == m_shownPanelKey
-        && typingKey() == m_shownTyping && regexTerms() == m_shownRegex && m_fuzzyMode == m_shownFuzzyMode
+        && typingKey() == m_shownTyping && favoriteFolderKeywordKey() == m_shownFavoriteFolderKeyword
+        && regexTerms() == m_shownRegex && m_fuzzyMode == m_shownFuzzyMode
         && (m_scope != Apps || m_appsView == m_shownAppsView);
 }
 
@@ -536,6 +538,12 @@ void Launcher::search(bool more)
         request.commandPath = files->command.path;
         request.commandText = searchText();
     }
+    const auto folderKey = favoriteFolderKeyword();
+    if (folderKey) {
+        request.text = folderKey->words;
+        request.currentFolder = folderKey->favorite.path;
+        request.currentFolderOnly = true;
+    }
     // Typed in a folder's window (GitHub #110): its words, there first (or
     // only there). The folder alone is listed as the path typed it is.
     if (!typingWords().isEmpty()) {
@@ -558,7 +566,9 @@ void Launcher::search(bool more)
     request.favoritesOnStart = m_favoritesOnStart;
     request.limit = kPage * m_pages;
     // A quick filter named alone (":nobin") lists what it lets through, as a kind of file does.
-    request.browse = m_filePrefix.has_value() || (m_scope == Files && m_fileType >= 0) || !typedQuick().filters.isEmpty();
+    // A folder keyword followed by space ("dev ") lists that folder's contents too (#867).
+    request.browse = m_filePrefix.has_value() || (m_scope == Files && m_fileType >= 0) || !typedQuick().filters.isEmpty()
+        || folderKey.has_value();
     request.conditions = quickConditions();
     if (m_panel) { // its filters and order; nothing typed lists everything
         request.filter = panelFilter();
@@ -577,8 +587,9 @@ void Launcher::search(bool more)
     request.web = m_web;
     request.apps = m_searchApps;
     if (m_searchApps && m_searchWindows && !m_folderSearch && !typedKeyword(m_web, m_query)) {
-        request.openWindows = [query = request.text, regex = regexTerms()] {
-            return windowsearch::matching(windowsearch::snapshot(), query, regex);
+        refreshTrayApps();
+        request.openWindows = [query = request.text, regex = regexTerms(), apps = m_apps ? m_apps->apps() : nullptr] {
+            return windowsearch::matching(windowsearch::snapshot(), query, regex, apps.get());
         };
     }
     request.places = m_searchPlaces;
@@ -696,6 +707,15 @@ void Launcher::showRows(SearchResults rows, QStringList highlights, QStringList 
                 r.runAsAdmin = true; // the row says so (管理员)
         }
     }
+    if (m_scope != Apps && m_searchApps && m_searchWindows && m_apps) {
+        const QSet<QString> inTray = trayHiddenWindowPaths(m_apps->apps());
+        if (!inTray.isEmpty()) {
+            for (SearchResult& r : rows) {
+                if (r.isProgram() && !r.missing && !r.runAsAdmin && inTray.contains(r.path))
+                    r.inTray = true;
+            }
+        }
+    }
     // Nothing typed in 全部, the favorites as tiles: their rows first (over
     // a keep-awake's, which the tiles stand over anyway), drawn as tiles by
     // Main.qml and left out of the list there. Rows still, so the keys, the
@@ -746,6 +766,7 @@ void Launcher::showRows(SearchResults rows, QStringList highlights, QStringList 
     m_shownPick = pickKey(m_contentPick);
     m_shownPanelKey = panelKey();
     m_shownTyping = typingKey();
+    m_shownFavoriteFolderKeyword = favoriteFolderKeywordKey();
     m_shownRegex = regexTerms();
     m_shownFuzzyMode = m_fuzzyMode;
     m_haveResults = true;
@@ -1012,7 +1033,7 @@ QString Launcher::contentNeedle() const
             return {};
     }
     if (m_favorites && (typedFavoriteKeyword(m_favorites->items(), text) >= 0
-        || typedCommandKeyword(m_favorites->items(), text) >= 0))
+        || typedCommandKeyword(m_favorites->items(), text) >= 0 || favoriteFolderKeyword()))
         return {};
     const bool nameSyntax = std::ranges::any_of(parts, [](const ParsedQuery& q) { return !q.extensions.empty(); })
         || anyTerm([](const QueryTerm& t) { return t.negated || t.wildcard || t.fuzzy; });

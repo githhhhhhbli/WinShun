@@ -49,9 +49,9 @@ enum class VoiceIntentKind {
     ShowClipboard,     // open WinShun clipboard history panel
     Screenshot,        // arg: "start" | "ocr" | "last"
     Translate,         // arg: text to translate
-    WebSearch,         // arg: query
+    WebSearch,         // arg: query, site: optional target site name/keyword (empty = user's default engine)
     SearchLauncher,    // arg: launcher query text (empty opens launcher), boolValue: true = content scope
-    OpenApp,           // arg: app/folder name
+    OpenApp,           // arg: app, favorite folder/file, or website name
     CloseApp,          // arg: process/app name -> safe `kill <arg>` in launcher
 };
 
@@ -61,6 +61,7 @@ struct VoiceIntent {
     int intValue = 0;
     bool boolValue = false;
     bool hasBool = false;
+    std::string site; // optional target site for WebSearch (empty = default web search engine)
 };
 
 struct VoiceCommandOutcome {
@@ -102,6 +103,14 @@ VoiceIntent parseAiVoiceCommandJson(const std::string& rawJsonText);
 // Stage 2: Optional LLM semantic intent router using the configured local/cloud LLM.
 VoiceIntent resolveVoiceCommandWithLlm(const std::string& utf8Text, const PolishRequest& llmConfig,
     const std::atomic_bool& cancel, bool chinese);
+
+struct DefaultBrowserInfo {
+    std::wstring executable;
+    std::string displayName;
+};
+
+// Resolves the user's Windows default browser via the https/http protocol association.
+DefaultBrowserInfo resolveWindowsDefaultBrowser();
 
 // Executes a validated VoiceIntent safely via Windows APIs and/or WinShun host tools.
 VoiceCommandOutcome executeVoiceCommand(const VoiceIntent& intent, const VoiceHostBridge& host, bool chinese);

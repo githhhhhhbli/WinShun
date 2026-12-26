@@ -251,6 +251,7 @@ PinWindow* PinManager::add(const QImage& image, QPoint origin, bool screenshot, 
     }
     host.readLines = m_callbacks.readLines;
     host.ocrAvailable = m_callbacks.ocrAvailable;
+    host.ocrModelKey = m_callbacks.ocrModelKey;
     host.takenTabs = [this](const PinWindow* self) {
         std::vector<QRect> tabs;
         for (const auto& p : m_pins) {
@@ -318,9 +319,35 @@ bool PinManager::contains(const PinWindow* pin) const
 
 bool PinManager::hasHistoryPin(quint64 historyId) const
 {
+    return findHistoryPin(historyId) != nullptr;
+}
+
+PinWindow* PinManager::findHistoryPin(quint64 historyId) const
+{
     if (historyId == 0)
+        return nullptr;
+    const auto it = std::ranges::find_if(m_pins, [historyId](const auto& p) { return p->historyId() == historyId; });
+    return it == m_pins.end() ? nullptr : it->get();
+}
+
+bool PinManager::revealHistoryPin(quint64 historyId)
+{
+    PinWindow* pin = findHistoryPin(historyId);
+    if (!pin)
         return false;
-    return std::ranges::any_of(m_pins, [historyId](const auto& p) { return p->historyId() == historyId; });
+    if (pin->groupHidden())
+        switchGroup(pin->groupId());
+    if (m_hidden)
+        setAllHidden(false);
+    if (pin->putAway()) {
+        pin->setPutAway(false);
+        syncHints();
+    }
+    if (const HWND hwnd = pin->hwnd()) {
+        ::SetWindowPos(hwnd, pin->topmost() ? HWND_TOPMOST : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        ::SetForegroundWindow(hwnd);
+    }
+    return true;
 }
 
 bool PinManager::anyClickThrough() const

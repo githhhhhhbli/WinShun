@@ -279,6 +279,7 @@ set(qml_files
     qml/SoftShadow.qml
     qml/PreviewWindow.qml
     qml/PreviewBody.qml
+    qml/MarkdownOutlineButton.qml
     qml/PdfPreview.qml
     qml/PdfTextButton.qml
     qml/PdfThumbnailsButton.qml
@@ -369,6 +370,7 @@ set(qml_files
     qml/AiCommandLineSection.qml
     qml/AiPrivacySection.qml
     qml/UserAppsSection.qml
+    qml/FileManagerCommandField.qml
     qml/PluginsSection.qml
     qml/OcrPackageRow.qml
     qml/OcrModelRow.qml
@@ -557,12 +559,12 @@ qt_add_qml_module(WinShun
         quickgrid/QuickGridController.cpp quickgrid/QuickGridController.h
 )
 
-# Chinese source strings with embedded English and Russian catalogs.
+# Chinese source strings with embedded English, Russian and Traditional Chinese catalogs.
 # After changing UI text: cmake --build --preset release --target update_translations,
-# then translate the new entries in the .ts file (Qt Linguist or by hand).
+# translate the new entries in en/ru .ts files, then run `python tools/sync_zh_tw.py`.
 # The screenshot's words are the plugin's (src/capture-plugin/i18n/capture_en.ts).
 qt_add_lupdate(WinShun
-    TS_FILES i18n/winshun_en.ts i18n/winshun_ru.ts
+    TS_FILES i18n/winshun_en.ts i18n/winshun_ru.ts i18n/winshun_zh_TW.ts
     SOURCES
         ../switches-plugin/platform/SwitchAudio.h ../switches-plugin/platform/SwitchAudio.cpp
         ../switches-plugin/platform/SwitchExplorer.h ../switches-plugin/platform/SwitchExplorer.cpp

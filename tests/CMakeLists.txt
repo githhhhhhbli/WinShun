@@ -67,7 +67,7 @@ endforeach()
 # null once a second engine (the settings window's) has loaded that type.
 winshun_test(tst_qmlsignatures LIBRARIES Qt6::Core)
 
-winshun_test(tst_paster SOURCES app/platform/Paster.cpp app/platform/Foreground.cpp INCLUDES app core LIBRARIES user32 comctl32)
+winshun_test(tst_paster SOURCES app/platform/Paster.cpp app/platform/Foreground.cpp INCLUDES app core LIBRARIES user32 comctl32 ole32 uiautomationcore)
 
 # The paste the index service presses in an administrator's window (GitHub
 # #277): the keys, and the request (its live part needs the elevated harness).
@@ -196,8 +196,8 @@ set_tests_properties(tst_previewinteractions PROPERTIES TIMEOUT 40)
 winshun_app_test(tst_previewreveal 60 --preview-results --preview-reveal --renderer d3d11)
 
 winshun_test(tst_markdownpreview
-    SOURCES app/MarkdownPreview.cpp app/MarkdownPreview.h
-    INCLUDES app
+    SOURCES app/MarkdownPreview.cpp app/MarkdownPreview.h core/SyntaxSpans.cpp core/SyntaxSpans.h
+    INCLUDES app core
     LIBRARIES Qt6::Gui)
 
 # A preview handler whose program has gone (Word closed behind Win顺's back) is
@@ -550,6 +550,12 @@ winshun_test(tst_core LIBRARIES wscore wsextract miniz)
 target_compile_options(tst_core PRIVATE /bigobj)
 
 winshun_test(tst_diagnostics SOURCES app/Diagnostics.cpp service/Log.cpp INCLUDES app service LIBRARIES wscore miniz)
+
+winshun_test(tst_idletrim
+    SOURCES app/platform/HotPages.cpp app/platform/IdleTrim.cpp app/platform/MemoryReport.cpp app/platform/ProcessUsage.cpp
+    INCLUDES app core
+    LIBRARIES wscore Qt6::Gui psapi user32
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 winshun_test(tst_clipboard LIBRARIES wscore)
 
@@ -941,7 +947,7 @@ winshun_test(tst_micfeedback
             mic-feedback-plugin/HistoryStore.cpp mic-feedback-plugin/Overlay.cpp
             mic-feedback-plugin/SessionMonitor.cpp
     INCLUDES mic-feedback-plugin plugin plugins-sdk core ${PROJECT_SOURCE_DIR}/third_party/miniz
-    LIBRARIES wsplugin miniz sherpa_onnx_headers d2d1 dwrite ole32 shell32 shcore user32 gdi32 winhttp bcrypt ws2_32
+    LIBRARIES wsplugin miniz sherpa_onnx_headers d2d1 dwrite ole32 shell32 shcore shlwapi user32 gdi32 winhttp bcrypt ws2_32
     DEFINITIONS WINSHUN_MICFEEDBACK_EXE="$<TARGET_FILE:WinShunMicFeedback>"
                 WINSHUN_MICFEEDBACK_MANIFEST="${PROJECT_SOURCE_DIR}/src/mic-feedback-plugin/package/plugin.json"
     DEPENDS WinShunMicFeedback)

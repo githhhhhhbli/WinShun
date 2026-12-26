@@ -406,6 +406,31 @@ std::optional<std::size_t> appFor(const AppList& apps, const QString& program, c
     return appForPrepared(prepare(apps, folders), normalPath(program));
 }
 
+std::vector<std::optional<std::size_t>> appsFor(const AppList& apps, const QStringList& programs, const Folders& folders)
+{
+    std::vector<std::optional<std::size_t>> found(static_cast<std::size_t>(programs.size()));
+    if (apps.empty() || programs.isEmpty())
+        return found;
+    const Prepared prepared = prepare(apps, folders);
+    QHash<QString, std::optional<std::size_t>> cache;
+    for (qsizetype i = 0; i < programs.size(); ++i) {
+        const QString norm = normalPath(programs[i]);
+        if (norm.isEmpty())
+            continue;
+        auto it = cache.constFind(norm);
+        if (it == cache.constEnd())
+            it = cache.insert(norm, appForPrepared(prepared, norm));
+        found[static_cast<std::size_t>(i)] = *it;
+    }
+    return found;
+}
+
+std::vector<std::optional<std::size_t>> appsFor(const AppList& apps, const QStringList& programs)
+{
+    static const Folders folders = Folders::current();
+    return appsFor(apps, programs, folders);
+}
+
 namespace {
 
 // What Windows remembers, read at most once in kReadEveryMs, with the sets a
@@ -476,8 +501,51 @@ std::vector<TrayApp> running(const AppList& apps, const SearchResults& windows)
     }
     std::vector<TrayApp> result;
     result.reserve(found.size());
-    for (const auto& [app, programs] : found)
-        result.push_back({app, programs});
+    QHash<QString, std::size_t> byProgram;
+    for (const auto& [app, programs] : found) {
+        const std::size_t idx = result.size();
+        for (const QString& p : programs)
+            byProgram.insert(p, idx);
+        result.push_back({app, programs, false});
+    }
+    if (!result.empty()) {
+        // Single lightweight EnumWindows pass: pre-filter on style/rect before
+        // opening any process so only the few hidden main windows are queried.
+        struct HiddenContext {
+            const QHash<QString, std::size_t>* byProgram = nullptr;
+            std::vector<TrayApp>* result = nullptr;
+            QHash<DWORD, QString> paths;
+        } ctx {&byProgram, &result, {}};
+        ::EnumWindows([](HWND window, LPARAM data) -> BOOL {
+            if (::IsWindowVisible(window) || ::GetWindow(window, GW_OWNER) != nullptr)
+                return TRUE;
+            const auto style = static_cast<quint32>(::GetWindowLongPtrW(window, GWL_STYLE));
+            const auto exStyle = static_cast<quint32>(::GetWindowLongPtrW(window, GWL_EXSTYLE));
+            if ((style & WS_CAPTION) != WS_CAPTION || !(style & (WS_THICKFRAME | WS_MAXIMIZEBOX))
+                || (exStyle & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)))
+                return TRUE;
+            RECT rect {};
+            ::GetWindowRect(window, &rect);
+            if (rect.right - rect.left < 300 || rect.bottom - rect.top < 200)
+                return TRUE;
+            std::array<wchar_t, 64> title {};
+            if (::GetWindowTextW(window, title.data(), static_cast<int>(title.size())) <= 0)
+                return TRUE;
+            if (QString::fromWCharArray(title.data()).trimmed().isEmpty())
+                return TRUE;
+            DWORD pid = 0;
+            ::GetWindowThreadProcessId(window, &pid);
+            if (!pid)
+                return TRUE;
+            auto& c = *reinterpret_cast<HiddenContext*>(data);
+            auto path = c.paths.find(pid);
+            if (path == c.paths.end())
+                path = c.paths.insert(pid, programOf(pid));
+            if (const auto it = c.byProgram->constFind(*path); it != c.byProgram->constEnd())
+                (*c.result)[*it].hasHiddenMainWindow = true;
+            return TRUE;
+        }, reinterpret_cast<LPARAM>(&ctx));
+    }
     return result;
 }
 
@@ -658,20 +726,34 @@ bool invokeTrayIcon(const QStringList& candidates, const QSet<QString>& wanted)
 
 } // namespace
 
-std::optional<std::size_t> hiddenMainWindow(const std::vector<WindowFacts>& windows)
+namespace {
+
+bool isHiddenMainWindowShape(const WindowFacts& w)
 {
     constexpr quint32 kCaption = WS_CAPTION; // border and dialog frame, both
     constexpr quint32 kResizable = WS_THICKFRAME | WS_MAXIMIZEBOX;
     constexpr quint32 kNotAMainWindow = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
     constexpr int kLeastWidth = 300;
     constexpr int kLeastHeight = 200;
+    return !w.visible && !w.owned && (w.style & kCaption) == kCaption && (w.style & kResizable)
+        && !(w.exStyle & kNotAMainWindow) && !w.title.trimmed().isEmpty()
+        && w.width >= kLeastWidth && w.height >= kLeastHeight;
+}
+
+} // namespace
+
+bool hasHiddenMainWindow(const std::vector<WindowFacts>& windows)
+{
+    return std::ranges::any_of(windows, isHiddenMainWindowShape);
+}
+
+std::optional<std::size_t> hiddenMainWindow(const std::vector<WindowFacts>& windows)
+{
     std::optional<std::size_t> best;
     qint64 bestArea = 0;
     for (std::size_t i = 0; i < windows.size(); ++i) {
         const WindowFacts& w = windows[i];
-        if (w.visible || w.owned || isQtWindowClass(w.className) || (w.style & kCaption) != kCaption
-            || !(w.style & kResizable) || (w.exStyle & kNotAMainWindow) || w.title.trimmed().isEmpty()
-            || w.width < kLeastWidth || w.height < kLeastHeight)
+        if (isQtWindowClass(w.className) || !isHiddenMainWindowShape(w))
             continue;
         if (const qint64 area = static_cast<qint64>(w.width) * w.height; area > bestArea) {
             best = i;

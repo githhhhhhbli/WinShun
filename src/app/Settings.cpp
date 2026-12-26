@@ -3,9 +3,11 @@
 #include "DoubleTapAction.h"
 #include "HeldFile.h"
 #include "TrayAction.h"
+#include "UiLanguage.h"
 #include "UiSize.h"
 #include "WebSearchConfig.h"
 #include "PreviewShortcut.h"
+#include "platform/FileManagers.h"
 #include "platform/HotkeyText.h"
 #include "platform/IniStore.h"
 #include "PathText.h"
@@ -858,12 +860,14 @@ QString Settings::indexDir() const
 
 QString Settings::resolveLanguage(const QString& language)
 {
-    if (language == u"zh" || language == u"en" || language == u"ru")
-        return language;
+    if (const QString normalized = uiLanguage::normalize(language); !normalized.isEmpty())
+        return normalized;
     // The language Windows itself is shown in (core/ExplorerLanguage.h).
     const auto system = explorerlang::system();
     if (system == explorerlang::Language::Chinese)
         return u"zh"_s;
+    if (system == explorerlang::Language::ChineseTraditional)
+        return u"zh_TW"_s;
     return system == explorerlang::Language::Russian ? u"ru"_s : u"en"_s;
 }
 
@@ -1190,11 +1194,11 @@ void Settings::load()
     dialogAutoJumpAsked = readOrDefault(s, u"Launcher/DialogAutoJumpAsked"_s, dialogAutoJump);
     dialogBarExcludedApps = readOrDefault(s, u"Launcher/DialogBarExcludedApps"_s, d.dialogBarExcludedApps);
     fileManager = readOrDefault(s, u"Launcher/FileManager"_s, d.fileManager).trimmed().toLower();
-    if (fileManager != u"totalcmd" && fileManager != u"dopus" && fileManager != u"xyplorer" && fileManager != u"pulse"
-        && fileManager != u"onecommander" && fileManager != u"arke" && fileManager != u"rustyfiles" && fileManager != u"custom")
+    if (std::ranges::none_of(filemanager::kSettingNames, [&](const auto& entry) { return fileManager == QLatin1StringView(entry.second); }))
         fileManager = d.fileManager;
     fileManagerOpenCommand = readOrDefault(s, u"Launcher/FileManagerOpenCommand"_s, d.fileManagerOpenCommand).trimmed();
     fileManagerRevealCommand = readOrDefault(s, u"Launcher/FileManagerRevealCommand"_s, d.fileManagerRevealCommand).trimmed();
+    openInOriginTab = readOrDefault(s, u"Launcher/OpenInOriginTab"_s, d.openInOriginTab);
     // What Win顺 adds to Windows. An ini with other things in it but not these
     // is an earlier version's, which had them on. A new copy removed by
     // deleting its folder has them off, written at once: loading writes to the
@@ -1429,8 +1433,8 @@ void Settings::load()
     theme = readOrDefault(s, u"Appearance/Theme"_s, d.theme).trimmed().toLower();
     if (theme != u"light" && theme != u"dark")
         theme = d.theme;
-    language = readOrDefault(s, u"Appearance/Language"_s, d.language).trimmed().toLower();
-    if (language != u"zh" && language != u"en" && language != u"ru")
+    language = uiLanguage::normalize(readOrDefault(s, u"Appearance/Language"_s, d.language));
+    if (language.isEmpty())
         language = d.language;
     transparency = readOrDefault(s, u"Appearance/Transparency"_s, d.transparency).trimmed().toLower();
     const auto glassPercent = [&s](const QString& key, int fallback) {
@@ -1859,6 +1863,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/FileManager"_s, fileManager);
     s.setValue(u"Launcher/FileManagerOpenCommand"_s, fileManagerOpenCommand);
     s.setValue(u"Launcher/FileManagerRevealCommand"_s, fileManagerRevealCommand);
+    s.setValue(u"Launcher/OpenInOriginTab"_s, openInOriginTab);
     s.setValue(u"Launcher/ExplorerMenu"_s, explorerMenu);
     s.setValue(u"Launcher/ExplorerPinPicture"_s, explorerPinPicture);
     s.setValue(u"Launcher/ExplorerHangPicture"_s, explorerHangPicture);
