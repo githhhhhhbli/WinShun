@@ -43,6 +43,8 @@
 //     --collage [--english|--russian] --app-dir <dir>: the 拼图 window (#802) off the screen,
 //     empty, with three pictures down and across, each background, a notice, at its narrowest
 //     and too long to make (collage-*.png); its footer's words whole and its buttons inside it.
+//     --pin-marks [--traditional|--english|--russian] [--dark]: selected text on a small pin,
+//     its menu and the three mark commands (pin.png, menu.png, marks.png).
 //     --pin-history [--english|--russian] [--dark] [--style ...] --app-dir <dir>: the 历史贴图
 //     window (#868) off the screen across populated, narrowest, notice, empty and disabled states
 //     (pin-history-*.png); checks header/footer layout with zero truncation or overlap.
@@ -131,6 +133,8 @@ int runPinHistory(const QStringList& args); // the 历史贴图 window off the s
 int runOcr(const QStringList& args); // OcrPanel and OcrBubble off the screen (OcrPreview.cpp)
 void pump(int ms);
 void settle(QQuickWindow* window, int passes = 4);
+bool checkWheelScroll(QQuickItem* view);
+void pressThumbnail(QQuickItem* view, int dragDistance = 0);
 void showOffScreen(QQuickWindow* window);
 bool saveGrab(QQuickWindow* window, const QString& path);
 QQuickItem* visualItem(QQuickItem* root, const QString& name);

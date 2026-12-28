@@ -18,6 +18,8 @@
 #include "LongCapture.h"
 #include "PinKeyCard.h"
 #include "PinKeyLook.h"
+#include "PinManager.h"
+#include "TrayMenu.h"
 #include "WindowFrame.h"
 #include "platform/OcrFiles.h"
 #include "RawClicks.h"
@@ -51,6 +53,7 @@
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QTranslator>
+#include <QWheelEvent>
 
 #include <windows.h>
 #include <psapi.h>
@@ -144,6 +147,48 @@ void settle(QQuickWindow* window, int passes)
         if (window->contentItem()->height() == window->height() && pass > 0)
             break;
     }
+}
+
+// Deliver to the window over a thumbnail, including the delegate's input
+// handlers. Calling the scroll helper directly misses a disabled WheelHandler.
+bool checkWheelScroll(QQuickItem* view)
+{
+    if (!view || view->property("contentHeight").toReal() <= view->height())
+        return false;
+    QQuickWindow* window = view->window();
+    const auto turn = [&](int angle) {
+        const QPointF at = view->mapToScene(QPointF(36, 32));
+        QWheelEvent wheel(at, window->mapToGlobal(at), {}, {0, angle}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &wheel);
+        settle(window, 2);
+        return view->property("contentY").toReal();
+    };
+    const qreal start = view->property("contentY").toReal();
+    const qreal down = turn(-120);
+    const qreal up = turn(120);
+    note(u"%1 wheel: %2 -> %3 -> %4"_s.arg(view->objectName()).arg(start).arg(down).arg(up));
+    return down > start && up < down;
+}
+
+void pressThumbnail(QQuickItem* view, int dragDistance)
+{
+    if (!view)
+        return;
+    QQuickWindow* window = view->window();
+    int timestamp = 0;
+    const auto send = [&](QEvent::Type type, int dy, Qt::MouseButtons buttons) {
+        const QPointF at = view->mapToScene(QPointF(36, 32 + dy));
+        timestamp += 16;
+        qt_handleMouseEvent(window, at, window->mapToGlobal(at), buttons, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+            type, Qt::NoModifier, timestamp);
+        QCoreApplication::processEvents();
+    };
+    send(QEvent::MouseButtonPress, 0, Qt::LeftButton);
+    if (dragDistance) {
+        send(QEvent::MouseMove, dragDistance / 2, Qt::LeftButton);
+        send(QEvent::MouseMove, dragDistance, Qt::LeftButton);
+    }
+    send(QEvent::MouseButtonRelease, dragDistance, Qt::NoButton);
 }
 
 namespace {
@@ -2923,6 +2968,70 @@ int runEditPin(const QStringList& args)
     return finish(window, ok);
 }
 
+// Exercise the actual menu dispatch on a small pin without touching the clipboard or reading the desktop.
+int runPinMarks(const QStringList& args)
+{
+    using namespace capture;
+    const QDir out(valueAfter(args, kCaptureToolsFlag));
+    QDir().mkpath(out.path());
+    QTranslator translator;
+    if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
+        QCoreApplication::installTranslator(&translator);
+    QQmlEngine engine;
+    QObject* theme = engine.singletonInstance<QObject*>(u"WinShun"_s, u"Theme"_s);
+    if (!theme)
+        return 3;
+    const bool dark = args.contains(u"--dark"_s);
+    const double scale = valueAfter(args, u"--scale", u"1"_s).toDouble();
+    int row = 0;
+    bool ok = true;
+    PinManager::Callbacks callbacks;
+    callbacks.popupMenu = [&](HWND, const std::vector<shell::MenuItem>& items, POINT) {
+        const auto mark = std::ranges::find(items, u"ph:highlighter"_s, &shell::MenuItem::glyph);
+        if (mark == items.end() || mark->children.size() < 3)
+            return 0;
+        if (row == 1) {
+            ok &= traymenu::render(items, theme, scale, int(mark - items.begin())).save(out.filePath(u"menu.png"_s));
+            ok &= traymenu::render(mark->children, theme, scale, 1).save(out.filePath(u"marks.png"_s));
+        }
+        return mark->children[row].id;
+    };
+    PinManager manager(std::move(callbacks));
+    QImage picture(240, 114, QImage::Format_RGB32);
+    picture.fill(dark ? QColor(32, 32, 32) : Qt::white);
+    const QStringList text {u"Project notes"_s, u"12 December"_s, u"Draft for review"_s};
+    QList<RedactLine> lines;
+    {
+        QPainter painter(&picture);
+        QFont font = QGuiApplication::font();
+        font.setPixelSize(19);
+        painter.setFont(font);
+        painter.setPen(dark ? Qt::white : Qt::black);
+        for (const auto& str : text) {
+            const int y = 9 + int(lines.size()) * 34;
+            painter.drawText(16, y + 18, str);
+            RedactLine line;
+            line.text = str;
+            line.quad = QPolygonF(QRectF(16, y, painter.fontMetrics().horizontalAdvance(str), 22));
+            lines.append(line);
+        }
+    }
+    PinWindow* pin = manager.pin(picture, {36, 36});
+    if (!pin)
+        return 3;
+    for (; row < 3; ++row) {
+        pin->setRecognizedLines({lines[row]});
+        pin->selectAllText();
+        const int revision = pin->revision();
+        ::SendMessageW(pin->hwnd(), WM_CONTEXTMENU, 0, -1);
+        if (pin->revision() == revision)
+            return 4;
+    }
+    return ok && pin->image().save(out.filePath(u"pin.png"_s)) ? 0 : 5;
+}
+
 // --preview-capture-tools <dir> --pin-keys [--english|--russian] [--scrollable]: a pin's key card (GitHub #343,
 // PinKeyCard) in the 界面风格 asked for, with the default keys and text
 // recognition there, over a plain desktop (pin-keys.png): the very pixels
@@ -3181,6 +3290,8 @@ int runCaptureTools(const QStringList& args)
         return runPinHistory(args);
     if (args.contains(u"--edit-window"_s) && args.contains(u"--pin"_s))
         return runEditPin(args);
+    if (args.contains(u"--pin-marks"_s))
+        return runPinMarks(args);
     if (args.contains(u"--pin-keys"_s))
         return runPinKeys(args);
     if (args.contains(u"--edit-window"_s))

@@ -194,6 +194,14 @@ RectI primaryWorkAreaLogical()
     return RectI {0, 0, 1920, 1040};
 }
 
+RectI boxPixelRect(const RectI& logical, UINT dpi)
+{
+    const auto px = [scale = dpi / 96.0](int value) { return static_cast<int>(std::lround(value * scale)); };
+    // Round shared edges once. Rounding position and size separately can
+    // shift the far edge by a pixel between dragging, release and reload.
+    return {px(logical.left), px(logical.top), px(logical.right), px(logical.bottom)};
+}
+
 RectI workAreaLogicalForRect(const RECT& physicalRect, UINT* dpiOut)
 {
     HMONITOR hMon = ::MonitorFromRect(&physicalRect, MONITOR_DEFAULTTONEAREST);

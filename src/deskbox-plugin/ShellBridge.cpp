@@ -1,6 +1,7 @@
 #include "ShellBridge.h"
 
 #include "DesktopLayer.h"
+#include "ExplorerLaunch.h"
 
 #include <shellapi.h>
 #include <shlobj.h>
@@ -8,6 +9,7 @@
 #include <shobjidl.h>
 #include <commoncontrols.h>
 #include <wrl/client.h>
+#include <wrl/implements.h>
 
 #include <algorithm>
 #include <chrono>
@@ -304,30 +306,23 @@ std::optional<std::wstring> createUniqueMarkdownFile(const std::wstring& parentD
     return std::nullopt;
 }
 
-bool openTerminalAt(const std::wstring& dir)
+HRESULT openTerminalAt(const std::wstring& dir)
 {
     if (dir.empty())
-        return false;
-    // Prefer Windows Terminal (wt.exe), falling back to PowerShell.
-    wchar_t wtPath[MAX_PATH] {};
-    if (::SearchPathW(nullptr, L"wt.exe", nullptr, MAX_PATH, wtPath, nullptr) > 0) {
-        const std::wstring params = L"-d \"" + dir + L"\"";
-        SHELLEXECUTEINFOW sei {};
-        sei.cbSize = sizeof(sei);
-        sei.lpVerb = L"open";
-        sei.lpFile = wtPath;
-        sei.lpParameters = params.c_str();
-        sei.nShow = SW_SHOWNORMAL;
-        if (::ShellExecuteExW(&sei))
-            return true;
+        return E_INVALIDARG;
+    // Start both terminals outside the plugin job, including the fallback.
+    wchar_t wt[MAX_PATH] {};
+    const DWORD length = ::SearchPathW(nullptr, L"wt.exe", nullptr, MAX_PATH, wt, nullptr);
+    if (length && length < MAX_PATH) {
+        const auto args = L"-d \"" + dir + (dir.ends_with(L'\\') ? L"\\\"" : L"\"");
+        if (SUCCEEDED(ws::explorer::execute(wt, args, {})))
+            return S_OK;
     }
-    SHELLEXECUTEINFOW sei {};
-    sei.cbSize = sizeof(sei);
-    sei.lpVerb = L"open";
-    sei.lpFile = L"powershell.exe";
-    sei.lpDirectory = dir.c_str();
-    sei.nShow = SW_SHOWNORMAL;
-    return ::ShellExecuteExW(&sei) != FALSE;
+    wchar_t system[MAX_PATH] {};
+    const UINT size = ::GetSystemDirectoryW(system, MAX_PATH);
+    if (!size || size >= MAX_PATH)
+        return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+    return ws::explorer::execute(std::wstring(system) + L"\\WindowsPowerShell\\v1.0\\powershell.exe", {}, dir);
 }
 
 bool showFileProperties(const std::wstring& path, HWND owner)
@@ -471,28 +466,100 @@ bool renameFileOrFolder(const std::wstring& fullPath, const std::wstring& newLea
     return false;
 }
 
-bool shellOpenPath(const std::wstring& path)
+std::wstring openTarget(const std::wstring& path)
 {
-    if (path.empty())
-        return false;
-    SHELLEXECUTEINFOW sei {};
-    sei.cbSize = sizeof(sei);
-    sei.lpVerb = L"open";
-    sei.lpFile = path.c_str();
-    sei.nShow = SW_SHOWNORMAL;
-    return ::ShellExecuteExW(&sei) != FALSE;
+    // Only inspect a shortcut on activation, on the request STA. The host
+    // selects the user's file manager for directories, not for .lnk files.
+    // Keep programs, arguments and special Shell objects intact.
+    if (_wcsicmp(::PathFindExtensionW(path.c_str()), L".lnk") != 0)
+        return path;
+    ComPtr<IShellLinkW> link;
+    ComPtr<IPersistFile> persist;
+    wchar_t target[MAX_PATH] {};
+    wchar_t args[MAX_PATH] {};
+    if (FAILED(::CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link)))
+        || FAILED(link.As(&persist)) || FAILED(persist->Load(path.c_str(), STGM_READ))
+        || FAILED(link->GetArguments(args, MAX_PATH)) || args[0]
+        || link->GetPath(target, MAX_PATH, nullptr, SLGP_RAWPATH) != S_OK
+        || ::PathIsRelativeW(target) || ::PathIsNetworkPathW(target) || !::PathIsDirectoryW(target))
+        return path;
+    return target;
 }
 
-bool shellRevealPath(const std::wstring& path)
+HRESULT shellOpenPath(const std::wstring& path)
+{
+    return path.empty() ? E_INVALIDARG : ws::explorer::execute(path, {}, {});
+}
+
+HRESULT shellRevealPath(const std::wstring& path)
 {
     if (path.empty())
-        return false;
+        return E_INVALIDARG;
     PIDLIST_ABSOLUTE pidl = nullptr;
-    if (FAILED(::SHParseDisplayName(path.c_str(), nullptr, &pidl, 0, nullptr)) || !pidl)
-        return false;
+    const HRESULT parsed = ::SHParseDisplayName(path.c_str(), nullptr, &pidl, 0, nullptr);
+    if (FAILED(parsed) || !pidl)
+        return FAILED(parsed) ? parsed : E_FAIL;
     const HRESULT hr = ::SHOpenFolderAndSelectItems(pidl, 0, nullptr, 0);
     ::CoTaskMemFree(pidl);
-    return SUCCEEDED(hr);
+    return hr;
+}
+
+namespace {
+class RecycleSink : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+                     IFileOperationProgressSink> {
+public:
+    HRESULT result = E_ABORT;
+
+    IFACEMETHODIMP PreDeleteItem(DWORD flags, IShellItem*) override
+    {
+        // Veto any permanent-delete step, including a retry without recycling.
+        return (flags & TSF_DELETE_RECYCLE_IF_POSSIBLE) ? S_OK : E_ABORT;
+    }
+    IFACEMETHODIMP PostDeleteItem(DWORD, IShellItem*, HRESULT hr, IShellItem* recycled) override
+    {
+        result = FAILED(hr) ? hr : recycled ? S_OK : E_ABORT;
+        return S_OK;
+    }
+    IFACEMETHODIMP PostCopyItem(DWORD, IShellItem*, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+    IFACEMETHODIMP StartOperations() override { return S_OK; }
+    IFACEMETHODIMP FinishOperations(HRESULT) override { return S_OK; }
+    IFACEMETHODIMP PreRenameItem(DWORD, IShellItem*, LPCWSTR) override { return S_OK; }
+    IFACEMETHODIMP PostRenameItem(DWORD, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+    IFACEMETHODIMP PreMoveItem(DWORD, IShellItem*, IShellItem*, LPCWSTR) override { return S_OK; }
+    IFACEMETHODIMP PostMoveItem(DWORD, IShellItem*, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+    IFACEMETHODIMP PreCopyItem(DWORD, IShellItem*, IShellItem*, LPCWSTR) override { return S_OK; }
+    IFACEMETHODIMP PreNewItem(DWORD, IShellItem*, LPCWSTR) override { return S_OK; }
+    IFACEMETHODIMP PostNewItem(DWORD, IShellItem*, LPCWSTR, LPCWSTR, DWORD, HRESULT, IShellItem*) override { return S_OK; }
+    IFACEMETHODIMP UpdateProgress(UINT, UINT) override { return S_OK; }
+    IFACEMETHODIMP ResetTimer() override { return S_OK; }
+    IFACEMETHODIMP PauseTimer() override { return S_OK; }
+    IFACEMETHODIMP ResumeTimer() override { return S_OK; }
+};
+} // namespace
+
+HRESULT recycleBackup(const std::filesystem::path& path)
+{
+    const auto root = path.root_path().wstring();
+    if (root.empty() || ::GetDriveTypeW(root.c_str()) != DRIVE_FIXED)
+        return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    SHQUERYRBINFO bin {sizeof(bin)};
+    HRESULT hr = ::SHQueryRecycleBinW(root.c_str(), &bin);
+    if (FAILED(hr))
+        return hr;
+    const auto sink = Microsoft::WRL::Make<RecycleSink>();
+    if (!sink)
+        return E_OUTOFMEMORY;
+    ComPtr<IFileOperation> op;
+    ComPtr<IShellItem> item;
+    BOOL aborted = FALSE;
+    if (FAILED(hr = ::CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&op)))
+        || FAILED(hr = ::SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&item)))
+        || FAILED(hr = op->SetOperationFlags(FOFX_RECYCLEONDELETE | FOF_ALLOWUNDO | FOF_NO_UI | FOFX_EARLYFAILURE))
+        || FAILED(hr = op->DeleteItem(item.Get(), sink.Get()))
+        || FAILED(hr = op->PerformOperations())
+        || FAILED(hr = op->GetAnyOperationsAborted(&aborted)))
+        return hr;
+    return aborted ? E_ABORT : sink->result;
 }
 
 bool shellTrashFiles(const std::vector<std::wstring>& files, HWND owner)
@@ -592,19 +659,6 @@ bool buildShellMenu(HWND owner, const std::wstring& path, UINT flags, ComPtr<ICo
     return true;
 }
 
-HRESULT invokeShellMenu(IContextMenu* cm, UINT cmd, HWND owner, POINT point, DWORD flags)
-{
-    CMINVOKECOMMANDINFOEX info {};
-    info.cbSize = sizeof(info);
-    info.fMask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE | flags;
-    info.hwnd = owner;
-    info.lpVerb = MAKEINTRESOURCEA(cmd - kIdFirst);
-    info.lpVerbW = MAKEINTRESOURCEW(cmd - kIdFirst);
-    info.nShow = SW_SHOWNORMAL;
-    info.ptInvoke = point;
-    return cm->InvokeCommand(reinterpret_cast<LPCMINVOKECOMMANDINFO>(&info));
-}
-
 struct MenuHandler {
     ComPtr<IContextMenu2> menu2;
     ComPtr<IContextMenu3> menu3;
@@ -625,26 +679,36 @@ LRESULT CALLBACK desktopMenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     return ::DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-bool renameVerb(IContextMenu* cm, UINT offset)
-{
-    wchar_t wide[128] {};
-    if (SUCCEEDED(cm->GetCommandString(offset, GCS_VERBW, nullptr, reinterpret_cast<char*>(wide), 128))
-        && ::lstrcmpiW(wide, L"rename") == 0)
-        return true;
-    // Some handlers only return the ASCII canonical verb. Compare the entire token, including its terminator.
-    char verb[128] {};
-    return SUCCEEDED(cm->GetCommandString(offset, GCS_VERBA, nullptr, verb, 128))
-        && _strnicmp(verb, "rename", sizeof("rename")) == 0;
-}
-
 using MenuState = DesktopMenu::State;
 
-MenuState trackDesktopMenu(DesktopMenu& request, HWND popup, const std::wstring& path, bool extended)
+// Only the plain Open command belongs to the host. Keep Open With,
+// Run as administrator and other extension commands with the Shell.
+std::optional<MenuState> localCommand(IContextMenu* cm, UINT offset)
+{
+    wchar_t wide[128] {};
+    if (SUCCEEDED(cm->GetCommandString(offset, GCS_VERBW, nullptr, reinterpret_cast<char*>(wide), 127))) {
+        if (::lstrcmpiW(wide, L"open") == 0)
+            return MenuState::Open;
+        if (::lstrcmpiW(wide, L"rename") == 0)
+            return MenuState::Rename;
+    }
+    // Some extensions only supply the ANSI canonical verb.
+    char verb[128] {};
+    if (SUCCEEDED(cm->GetCommandString(offset, GCS_VERBA, nullptr, verb, 127))) {
+        if (::lstrcmpiA(verb, "open") == 0)
+            return MenuState::Open;
+        if (::lstrcmpiA(verb, "rename") == 0)
+            return MenuState::Rename;
+    }
+    return std::nullopt;
+}
+
+MenuState trackDesktopMenu(DesktopMenu& request, HWND popup, bool extended)
 {
     ComPtr<IContextMenu> cm;
     HMENU native = nullptr;
     const UINT flags = CMF_ITEMMENU | CMF_CANRENAME | (extended ? CMF_EXTENDEDVERBS : 0);
-    if (!buildShellMenu(popup, path, flags, cm, native))
+    if (!buildShellMenu(popup, request.path, flags, cm, native))
         return MenuState::Unavailable;
     const std::unique_ptr<std::remove_pointer_t<HMENU>, decltype(&::DestroyMenu)> menu(native, ::DestroyMenu);
     MenuHandler handler;
@@ -665,21 +729,17 @@ MenuState trackDesktopMenu(DesktopMenu& request, HWND popup, const std::wstring&
     ::SetWindowLongPtrW(popup, GWLP_USERDATA, 0);
     if (cmd < kIdFirst || cmd > kIdLast || request.state != MenuState::Tracking)
         return MenuState::Canceled;
-    if (renameVerb(cm.Get(), cmd - kIdFirst))
-        return MenuState::Rename;
 
     DWORD mask = CMIC_MASK_NOASYNC;
     if (::GetKeyState(VK_SHIFT) < 0)
         mask |= CMIC_MASK_SHIFT_DOWN;
     if (::GetKeyState(VK_CONTROL) < 0)
         mask |= CMIC_MASK_CONTROL_DOWN;
-    request.invocation = invokeShellMenu(cm.Get(), cmd, request.owner, pt, mask);
+    const auto result = request.invoke(cm.Get(), cmd - kIdFirst, mask);
     // Cut/copy may use delayed rendering. Keep the clipboard valid after this STA exits.
     if (::GetWindowThreadProcessId(::GetClipboardOwner(), nullptr) == ::GetCurrentThreadId())
         ::OleFlushClipboard();
-    if (request.invocation == E_ABORT || request.invocation == HRESULT_FROM_WIN32(ERROR_CANCELLED))
-        return MenuState::Canceled;
-    return FAILED(request.invocation) ? MenuState::InvokeFailed : MenuState::Invoked;
+    return result;
 }
 
 void followSystemMenuTheme()
@@ -701,7 +761,7 @@ void followSystemMenuTheme()
     });
 }
 
-void runDesktopMenu(DesktopMenu& request, const std::wstring& path, bool extended)
+void runDesktopMenu(DesktopMenu& request, bool extended)
 {
     if (FAILED(::OleInitialize(nullptr))) {
         request.failWhileLoading();
@@ -719,7 +779,7 @@ void runDesktopMenu(DesktopMenu& request, const std::wstring& path, bool extende
     if (popup) {
         request.popup = popup;
         try {
-            result = trackDesktopMenu(request, popup, path, extended);
+            result = trackDesktopMenu(request, popup, extended);
         } catch (...) {
             ::SetWindowLongPtrW(popup, GWLP_USERDATA, 0);
             if (request.state == MenuState::Tracking)
@@ -740,6 +800,25 @@ void runDesktopMenu(DesktopMenu& request, const std::wstring& path, bool extende
 }
 
 } // namespace
+
+DesktopMenu::State DesktopMenu::invoke(IContextMenu* menu, UINT offset, DWORD flags)
+{
+    if (const auto command = localCommand(menu, offset))
+        return *command;
+
+    CMINVOKECOMMANDINFOEX info {};
+    info.cbSize = sizeof(info);
+    info.fMask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE | flags;
+    info.hwnd = owner;
+    info.lpVerb = MAKEINTRESOURCEA(offset);
+    info.lpVerbW = MAKEINTRESOURCEW(offset);
+    info.nShow = SW_SHOWNORMAL;
+    info.ptInvoke = point;
+    invocation = menu->InvokeCommand(reinterpret_cast<LPCMINVOKECOMMANDINFO>(&info));
+    if (invocation == E_ABORT || invocation == HRESULT_FROM_WIN32(ERROR_CANCELLED))
+        return State::Canceled;
+    return FAILED(invocation) ? State::InvokeFailed : State::Invoked;
+}
 
 bool DesktopMenu::startTracking()
 {
@@ -769,6 +848,7 @@ std::shared_ptr<DesktopMenu> openDesktopMenu(HWND owner, POINT screenPt, const s
 {
     auto request = std::make_shared<DesktopMenu>();
     request->owner = owner;
+    request->path = path;
     request->point = screenPt;
     request->foreground = ::GetForegroundWindow();
     request->started = ::GetTickCount64();
@@ -776,8 +856,8 @@ std::shared_ptr<DesktopMenu> openDesktopMenu(HWND owner, POINT screenPt, const s
     static std::atomic<int> workers {0};
     if (workers.fetch_add(1) < 2) {
         try {
-            std::thread([request, path, extended, readyMessage] {
-                runDesktopMenu(*request, path, extended);
+            std::thread([request, extended, readyMessage] {
+                runDesktopMenu(*request, extended);
                 --workers;
                 DWORD process = 0;
                 if (::GetWindowThreadProcessId(request->owner, &process) && process == ::GetCurrentProcessId())
@@ -793,18 +873,21 @@ std::shared_ptr<DesktopMenu> openDesktopMenu(HWND owner, POINT screenPt, const s
     return request;
 }
 
-bool showNativeContextMenu(HWND owner, POINT screenPt, const std::wstring& path)
+DesktopMenu::State showNativeContextMenu(HWND owner, POINT screenPt, const std::wstring& path)
 {
     ComPtr<IContextMenu> cm;
     HMENU menu = nullptr;
     if (!buildShellMenu(owner, path, CMF_NORMAL | CMF_EXPLORE, cm, menu))
-        return false;
+        return MenuState::Unavailable;
     ::SetForegroundWindow(owner);
     const UINT cmd = ::TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, owner, nullptr);
-    if (cmd >= kIdFirst && cmd <= kIdLast)
-        invokeShellMenu(cm.Get(), cmd, owner, screenPt, 0);
+    DesktopMenu request;
+    request.owner = owner;
+    request.point = screenPt;
+    const auto result = cmd >= kIdFirst && cmd <= kIdLast
+        ? request.invoke(cm.Get(), cmd - kIdFirst, 0) : MenuState::Canceled;
     ::DestroyMenu(menu);
-    return true;
+    return result;
 }
 
 static void attachDragImage(IDataObject* data, const FileDragImage& image)

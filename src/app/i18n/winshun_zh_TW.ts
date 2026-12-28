@@ -3083,6 +3083,10 @@
         <source>选择左侧文件查看详情</source>
         <translation>選擇左側檔案檢視詳情</translation>
     </message>
+    <message>
+        <source>这张工作表没有可复制的单元格</source>
+        <translation>此工作表沒有可複製的儲存格</translation>
+    </message>
 </context>
 <context>
     <name>CopyLinkButton</name>
@@ -14194,6 +14198,25 @@
     </message>
 </context>
 <context>
+    <name>SpreadsheetButton</name>
+    <message>
+        <source>返回预览</source>
+        <translation>返回預覽</translation>
+    </message>
+    <message>
+        <source>表格</source>
+        <translation>表格</translation>
+    </message>
+    <message>
+        <source>返回文件预览</source>
+        <translation>返回檔案預覽</translation>
+    </message>
+    <message>
+        <source>以表格查看，可选中和复制单元格</source>
+        <translation>以表格檢視，可選取並複製儲存格</translation>
+    </message>
+</context>
+<context>
     <name>SyntaxSheet</name>
     <message>
         <source>点一下例子，就加到搜索框里</source>
@@ -18274,13 +18297,17 @@
         <source>插件没有提供内容</source>
         <translation>外掛沒有提供內容</translation>
     </message>
-    <message>
-        <source>插件提供的文字 · 前 %1 行</source>
-        <translation>外掛提供的文字 · 前 %1 行</translation>
+    <message numerus="yes">
+        <source>插件提供的文字 · 前 %n 行</source>
+        <translation>
+            <numerusform>外掛提供的文字 · 前 %n 行</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>插件提供的文字 · %1 行</source>
-        <translation>外掛提供的文字 · %1 行</translation>
+    <message numerus="yes">
+        <source>插件提供的文字 · %n 行</source>
+        <translation>
+            <numerusform>外掛提供的文字 · %n 行</numerusform>
+        </translation>
     </message>
     <message>
         <source>找不到这个文件，可能已被移动或删除</source>
@@ -18344,13 +18371,17 @@
         <source>只显示文字</source>
         <translation>只顯示文字</translation>
     </message>
-    <message>
-        <source>前 %1 行</source>
-        <translation>前 %1 行</translation>
+    <message numerus="yes">
+        <source>前 %n 行</source>
+        <translation>
+            <numerusform>前 %n 行</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 行</source>
-        <translation>%1 行</translation>
+    <message numerus="yes">
+        <source>%n 行</source>
+        <translation>
+            <numerusform>%n 行</numerusform>
+        </translation>
     </message>
     <message>
         <source>类型</source>
@@ -18527,8 +18558,64 @@
         <translation>（%1）</translation>
     </message>
     <message>
-        <source>WPS 的预览组件未注册或已失效%1。可在开始菜单打开「WPS Office 配置工具 › 高级 › 重置修复」重新注册组件后再点“重试”；仍有问题请导出诊断包发给开发者</source>
-        <translation>WPS 的預覽元件未註冊或已失效%1。可在開始選單開啟「WPS Office 配置工具 › 高階 › 重置修復」重新註冊元件後再點「重試」；仍有問題請匯出診斷包發給開發者</translation>
+        <source>WPS 预览不可用%1。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览。若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”。仍有问题请导出诊断发给开发者</source>
+        <translation>WPS 預覽無法使用%1。請在 WPS「設定 › 系統預覽窗格設定」開啟此格式。若已開啟，請在「設定和修復工具 › 進階 › 重設修復」按「重新註冊元件」。若仍有問題，請匯出診斷給開發者</translation>
+    </message>
+    <message>
+        <source>WPS 预览不可用%1，暂不支持内置幻灯片排版预览。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览。若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”。仍有问题请导出诊断发给开发者</source>
+        <translation>WPS 預覽無法使用%1，暫不支援內建投影片排版預覽。請在 WPS「設定 › 系統預覽窗格設定」開啟此格式。若已開啟，請在「設定和修復工具 › 進階 › 重設修復」按「重新註冊元件」。若仍有問題，請匯出診斷給開發者</translation>
+    </message>
+    <message>
+        <source>Microsoft Office 的预览组件未注册或已失效%1，暂不支持内置幻灯片排版预览。可在系统「已安装的应用」里对 Office 执行“快速修复”后再点“重试”；仍有问题请导出诊断包发给开发者</source>
+        <translation>Microsoft Office 的預覽元件未註冊或已失效%1，暫不支援內建投影片排版預覽。可在系統「已安裝的應用」裡對 Office 執行「快速修復」後再點「重試」；仍有問題請匯出診斷包給開發者</translation>
+    </message>
+    <message>
+        <source>系统的 Office / WPS 预览组件未注册或已失效%1，暂不支持内置幻灯片排版预览。可在「WPS 配置工具 › 重置修复」或系统「已安装的应用 › Office 快速修复」修复后再点“重试”；仍有问题请导出诊断包发给开发者</source>
+        <translation>系統的 Office / WPS 預覽元件未註冊或已失效%1，暫不支援內建投影片排版預覽。可在「WPS 配置工具 › 重置修復」或系統「已安裝的應用 › Office 快速修復」修復後再點「重試」；仍有問題請匯出診斷包給開發者</translation>
+    </message>
+    <message>
+        <source>暂不支持内置幻灯片排版预览。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览；若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”</source>
+        <translation>暫不支援內建投影片排版預覽。請在 WPS 首頁「設定 › 系統預覽窗格設定」開啟此格式的預覽；若已開啟，請在「設定和修復工具 › 進階 › 重設修復」按「重新註冊元件」</translation>
+    </message>
+    <message>
+        <source>WPS 未开启该格式的预览，不能按原样显示。请在 WPS 首页「设置 › 系统预览窗格设置」开启；若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”</source>
+        <translation>WPS 未開啟此格式的預覽，無法按原樣顯示。請在 WPS 首頁「設定 › 系統預覽窗格設定」開啟；若已開啟，請在「設定和修復工具 › 進階 › 重設修復」按「重新註冊元件」</translation>
+    </message>
+    <message>
+        <source>暂不支持内置幻灯片排版预览，Microsoft Office 预览组件未注册。可在系统「已安装的应用」里对 Office 执行“快速修复”</source>
+        <translation>暫不支援內建投影片排版預覽，Microsoft Office 預覽元件未註冊。可在系統「已安裝的應用」裡對 Office 執行「快速修復」</translation>
+    </message>
+    <message>
+        <source>Microsoft Office 预览组件未注册，不能按原样显示。可在系统「已安装的应用」里对 Office 执行“快速修复”</source>
+        <translation>Microsoft Office 預覽元件未註冊，無法按原樣顯示。可在系統「已安裝的應用」裡對 Office 執行「快速修復」</translation>
+    </message>
+    <message>
+        <source>电脑上没有它的预览程序，暂不支持内置幻灯片排版预览（WPS 演示文件请安装较新的 WPS Office 并开启系统预览窗格）</source>
+        <translation>電腦上沒有它的預覽程式，暫不支援內建投影片排版預覽（WPS 簡報檔請安裝較新的 WPS Office 並開啟系統預覽窗格）</translation>
+    </message>
+    <message>
+        <source>电脑上没有它的预览程序，暂不支持内置幻灯片排版预览（请安装 Microsoft Office 或较新的 WPS Office 并开启预览）</source>
+        <translation>電腦上沒有它的預覽程式，暫不支援內建投影片排版預覽（請安裝 Microsoft Office 或較新的 WPS Office 並開啟預覽）</translation>
+    </message>
+    <message>
+        <source>超过 64 MB，没有读取里面的文字，请直接打开查看</source>
+        <translation>超過 64 MB，沒有讀取裡面的文字，請直接開啟檢視</translation>
+    </message>
+    <message>
+        <source>文档已加密，请打开并输入密码查看</source>
+        <translation>文件已加密，請開啟並輸入密碼檢視</translation>
+    </message>
+    <message>
+        <source>没有可提取的文字（可能主要是图片），暂不支持内置幻灯片排版预览，请直接打开查看</source>
+        <translation>沒有可擷取的文字（可能主要是圖片），暫不支援內建投影片排版預覽，請直接開啟檢視</translation>
+    </message>
+    <message>
+        <source>没有可提取的文字，请直接打开查看</source>
+        <translation>沒有可擷取的文字，請直接開啟檢視</translation>
+    </message>
+    <message>
+        <source>没能读出里面的文字（格式不支持、文件被占用或已损坏），请直接打开查看</source>
+        <translation>無法讀出裡面的文字（格式不支援、檔案被佔用或已損壞），請直接開啟檢視</translation>
     </message>
     <message>
         <source>Microsoft Office 的预览组件未注册或已失效%1。可在系统「已安装的应用」里对 Office 执行“快速修复”后再点“重试”；仍有问题请导出诊断包发给开发者</source>
@@ -18597,6 +18684,34 @@
     <message>
         <source>诊断包已生成，把 WinShun-diagnostics.zip 发给开发者即可</source>
         <translation>診斷包已生成，把 WinShun-diagnostics.zip 發給開發者即可</translation>
+    </message>
+    <message>
+        <source>文件超过 64 MB，请用 Excel 或 WPS 打开后复制</source>
+        <translation>檔案超過 64 MB，請用 Excel 或 WPS 開啟後複製</translation>
+    </message>
+    <message>
+        <source>表格已加密，请用 Excel 或 WPS 打开并输入密码</source>
+        <translation>表格已加密，請用 Excel 或 WPS 開啟並輸入密碼</translation>
+    </message>
+    <message>
+        <source>没有可复制的单元格</source>
+        <translation>沒有可複製的儲存格</translation>
+    </message>
+    <message>
+        <source>读取单元格时出错，文件可能被占用。请稍后重试，仍有问题请从设置导出 WinShun-diagnostics.zip</source>
+        <translation>讀取儲存格時發生錯誤，檔案可能被佔用。請稍後重試，仍有問題請從設定匯出 WinShun-diagnostics.zip</translation>
+    </message>
+    <message>
+        <source>表格格式不支持或文件已损坏，请用 Excel 或 WPS 打开后另存为 .xlsx</source>
+        <translation>表格格式不支援或檔案已損壞，請用 Excel 或 WPS 開啟後另存新檔 .xlsx</translation>
+    </message>
+    <message>
+        <source>仅显示部分单元格</source>
+        <translation>僅顯示部分儲存格</translation>
+    </message>
+    <message>
+        <source>内置表格</source>
+        <translation>內建表格</translation>
     </message>
 </context>
 <context>

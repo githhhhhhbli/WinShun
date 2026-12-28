@@ -161,6 +161,7 @@ winshun_test(tst_contentdetails
     LIBRARIES wscore wsextract miniz Qt6::Gui Qt6::Qml comdlg32 gdi32 ole32
     PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
 winshun_app_test(tst_contentpane 120 --preview-results --content-pane --renderer d3d11)
+winshun_app_test(tst_spreadsheetpreview 60 --preview-results --spreadsheet-preview --renderer d3d11 --russian --size roomy --width 580)
 
 # ws plugin (GitHub #251), end to end: the real ws.exe against the real App,
 # isolated (--probe-runtime) and on a pipe of the probe's own, through the
@@ -205,12 +206,13 @@ winshun_test(tst_markdownpreview
 
 # A preview handler whose program has gone (Word closed behind Win顺's back) is
 # started again: a handler of the test's own, served by a second process.
+# The cases share a COM class: one registers it for the user while another expects it to be missing.
 winshun_test(tst_previewhost
     SOURCES app/platform/PreviewHost.cpp app/platform/PreviewHost.h app/platform/PreviewHelper.cpp
         app/platform/PreviewHelper.h app/platform/FrontKeeper.cpp app/platform/WindowEffects.cpp app/platform/Foreground.cpp
     INCLUDES app core
     LIBRARIES Qt6::Gui advapi32 comctl32 gdi32 dwmapi ole32 shell32 shlwapi user32
-    PROPERTIES TIMEOUT 90)
+    PROPERTIES TIMEOUT 90 RESOURCE_LOCK preview_handler)
 
 winshun_test(tst_spacepreview INCLUDES core LIBRARIES Qt6::Core) # 空格预览's keys (GitHub #637)
 
@@ -914,7 +916,7 @@ winshun_test(tst_otp
 # reparse-point safety), Direct2D software renderer & hit testing, hostUi specs,
 # manifest validation, end-to-end JSON-RPC lifecycle, and --preview PNG export.
 winshun_test(tst_deskbox
-    SOURCES deskbox-plugin/Model.cpp deskbox-plugin/Matcher.cpp
+    SOURCES deskbox-plugin/Model.cpp deskbox-plugin/Matcher.cpp deskbox-plugin/SmartBox.cpp
             deskbox-plugin/Organizer.cpp deskbox-plugin/BoxRenderer.cpp
             deskbox-plugin/ConflictCheck.cpp deskbox-plugin/PhosphorIcons.cpp
             deskbox-plugin/WallpaperBlur.cpp
@@ -1215,9 +1217,15 @@ winshun_test(tst_printscreen
     INCLUDES app/platform core
     LIBRARIES wscapture Qt6::Core advapi32 user32)
 
-# Pin history cycling (#446): recall ordering, edit/close refresh, PNG compression
-# generation guard, eviction, and rendering on-disk CaptureHistory shots.
-winshun_test(tst_pinhistory LIBRARIES wscapture PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+# Pin history cycling (#446) and visual overview model (#868): recall ordering,
+# edit/close refresh, PNG compression generation guard, eviction, visible byte
+# usage, pinned-vs-capture provenance, hidden-window thumbnail guard, and
+# rendering on-disk CaptureHistory shots.
+winshun_test(tst_pinhistory
+    SOURCES capture-plugin/CapturePinHistory.cpp capture-plugin/CapturePinHistory.h
+    INCLUDES capture-plugin
+    LIBRARIES wscapture Qt6::Qml
+    PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # 晾衣绳 (src/capture/Clothesline): where the pictures hang, when the line comes
 # down and goes back, and what hangs with its files (only its own are deleted).

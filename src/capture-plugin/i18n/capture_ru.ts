@@ -2305,8 +2305,8 @@
         <translation>Если буфер не менялся, повторные нажатия возвращают прошлые снимки с разметкой; «Выкл.» закрепляет только текущее</translation>
     </message>
     <message>
-        <source>全部：贴剪贴板图片/文字并找回历史；不贴文字：忽略剪贴板文字；仅历史贴图：只找回已关闭的贴图。托盘和 cap 的“贴图”同步生效，截图时按它仍贴选区</source>
-        <translation>Все: закрепляет картинки/текст из буфера и историю. Без текста: игнорирует текст буфера. Только история: возвращает закрытые закрепления. Действует для трея и cap; во время снимка закрепляет выделение</translation>
+        <source>全部：贴剪贴板图片/文字并找回历史贴图与最近截图；不贴文字：忽略剪贴板文字；仅历史贴图：只保留并找回真正贴到屏幕上的图。托盘、cap 的“贴图”和历史贴图窗口同步生效，截图时按它仍贴选区</source>
+        <translation>Все: закрепляет картинки/текст из буфера и возвращает закрепления и недавние снимки. Без текста: игнорирует текст буфера. Только пины: сохраняет и возвращает только закреплённые снимки. Действует для трея, cap и окна истории; во время снимка закрепляет выделение</translation>
     </message>
     <message>
         <source>切换分组仅显示当前组贴图；删组后贴图归入“默认”</source>
@@ -3443,6 +3443,18 @@
         <translation>Только закрытые</translation>
     </message>
     <message>
+        <source>含未贴截图</source>
+        <translation>Со снимками</translation>
+    </message>
+    <message>
+        <source>当前只收集贴到屏幕上过的图；点击可前往截图设置调整</source>
+        <translation>Сохраняются только закреплённые на экране снимки; нажмите, чтобы открыть настройки</translation>
+    </message>
+    <message>
+        <source>当前同时包含未贴过的截图；点击前往“截图设置 › 贴图 › 贴图快捷键内容”可改为仅历史贴图</source>
+        <translation>Также включает незакреплённые снимки; нажмите, чтобы переключить в «Настройки захвата › Пины › Источник клавиши пина»</translation>
+    </message>
+    <message>
         <source>确认清空？</source>
         <translation>Очистить?</translation>
     </message>
@@ -3457,6 +3469,10 @@
     <message>
         <source>贴图 %1，%2</source>
         <translation>Закрепление %1, %2</translation>
+    </message>
+    <message>
+        <source>未贴截图 %1，%2</source>
+        <translation>Снимок %1, %2</translation>
     </message>
     <message>
         <source>显示中</source>
@@ -3475,8 +3491,12 @@
         <translation>Снимок</translation>
     </message>
     <message>
-        <source>磁盘</source>
-        <translation>Диск</translation>
+        <source>磁盘截图</source>
+        <translation>С диска</translation>
+    </message>
+    <message>
+        <source>未贴截图</source>
+        <translation>Без пина</translation>
     </message>
     <message>
         <source>复制</source>
@@ -4889,6 +4909,30 @@
         <translation>Копировать текст</translation>
     </message>
     <message>
+        <source>标注文字</source>
+        <translation>Разметка текста</translation>
+    </message>
+    <message>
+        <source>高亮</source>
+        <translation>Выделить цветом</translation>
+    </message>
+    <message>
+        <source>下划线</source>
+        <translation>Подчеркнуть</translation>
+    </message>
+    <message>
+        <source>波浪线</source>
+        <translation>Волнистая линия</translation>
+    </message>
+    <message>
+        <source>撤销标注</source>
+        <translation>Отменить разметку</translation>
+    </message>
+    <message>
+        <source>重做标注</source>
+        <translation>Повторить разметку</translation>
+    </message>
+    <message>
         <source>复制选中文字</source>
         <translation>Копировать выделенный текст</translation>
     </message>
@@ -4982,7 +5026,7 @@
     </message>
     <message>
         <source>识别文字（安装增强识别…）</source>
-        <translation>Распознать текст (установить улучшенное распознавание…)</translation>
+        <translation>Установить OCR…</translation>
     </message>
     <message>
         <source>加入拼图</source>
@@ -5818,6 +5862,10 @@
     <message>
         <source>直观查看、恢复或删除历史贴图</source>
         <translation>Просмотр, восстановление и удаление закреплённых снимков</translation>
+    </message>
+    <message>
+        <source>查看、恢复或删除历史贴图与最近截图</source>
+        <translation>Просмотр, возврат и удаление истории закреплений и недавних снимков</translation>
     </message>
     <message>
         <source>截图历史</source>

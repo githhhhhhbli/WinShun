@@ -19,6 +19,7 @@
 #include "Organizer.h"
 #include "PhosphorIcons.h"
 #include "PopupMenu.h"
+#include "SmartBox.h"
 #include "TestJunction.h"
 #include "WallpaperBlur.h"
 #include "Manifest.h"
@@ -38,6 +39,7 @@
 #include <psapi.h>
 #include <shlobj.h>
 #include <wrl/client.h>
+#include <wrl/implements.h>
 
 #include <fstream>
 
@@ -150,6 +152,58 @@ private slots:
         QCOMPARE(blurIt->max.value_or(-1.0), 100.0);
     }
 
+    void smartBoxDayRangeSurvivesReload()
+    {
+        Tab tab {.id = "reports", .kind = BoxKind::Smart, .smartScope = "files", .smartDays = 0};
+        QCOMPARE(tabFromJson(toJson(tab)).smartDays, 0);
+        // Old versions omitted smartDays only for unlimited smart tabs.
+        QCOMPARE(tabFromJson(winshun::Json::Object {{"kind", "smart"}, {"smartScope", "files"}}).smartDays, 0);
+        tab.smartDays = 14;
+        QCOMPARE(tabFromJson(toJson(tab)).smartDays, 14);
+    }
+
+    void smartBoxSearchWindow()
+    {
+        using winshun::Json;
+        Tab tab {.kind = BoxKind::Smart, .smartQuery = "ext:pdf;docx", .smartScope = "files"};
+        constexpr qint64 now = 1'800'000'000;
+        const Json answer = Json::Object {{"items", Json::Array {
+            Json::Object {{"path", "C:/new.pdf"}, {"modified", now - 7 * 86400}},
+            Json::Object {{"path", "C:/old.docx"}, {"modified", now - 7 * 86400 - 1}},
+            Json::Object {{"path", "C:/unknown.pdf"}, {"modified", nullptr}},
+        }}};
+        const auto entries = smartEntries(tab, answer, now);
+        QCOMPARE(entries.size(), 1u);
+        QCOMPARE(entries.front().name, std::wstring(L"new.pdf"));
+        const auto request = smartRequest(tab);
+        QCOMPARE(request.arguments["query"].toString(), tab.smartQuery);
+        QCOMPARE(request.arguments["sort"].toString(), std::string("modified"));
+        tab.smartDays = 0;
+        QCOMPARE(smartEntries(tab, answer, now).size(), 3u);
+        tab.smartScope = "recent";
+        QCOMPARE(smartRequest(tab).arguments["kind"].toString(), std::string("files"));
+        tab.smartQuery.clear();
+        QCOMPARE(smartRequest(tab).name, "recent_files");
+        tab.smartDays = 7;
+        QCOMPARE(smartRequest(tab).arguments["days"].toInt(), 7);
+    }
+
+    void smartBoxFolderAndTimeZone()
+    {
+        using winshun::Json;
+        const Tab tab {.kind = BoxKind::Smart, .smartQuery = "project", .smartScope = "folders", .smartDays = 0};
+        const Json answer = Json::Object {{"items", Json::Array {
+            Json::Object {{"path", "C:/project.v2"}, {"type", "folder"}, {"modified", "2026-01-01T08:00:00+08:00"}},
+            Json::Object {{"path", "C:/project.v1"}, {"type", "folder"}, {"modified", "2025-12-31T19:00:00-05:00"}},
+        }}};
+        const auto entries = smartEntries(tab, answer, 1'767'225'600);
+        QCOMPARE(entries.size(), 2u);
+        QVERIFY(entries[0].isFolder);
+        QVERIFY(entries[0].ext.empty());
+        QCOMPARE(entries[0].modifiedSec, 1767225600);
+        QCOMPARE(entries[1].modifiedSec, entries[0].modifiedSec);
+    }
+
     void layoutPersistenceAndChinesePath()
     {
         QTemporaryDir temp;
@@ -230,6 +284,35 @@ private slots:
         QCOMPARE(mergedIt->currentTab()->id, expectedActiveId);
     }
 
+    void backupRetentionOnlyTouchesSnapshots()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto root = std::filesystem::path(temp.path().toStdWString());
+        const auto dir = root / L"backups";
+        QVERIFY(writeBytes(dir / L"0-other.json", "{}"));
+        QVERIFY(writeBytes(dir / L"layout-20000101-010101.json", R"({"other":true})"));
+        for (int i = 0; i < 21; ++i)
+            QVERIFY(createLayoutBackup(root, LayoutState {}));
+        QVERIFY(std::filesystem::exists(dir / L"0-other.json"));
+        QVERIFY(std::filesystem::exists(dir / L"layout-20000101-010101.json"));
+        const auto backups = listLayoutBackups(root);
+        QCOMPARE(backups.size(), 20u);
+        const auto spec = buildManagerWindow({}, ManagerState {.activeTab = "backups"}, {}, backups, Lang::En);
+        QVERIFY(spec.dump().find("delete_backup") != std::string::npos);
+        const auto old = dir / L"layout-20000101-100000.json";
+        QVERIFY(saveLayoutFile(old, LayoutState {}));
+        std::filesystem::last_write_time(old, backups.front().modified + std::chrono::seconds(2));
+        // Copying back a snapshot must not make it appear newer than today's.
+        const auto restored = listLayoutBackups(root);
+        QCOMPARE(restored.back().path.wstring(), old.wstring());
+        const ManagerState confirm {.activeTab = "backups", .panel = "delete_backup", .pendingDeletion = restored.back()};
+        const auto card = buildManagerWindow({}, confirm, {}, restored, Lang::En).dump();
+        QVERIFY(card.find("recycle_backup") != std::string::npos);
+        QVERIFY(card.find("2000-01-01  10:00:00") != std::string::npos);
+        QVERIFY(card.find("backups_list") == std::string::npos);
+    }
+
     void nativeDesktopMigrationAndRecovery()
     {
         QTemporaryDir temp;
@@ -261,7 +344,8 @@ private slots:
         auto plan = planNativeDesktop(layout, desk);
         QCOMPARE(plan.moves.size(), 1u);
         QCOMPARE(plan.moves.front().to, storage / file.filename());
-        QVERIFY(!std::filesystem::exists(storage));
+        // Previewing a default category must not leave an empty folder on the desktop.
+        QVERIFY(!std::filesystem::exists(storage.parent_path()));
         const auto damaged = root / L"damaged";
         QVERIFY(writeBytes(damaged / L"undo.json", "{"));
         QCOMPARE(executeOrganizePlan(plan, damaged).moved, 0);
@@ -290,6 +374,106 @@ private slots:
         QVERIFY(std::filesystem::exists(file));
         QVERIFY(std::filesystem::exists(storage / L"unrelated.txt"));
         QVERIFY(loadUndoHistory(data).empty());
+    }
+
+    void categoryStoragePreviewMoveAndUndo_data()
+    {
+        QTest::addColumn<bool>("besideTest");
+        QTest::newRow("system-temp") << false;
+        QTest::newRow("build-drive") << true;
+    }
+
+    void categoryStoragePreviewMoveAndUndo()
+    {
+        QFETCH(bool, besideTest);
+        QTemporaryDir temp;
+        QTemporaryDir target((besideTest ? QCoreApplication::applicationDirPath() : QDir::tempPath()) + u"/storage-XXXXXX"_s);
+        QVERIFY(temp.isValid() && target.isValid());
+        const auto root = std::filesystem::path(temp.path().toStdWString());
+        const auto desk = root / L"Desktop";
+        const auto data = root / L"data";
+        const auto source = desk / L"notes.txt";
+        const auto parent = std::filesystem::path(target.path().toStdWString());
+        const auto folder = parent / L"WinShun Boxes" / L"docs";
+        const auto dest = folder / source.filename();
+        const auto previous = desk / L"WinShun Boxes" / L"docs" / L"old.txt";
+        QVERIFY(writeBytes(source, "payload"));
+        QVERIFY(writeBytes(previous, "earlier"));
+        auto json = toJson(defaultLayout({0, 0, 1280, 720}, true));
+        json.set("storageParent", winshun::utf8(parent.wstring()));
+        const auto layout = layoutFromJson(json);
+        QVERIFY(layout);
+        const auto plan = planNativeDesktop(*layout, desk);
+        QCOMPARE(plan.moves.size(), 1u);
+        QCOMPARE(plan.moves.front().to, dest);
+        QVERIFY(!std::filesystem::exists(folder.parent_path()));
+        QVERIFY(writeBytes(dest, "occupied"));
+        QCOMPARE(executeOrganizePlan(plan, data).moved, 0);
+        const auto updated = planNativeDesktop(*layout, desk);
+        QCOMPARE(updated.moves.size(), 1u);
+        const auto moved = updated.moves.front().to;
+        QVERIFY(moved != dest);
+        QCOMPARE(executeOrganizePlan(updated, data).moved, 1);
+        QVERIFY(std::filesystem::exists(moved) && !std::filesystem::exists(source));
+        QVERIFY(writeBytes(source, "occupied"));
+        QCOMPARE(undoLastOrganize(data).failed, 1);
+        QVERIFY(std::filesystem::exists(moved));
+        std::filesystem::rename(source, desk / L"other.txt");
+        QCOMPARE(undoLastOrganize(data).restored, 1);
+        QVERIFY(std::filesystem::exists(previous) && std::filesystem::exists(dest));
+        QVERIFY(!std::filesystem::exists(moved));
+        QFile check(QString::fromStdWString(source.wstring()));
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(check.readAll(), QByteArray("payload"));
+        check.close();
+        // An empty file also has a file ID. A replacement must not be undone.
+        const auto empty = desk / L"empty.txt";
+        QVERIFY(writeBytes(empty, ""));
+        auto again = planNativeDesktop(*layout, desk);
+        std::erase_if(again.moves, [&](const PlannedMove& m) { return m.from != empty; });
+        QCOMPARE(again.moves.size(), 1u);
+        QCOMPARE(executeOrganizePlan(again, data).moved, 1);
+        const auto saved = again.moves.front().to;
+        std::filesystem::rename(saved, folder / L"parked.txt");
+        QVERIFY(writeBytes(saved, "replacement"));
+        QCOMPARE(undoLastOrganize(data).failed, 1);
+        QVERIFY(!std::filesystem::exists(empty));
+        QVERIFY(std::filesystem::exists(saved));
+    }
+
+    void storageDoesNotRedirectMappingsOrFollowLinks()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        MadeLinks links;
+        const auto root = std::filesystem::path(temp.path().toStdWString());
+        const auto desktop = root / L"desktop";
+        const auto parent = root / L"files";
+        const auto original = desktop / L"book.pdf";
+        const auto outside = root / L"outside";
+        QVERIFY(writeBytes(original, "pdf"));
+        QVERIFY(std::filesystem::create_directory(parent));
+        QVERIFY(std::filesystem::create_directory(outside));
+        auto layout = defaultLayout({0, 0, 1280, 720}, true);
+        const auto chosen = chosenStorageParent(winshun::utf8(parent.wstring()));
+        QVERIFY(chosen && !chosen->empty());
+        layout.storageParent = *chosen;
+        const auto& docs = layout.boxes[1].tabs.front();
+        const auto storage = parent / L"WinShun Boxes";
+        QCOMPARE(winshun::fsPath(resolveTabPath(docs, *chosen)), storage / L"docs");
+        const Tab mapping {.folderPath = winshun::utf8(outside.wstring())};
+        QCOMPARE(resolveTabPath(mapping, *chosen), mapping.folderPath);
+        QCOMPARE(chosenStorageParent(winshun::utf8(storage.wstring())), chosen);
+        const auto plan = planNativeDesktop(layout, desktop);
+        QCOMPARE(plan.moves.size(), 1u);
+        std::filesystem::rename(parent, root / L"old");
+        QVERIFY(planNativeDesktop(layout, desktop).storageUnavailable);
+        QVERIFY(!std::filesystem::exists(desktop / L"WinShun Boxes"));
+        QVERIFY(makeJunction(links << QString::fromStdWString(parent.wstring()), QString::fromStdWString(outside.wstring())));
+        QVERIFY(!chosenStorageParent(*chosen));
+        QCOMPARE(executeOrganizePlan(plan, root / L"data").moved, 0);
+        QVERIFY(std::filesystem::is_empty(outside));
+        QVERIFY(std::filesystem::exists(original));
     }
 
     void desktopIconLayout()
@@ -390,6 +574,190 @@ private slots:
         QCOMPARE(layout.boxes, boxes);
     }
 
+    void rollUpAtBottom()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto work = primaryWorkAreaLogical();
+        LayoutState layout {.nativeDesktop = true, .onboardingShown = true};
+        auto& box = layout.boxes.emplace_back();
+        box.id = "bottom";
+        box.x = work.left + 32;
+        box.y = work.bottom - kCollapsedHeight;
+        box.collapsed = true;
+        box.tabs.push_back(Tab {.id = "folder", .title = "Test", .folderPath = temp.path().toStdString()});
+        QVERIFY(saveLayoutFile(std::filesystem::path(temp.path().toStdWString()) / L"layout.json", layout));
+
+        QProcess proc;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"WINSHUN_DESKBOX_NO_DESKTOP_TOGGLE"_s, u"1"_s);
+        proc.setProcessEnvironment(env);
+        proc.start(QString::fromUtf8(WINSHUN_DESKBOX_EXE), {});
+        QVERIFY(proc.waitForStarted());
+        const auto stop = qScopeGuard([&] {
+            rpcCall(proc, 2, u"shutdown"_s, {});
+            proc.waitForFinished(5000);
+        });
+        QVERIFY(rpcCall(proc, 1, u"initialize"_s, {
+            {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
+        }).contains(u"result"_s));
+        const auto findBox = [&]() -> HWND {
+            HWND h = nullptr;
+            while ((h = ::FindWindowExW(nullptr, h, L"WinShunDeskBoxWindow", nullptr))) {
+                DWORD pid = 0;
+                ::GetWindowThreadProcessId(h, &pid);
+                if (pid == static_cast<DWORD>(proc.processId()) && ::IsWindowVisible(h))
+                    return h;
+            }
+            return nullptr;
+        };
+        QTRY_VERIFY(findBox());
+        HWND hwnd = findBox();
+        RECT bar {}, expanded {}, restored {};
+        QVERIFY(::GetWindowRect(hwnd, &bar));
+        const UINT dpi = dpiForWindow(hwnd);
+        const LPARAM arrow = MAKELPARAM(bar.right - bar.left - ::MulDiv(49, dpi, 96), (bar.bottom - bar.top) / 2);
+        ::SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, arrow);
+        QVERIFY(::GetWindowRect(hwnd, &expanded));
+        QCOMPARE(expanded.bottom, bar.bottom);
+        QCOMPARE(expanded.bottom - expanded.top, ::MulDiv(box.height, dpi, 96));
+        ::SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, arrow);
+        QVERIFY(::GetWindowRect(hwnd, &restored));
+        QVERIFY(::EqualRect(&bar, &restored));
+        ::SendMessageW(hwnd, WM_CHAR, 'a', 0);
+        QVERIFY(::GetWindowRect(hwnd, &restored));
+        QVERIFY(::EqualRect(&expanded, &restored));
+        const LPARAM header = MAKELPARAM(20, (bar.bottom - bar.top) / 2);
+        ::SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, header);
+        ::SendMessageW(hwnd, WM_LBUTTONUP, 0, header);
+        ::SendMessageW(hwnd, WM_LBUTTONDBLCLK, MK_LBUTTON, header);
+        QVERIFY(::GetWindowRect(hwnd, &restored));
+        QVERIFY(::EqualRect(&bar, &restored));
+    }
+
+    void dragTabsAndSnapBoxes()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto dir = std::filesystem::path(temp.path().toStdWString());
+        const auto file = dir / L"layout.json";
+        const auto work = primaryWorkAreaLogical();
+        LayoutState layout {.nativeDesktop = true, .onboardingShown = true};
+        for (int i : {0, 1}) {
+            auto& box = layout.boxes.emplace_back();
+            box.id = std::to_string(i);
+            box.x = work.left + 32;
+            box.y = work.top + 24 + i * 240;
+            box.width = i ? kMinBoxWidth : 420;
+            box.height = 180;
+            for (const auto* name : {"A", "B", "C", "D", "E"})
+                box.tabs.push_back(Tab {.id = box.id + name, .title = name, .kind = BoxKind::Note});
+        }
+        QVERIFY(saveLayoutFile(file, layout));
+        QProcess proc;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"WINSHUN_DESKBOX_NO_DESKTOP_TOGGLE"_s, u"1"_s);
+        proc.setProcessEnvironment(env);
+        proc.start(QString::fromUtf8(WINSHUN_DESKBOX_EXE), {});
+        QVERIFY(proc.waitForStarted());
+        const auto stop = qScopeGuard([&] {
+            rpcCall(proc, 2, u"shutdown"_s, {});
+            proc.waitForFinished(5000);
+        });
+        QVERIFY(rpcCall(proc, 1, u"initialize"_s, {
+            {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
+            {u"settings"_s, QJsonObject {{u"boxBlur"_s, 0}}},
+        }).contains(u"result"_s));
+        const auto windows = [&](const wchar_t* cls) {
+            std::vector<HWND> result;
+            HWND h = nullptr;
+            while ((h = ::FindWindowExW(nullptr, h, cls, nullptr))) {
+                DWORD pid = 0;
+                ::GetWindowThreadProcessId(h, &pid);
+                if (pid == static_cast<DWORD>(proc.processId()) && ::IsWindowVisible(h))
+                    result.push_back(h);
+            }
+            return result;
+        };
+        const auto rect = [](HWND h) { RECT r {}; ::GetWindowRect(h, &r); return r; };
+        constexpr auto cls = L"WinShunDeskBoxWindow";
+        QTRY_COMPARE(windows(cls).size(), 2u);
+        auto boxes = windows(cls);
+        if (rect(boxes[0]).top > rect(boxes[1]).top)
+            std::swap(boxes[0], boxes[1]);
+        const auto h = boxes.front();
+        const auto dpi = dpiForWindow(h);
+        const auto pt = [dpi](int x, int y) { return MAKELPARAM(::MulDiv(x, dpi, 96), ::MulDiv(y, dpi, 96)); };
+        const auto drag = [&](LPARAM start, LPARAM end, WPARAM keys = 0) {
+            ::SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON | keys, start);
+            ::SendMessageW(h, WM_MOUSEMOVE, MK_LBUTTON | keys, end);
+            ::SendMessageW(h, WM_LBUTTONUP, keys, end);
+        };
+        drag(pt(24, 19), pt(136, 19)); // A after C, still selected
+        const auto order = [&]() -> std::string {
+            auto saved = loadLayoutFile(file);
+            if (!saved || saved->boxes.size() != 2 || saved->boxes.front().tabs.size() != 5)
+                return {};
+            const auto& box = saved->boxes.front();
+            return box.tabs[0].title + box.tabs[1].title + box.tabs[2].title + box.currentTab()->title;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(order(), std::string("BCAA"), 1500);
+        drag(pt(123, 19), pt(16, 19));
+        QTRY_COMPARE_WITH_TIMEOUT(order(), std::string("ABCA"), 1500);
+        ::SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, pt(24, 19));
+        ::SendMessageW(h, WM_MOUSEMOVE, MK_LBUTTON, pt(136, 19));
+        ::SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 0);
+        ::SendMessageW(h, WM_LBUTTONUP, 0, pt(136, 19));
+        // Move A beyond the visible pair in a narrow strip.
+        const auto narrow = boxes.back();
+        ::SendMessageW(narrow, WM_LBUTTONDOWN, MK_LBUTTON, pt(24, 19));
+        ::SendMessageW(narrow, WM_MOUSEMOVE, MK_LBUTTON, pt(110, 19));
+        QTest::qWait(1450); // three 400 ms edge-scroll ticks
+        ::SendMessageW(narrow, WM_LBUTTONUP, 0, pt(110, 19));
+        const auto movedToEnd = [&]() {
+            const auto saved = loadLayoutFile(file);
+            if (!saved || saved->boxes.size() != 2)
+                return false;
+            const auto& last = saved->boxes.back();
+            return last.activeTab == 4 && last.tabs.size() == 5 && last.tabs.back().title == "A";
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(movedToEnd(), 1500);
+        QCOMPARE(order(), std::string("ABCA"));
+        const auto lower = rect(boxes.back());
+        drag(pt(110, 178), pt(110, 235), MK_SHIFT);
+        QCOMPARE(rect(h).bottom, lower.top);
+        drag(pt(110, 238), pt(110, 231));
+        QCOMPARE(rect(h).bottom, ::MulDiv(layout.boxes[1].y - kSnapGap, dpi, 96));
+        drag(pt(64, 3), pt(64, 8), MK_SHIFT);
+        QCOMPARE(rect(h).bottom, lower.top);
+    }
+
+    void dragRolledHeaderAtFractionalDpi()
+    {
+        // At 125%, a 48 px header can span 39 logical pixels after rounding both edges.
+        const RectI work {0, 0, 1536, 824};
+        const RectI dragged {31, ::MulDiv(979, 96, 120), 379, ::MulDiv(1027, 96, 120)};
+        QCOMPARE(dragged.height(), 39);
+        const auto snapped = snapBoxRect(dragged, work, {}, {.grid = true, .collapsed = true});
+        QCOMPARE(snapped.height(), kCollapsedHeight);
+        QCOMPARE(snapped.bottom, work.bottom);
+    }
+
+    void snappedEdgesStayPutOnRelease()
+    {
+        // Live drag and release must use the same right and bottom edges.
+        const RectI work {0, 0, 1536, 824};
+        const RectI guide {0, 0, 254, 158};
+        const auto aligned = snapBoxRect({34, 18, 255, 159}, work, {guide});
+        QCOMPARE(aligned.right, guide.right);
+        QCOMPARE(aligned.bottom, guide.bottom);
+        for (UINT dpi : {96u, 120u, 144u, 168u}) {
+            const auto px = boxPixelRect(aligned, dpi);
+            QCOMPARE(px.right, ::MulDiv(guide.right, dpi, 96));
+            QCOMPARE(px.bottom, ::MulDiv(guide.bottom, dpi, 96));
+        }
+    }
+
     void geometrySnapAndClamp()
     {
         const RectI work {0, 0, 1920, 1040};
@@ -407,27 +775,31 @@ private slots:
         QCOMPARE(collapsed.bottom, 1040);
 
         // Snapping near screen edge (within kSnapEdge) snaps to outer kScreenMargin.
-        const RectI nearRight = snapBoxRect(RectI {1920 - 340 - 16, 18, 1920 - 16, 318}, work, {}, true);
+        const RectI nearRight = snapBoxRect(RectI {1920 - 340 - 16, 18, 1920 - 16, 318}, work, {}, {.grid = true});
         QCOMPARE(nearRight.right, 1920 - kScreenMargin);
         QCOMPARE(nearRight.top, kScreenMargin);
 
         // Snapping near sibling box docks cleanly with compact kSnapGap (6px) and aligned left edge.
         const RectI sibling {1400, 12, 1744, 320};
         bool didSnap = false;
-        const RectI below = snapBoxRect(RectI {1404, 330, 1748, 630}, work, {sibling}, true, kSnapGrid, kSnapEdge, &didSnap);
+        const RectI below = snapBoxRect(RectI {1404, 330, 1748, 630}, work, {sibling}, {.grid = true}, &didSnap);
         QVERIFY(didSnap);
         QCOMPARE(below.left, 1400);
         QCOMPARE(below.top, 320 + kSnapGap);
+        const auto flush = snapBoxRect({1058, 20, 1402, 320}, work, {sibling}, {.gap = 0});
+        QCOMPARE(flush.right, sibling.left);
+        QCOMPARE(snapResizeRect({1060, 20, 1396, 320}, 2, work, {sibling}, 0).right, sibling.left);
+        QCOMPARE(snapResizeRect({1404, 20, 1744, 320}, 1, work, {flush}, 0).left, flush.right);
 
         // Live resize snapping aligns right edge to sibling right edge, and bottom to sibling top - kSnapGap.
         bool didResizeSnap = false;
-        const RectI resized = snapResizeRect(RectI {1400, 326, 1738, 626}, 2, work, {sibling}, false, kSnapGrid, kSnapEdge, &didResizeSnap);
+        const RectI resized = snapResizeRect(RectI {1400, 326, 1738, 626}, 2, work, {sibling}, kSnapGap, &didResizeSnap);
         QVERIFY(didResizeSnap);
         QCOMPARE(resized.right, 1744);
 
         const RectI lowerSibling {1400, 640, 1744, 920};
         bool didBottomSnap = false;
-        const RectI resizedBottom = snapResizeRect(RectI {1400, 326, 1744, 630}, 4, work, {lowerSibling}, false, kSnapGrid, kSnapEdge, &didBottomSnap);
+        const RectI resizedBottom = snapResizeRect(RectI {1400, 326, 1744, 630}, 4, work, {lowerSibling}, kSnapGap, &didBottomSnap);
         QVERIFY(didBottomSnap);
         QCOMPARE(resizedBottom.bottom, 640 - kSnapGap);
 
@@ -900,6 +1272,43 @@ private slots:
         }
     }
 
+    void systemMenuOpenLeavesThePluginJob()
+    {
+        // Never invoke a real file association in a regression test. An
+        // extension can expose just the ANSI spelling of the canonical verb.
+        struct Menu final : Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, IContextMenu> {
+            bool invoked = false;
+            HRESULT STDMETHODCALLTYPE QueryContextMenu(HMENU, UINT, UINT, UINT, UINT) override { return E_NOTIMPL; }
+            HRESULT STDMETHODCALLTYPE InvokeCommand(CMINVOKECOMMANDINFO*) override
+            {
+                invoked = true;
+                return S_OK;
+            }
+            HRESULT STDMETHODCALLTYPE GetCommandString(UINT_PTR offset, UINT type, UINT*, LPSTR out, UINT size) override
+            {
+                if (type == GCS_VERBW && offset == 7) {
+                    ::lstrcpynW(reinterpret_cast<wchar_t*>(out), L"Open", size);
+                    return S_OK;
+                }
+                if (type != GCS_VERBA)
+                    return E_NOTIMPL;
+                ::lstrcpynA(out, offset == 8 ? "open" : offset == 9 ? "openas" : "rename", size);
+                return S_OK;
+            }
+        };
+        auto menu = Microsoft::WRL::Make<Menu>();
+        DesktopMenu request;
+        for (UINT offset : {7u, 8u}) {
+            const auto result = request.invoke(menu.Get(), offset, 0);
+            QVERIFY(!menu->invoked);
+            QCOMPARE(result, DesktopMenu::State::Open);
+        }
+        QCOMPARE(request.invoke(menu.Get(), 10, 0), DesktopMenu::State::Rename);
+        QVERIFY(!menu->invoked);
+        QCOMPARE(request.invoke(menu.Get(), 9, 0), DesktopMenu::State::Invoked);
+        QVERIFY(menu->invoked);
+    }
+
     void desktopMenuDismissal()
     {
         DesktopMenu menu;
@@ -1217,6 +1626,26 @@ private slots:
             QVERIFY(activeTabHit->rect.right <= overflowHit->rect.left);
             QVERIFY(overflowHit->rect.right <= privHit->rect.left);
             QVERIFY(BoxRenderer::isSingleClickControl(HitKind::TabOverflow));
+            crowded.box.tabs.back().title = "Quarterly planning and project review documents";
+            QVERIFY(renderer.render(narrowSurf, look, 144, crowded, narrowHits));
+            const auto clipped = std::ranges::find_if(narrowHits, [](const HitZone& z) {
+                return z.kind == HitKind::Tab && z.index == 4 && z.truncated;
+            });
+            QVERIFY(clipped != narrowHits.end());
+            const auto first = std::ranges::find(narrowHits, HitKind::Tab, &HitZone::kind);
+            QVERIFY(!first->truncated);
+            const auto left = BoxRenderer::tabDrop(narrowHits, {first->rect.left, first->rect.top}, 5);
+            QCOMPARE(left.slot, first->index);
+            QCOMPARE(left.scroll, -1);
+            QCOMPARE(BoxRenderer::tabDrop(narrowHits, {first->rect.left, 120}, 5).slot, -1);
+            crowded.dragFirstTab = 0;
+            QVERIFY(renderer.render(narrowSurf, look, 144, crowded, narrowHits));
+            const auto more = std::ranges::find(narrowHits, HitKind::TabOverflow, &HitZone::kind);
+            QVERIFY(more != narrowHits.end());
+            const auto right = BoxRenderer::tabDrop(narrowHits, {more->rect.left, more->rect.top}, 5);
+            QCOMPARE(right.scroll, 1);
+            QCOMPARE(right.slot, 2);
+            crowded.dragFirstTab = -1;
 
             // Merge source pill + collapsed tab drop target render cleanly without crash.
             crowded.mergeTargetTitle = L"文档资料";
@@ -1373,6 +1802,8 @@ private slots:
         QCOMPARE(mgrWithConflict["body"].toArray()[0]["type"].toString(), std::string("banner"));
         QCOMPARE(mgrWithConflict["body"].toArray()[0]["tone"].toString(), std::string("warn"));
         QCOMPARE(mgrWithConflict["body"].toArray()[0]["action"]["id"].toString(), std::string("recheck_conflicts"));
+        ui.noticeText = "Storage changed. Existing files stayed in place.";
+        QVERIFY(buildManagerWindow(layout, ui, {}, {}, Lang::En, thirdParty)["scrollable"].toBool());
     }
 
     void processPipeLifecycleAndPreview()
@@ -1490,6 +1921,70 @@ private slots:
         QCOMPARE(proc.exitCode(), 0);
     }
 
+    void changeCategoryStorageWithoutMovingFiles()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto dir = std::filesystem::path(temp.path().toStdWString());
+        const auto folder = dir / L"资料";
+        const auto root = folder / L"WinShun Boxes";
+        QVERIFY(writeBytes(folder / L"untouched.txt", "original"));
+        auto original = defaultLayout({0, 0, 1280, 720}, true);
+        original.hidden = true;
+        original.onboardingShown = true;
+        const auto file = dir / L"layout.json";
+        QVERIFY(saveLayoutFile(file, original));
+        QProcess proc;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"WINSHUN_DESKBOX_NO_DESKTOP_TOGGLE"_s, u"1"_s);
+        proc.setProcessEnvironment(env);
+        proc.start(QString::fromUtf8(WINSHUN_DESKBOX_EXE), {});
+        QVERIFY(proc.waitForStarted());
+        int seq = 1;
+        const auto stop = qScopeGuard([&] {
+            rpcCall(proc, ++seq, u"shutdown"_s, {});
+            proc.waitForFinished(5000);
+        });
+        QVERIFY(rpcCall(proc, seq, u"initialize"_s, {
+            {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
+            {u"capabilities"_s, QJsonObject {{u"hostUi"_s, true}}},
+        }).contains(u"result"_s));
+        const auto click = [&](QString id, QString path = {}) {
+            const QJsonObject event {{u"windowId"_s, u"main"_s}, {u"type"_s, u"click"_s}, {u"id"_s, id},
+                {u"values"_s, QJsonObject {{u"storage_parent"_s, path}}}};
+            proc.write(QJsonDocument(QJsonObject {{u"jsonrpc"_s, u"2.0"_s}, {u"method"_s, u"ui/event"_s},
+                {u"params"_s, event}}).toJson(QJsonDocument::Compact) + '\n');
+            QJsonObject update;
+            rpcCall(proc, ++seq, u"trayMenu"_s, {}, &update);
+            return QJsonDocument(update).toJson(QJsonDocument::Compact);
+        };
+        QVERIFY(click(u"open_storage"_s).contains("storage_parent"));
+        QVERIFY(click(u"save_storage"_s, u"..\\bad"_s).contains(R"("tone":"warn")"));
+        QVERIFY(listLayoutBackups(dir).empty());
+        const auto parent = QDir::toNativeSeparators(QString::fromStdWString(folder.wstring()));
+        QVERIFY(click(u"save_storage"_s, parent).contains(R"("tone":"ok")"));
+        const auto saved = loadLayoutFile(file);
+        QVERIFY(saved);
+        QCOMPARE(toJson(*saved)["storageParent"].toString(), parent.toStdString());
+        QCOMPARE(listLayoutBackups(dir).size(), 1u);
+        QVERIFY(!std::filesystem::exists(root));
+        const auto backup = listLayoutBackups(dir).front();
+        const QJsonObject restore {{u"windowId"_s, u"main"_s}, {u"type"_s, u"itemAction"_s},
+            {u"id"_s, u"backups_list"_s}, {u"action"_s, u"restore_backup"_s},
+            {u"item"_s, QJsonObject {{u"id"_s, QString::fromStdString(backup.name)}}}};
+        proc.write(QJsonDocument(QJsonObject {{u"jsonrpc"_s, u"2.0"_s}, {u"method"_s, u"ui/event"_s},
+            {u"params"_s, restore}}).toJson(QJsonDocument::Compact) + '\n');
+        rpcCall(proc, ++seq, u"trayMenu"_s, {});
+        QCOMPARE(loadLayoutFile(file)->storageParent, parent.toStdString());
+        click(u"reset_layout"_s);
+        QCOMPARE(toJson(*loadLayoutFile(file))["storageParent"].toString(), parent.toStdString());
+        click(u"open_storage"_s);
+        QVERIFY(click(u"default_storage"_s).contains(R"("tone":"ok")"));
+        QVERIFY(toJson(*loadLayoutFile(file))["storageParent"].toString().empty());
+        QVERIFY(std::filesystem::exists(folder / L"untouched.txt"));
+        QVERIFY(!std::filesystem::exists(root));
+    }
+
     void legacyOrganizeRequiresNativeDesktopConsent()
     {
         QTemporaryDir temp;
@@ -1582,6 +2077,52 @@ private slots:
         QVERIFY(updated->onboardingShown);
     }
 
+    void undoAfterStorageSwitch()
+    {
+        QTemporaryDir temp;
+        QTemporaryDir target(QCoreApplication::applicationDirPath() + u"/storage-XXXXXX"_s);
+        QVERIFY(temp.isValid() && target.isValid());
+        const auto data = std::filesystem::path(temp.path().toStdWString());
+        const auto desk = data / L"test-desktop";
+        const auto original = desk / L"book.pdf";
+        const std::string content(8 * 1024 * 1024, 'a');
+        QVERIFY(writeBytes(original, content));
+        auto layout = defaultLayout({0, 0, 1280, 720}, false);
+        layout.storageParent = target.path().toStdString();
+        const auto plan = planNativeDesktop(layout, desk);
+        QCOMPARE(plan.moves.size(), 1u);
+        QElapsedTimer timer;
+        timer.start();
+        QCOMPARE(executeOrganizePlan(plan, data).moved, 1);
+        const auto moveMs = timer.elapsed();
+        layout.hidden = layout.onboardingShown = true;
+        layout.storageParent.clear();
+        QVERIFY(saveLayoutFile(data / L"layout.json", layout));
+
+        QProcess proc;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"WINSHUN_DESKBOX_NO_DESKTOP_TOGGLE"_s, u"1"_s);
+        proc.setProcessEnvironment(env);
+        proc.start(QString::fromUtf8(WINSHUN_DESKBOX_EXE), {});
+        QVERIFY(proc.waitForStarted());
+        QVERIFY(rpcCall(proc, 1, u"initialize"_s, {
+            {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
+            {u"capabilities"_s, QJsonObject {{u"hostUi"_s, true}}},
+        }).contains(u"result"_s));
+        timer.restart();
+        proc.write(R"({"jsonrpc":"2.0","method":"ui/event","params":{"windowId":"main","type":"click","id":"undo_organize"}})" "\n");
+        QVERIFY(rpcCall(proc, 2, u"trayMenu"_s, {}).contains(u"result"_s));
+        const auto responseMs = timer.elapsed();
+        QTRY_VERIFY(!std::filesystem::exists(plan.moves.front().to) && std::filesystem::exists(original));
+        qInfo() << "8 MiB move (ms)" << moveMs << "menu during undo (ms)" << responseMs << "undo observed (ms)" << timer.elapsed();
+        QVERIFY(rpcCall(proc, 3, u"shutdown"_s, {}).contains(u"result"_s));
+        QVERIFY(proc.waitForFinished(5000));
+        QVERIFY(loadUndoHistory(data).empty());
+        QFile file(QString::fromStdWString(original.wstring()));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().toStdString() == content);
+    }
+
     void undoConflictShowsWarningAndCanRetry()
     {
         QTemporaryDir temp;
@@ -1610,7 +2151,13 @@ private slots:
             proc.write(R"({"jsonrpc":"2.0","method":"ui/event","params":{"windowId":"main","type":"click","id":"undo_organize"}})" "\n");
             QJsonObject update;
             rpcCall(proc, id, u"trayMenu"_s, {}, &update);
-            return update.value(u"body"_s).toArray().at(0).toObject().value(u"tone"_s).toString();
+            // A running desktop organizer adds a separate warning with a conflict action above the result.
+            for (const auto& node : update.value(u"body"_s).toArray()) {
+                const auto banner = node.toObject();
+                if (banner.value(u"type"_s).toString() == u"banner" && !banner.contains(u"action"_s))
+                    return banner.value(u"tone"_s).toString();
+            }
+            return QString {};
         };
         QCOMPARE(undoTone(2), u"warn"_s);
         QVERIFY(!loadUndoHistory(dir).empty());
@@ -1620,6 +2167,156 @@ private slots:
         QVERIFY(std::filesystem::exists(original));
         QVERIFY(rpcCall(proc, 4, u"shutdown"_s, {}).contains(u"result"_s));
         QVERIFY(proc.waitForFinished(5000));
+    }
+
+    void openAndPreviewFromBox_data()
+    {
+        QTest::addColumn<bool>("category");
+        QTest::addColumn<QString>("extension");
+        QTest::newRow("mapped") << false << u"lnk"_s;
+        QTest::newRow("custom-storage") << true << u"lnk"_s;
+        for (const auto* ext : {"docx", "xlsx", "exe", "url"})
+            QTest::newRow(ext) << true << QString::fromLatin1(ext);
+    }
+
+    void openAndPreviewFromBox()
+    {
+        QFETCH(bool, category);
+        QFETCH(QString, extension);
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto root = std::filesystem::path(temp.path().toStdWString());
+        const auto files = category ? root / L"WinShun Boxes" / L"apps" : root / L"files";
+        QVERIFY(std::filesystem::create_directories(files));
+        const auto path = files / (L"Sample App." + extension.toStdWString());
+        Microsoft::WRL::ComPtr<IShellLinkW> link;
+        Microsoft::WRL::ComPtr<IPersistFile> persist;
+        if (extension == u"lnk") {
+            QVERIFY(SUCCEEDED(::CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link))));
+            QVERIFY(SUCCEEDED(link->SetPath(QString::fromUtf8(WINSHUN_DESKBOX_EXE).toStdWString().c_str())));
+            QVERIFY(SUCCEEDED(link->SetArguments((L"--preview \"" + (root / L"images").wstring() + L"\"").c_str())));
+            QVERIFY(SUCCEEDED(link.As(&persist)));
+            QVERIFY(SUCCEEDED(persist->Save(path.c_str(), TRUE)));
+        } else {
+            QVERIFY(writeBytes(path, {}));
+        }
+        LayoutState layout {.nativeDesktop = true, .onboardingShown = true};
+        auto& box = layout.boxes.emplace_back();
+        box.id = "test";
+        if (category)
+            layout.storageParent = winshun::utf8(root.wstring());
+        box.tabs.push_back({.id = "files", .title = "Files",
+            .folderPath = category ? "%DESKTOP%\\WinShun Boxes\\apps" : winshun::utf8(files.wstring())});
+        QVERIFY(saveLayoutFile(root / L"layout.json", layout));
+
+        QProcess proc;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"WINSHUN_DESKBOX_NO_DESKTOP_TOGGLE"_s, u"1"_s);
+        proc.setProcessEnvironment(env);
+        proc.start(QString::fromUtf8(WINSHUN_DESKBOX_EXE), {});
+        QVERIFY(proc.waitForStarted());
+        const auto stop = qScopeGuard([&] {
+            rpcCall(proc, 2, u"shutdown"_s, {});
+            proc.waitForFinished(5000);
+        });
+        QVERIFY(rpcCall(proc, 1, u"initialize"_s, {
+            {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
+            {u"settings"_s, QJsonObject {{u"boxBlur"_s, 0}}},
+        }).contains(u"result"_s));
+        const auto findBox = [&]() -> HWND {
+            HWND h = nullptr;
+            while ((h = ::FindWindowExW(nullptr, h, L"WinShunDeskBoxWindow", nullptr))) {
+                DWORD pid = 0;
+                ::GetWindowThreadProcessId(h, &pid);
+                if (pid == static_cast<DWORD>(proc.processId()) && ::IsWindowVisible(h))
+                    return h;
+            }
+            return nullptr;
+        };
+        QTRY_VERIFY(findBox());
+        HWND hwnd = findBox();
+        ::SendMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 0);
+        ::SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 0);
+        const auto expected = QDir::toNativeSeparators(QString::fromStdWString(path.wstring()));
+        const auto expectOpen = [&](const QString& target) {
+            QJsonObject open;
+            QElapsedTimer timer;
+            timer.start();
+            do {
+                open = QJsonDocument::fromJson(QByteArray::fromStdString(readLineBlocking(proc, 2500))).object();
+            } while (!open.isEmpty() && !open.contains(u"id"_s) && timer.elapsed() < 2500);
+            QCOMPARE(open[u"method"_s].toString(), u"winshun/tool"_s);
+            const auto params = open[u"params"_s].toObject();
+            QCOMPARE(params[u"name"_s].toString(), u"open_item"_s);
+            QCOMPARE(params[u"arguments"_s].toObject()[u"path"_s].toString(), target);
+            const QJsonObject reply {{u"jsonrpc"_s, u"2.0"_s}, {u"id"_s, open[u"id"_s]},
+                {u"result"_s, QJsonObject {{u"opened"_s, true}}}};
+            proc.write(QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n');
+            proc.waitForBytesWritten();
+        };
+        expectOpen(expected);
+        const auto doubleClick = [&] {
+            const int dpi = ::GetDpiForWindow(hwnd);
+            ::SendMessageW(hwnd, WM_LBUTTONDBLCLK, MK_LBUTTON,
+                MAKELPARAM(::MulDiv(40, dpi, 96), ::MulDiv(70, dpi, 96)));
+        };
+        if (!link) {
+            doubleClick();
+            expectOpen(expected);
+            return;
+        }
+        QVERIFY(!std::filesystem::exists(root / L"images"));
+        // Receive the same message as WinShunSearch --preview on the test desktop.
+        constexpr auto cls = L"WinShun.SearchHere";
+        if (::FindWindowExW(HWND_MESSAGE, nullptr, cls, nullptr))
+            QSKIP("The preview receiver must run on an isolated desktop");
+        WNDCLASSW wc {};
+        wc.hInstance = ::GetModuleHandleW(nullptr);
+        wc.lpszClassName = cls;
+        wc.lpfnWndProc = [](HWND window, UINT msg, WPARAM wp, LPARAM lp) -> LRESULT {
+            if (msg == WM_COPYDATA) {
+                const auto& data = *reinterpret_cast<const COPYDATASTRUCT*>(lp);
+                auto* requests = reinterpret_cast<QStringList*>(::GetWindowLongPtrW(window, GWLP_USERDATA));
+                if (data.dwData == 0x57535056 && requests && data.cbData >= sizeof(wchar_t)) {
+                    requests->append(QString::fromWCharArray(static_cast<const wchar_t*>(data.lpData), data.cbData / sizeof(wchar_t) - 1));
+                    return TRUE;
+                }
+                return FALSE;
+            }
+            return ::DefWindowProcW(window, msg, wp, lp);
+        };
+        QVERIFY(::RegisterClassW(&wc));
+        QStringList requests;
+        HWND receiver = ::CreateWindowExW(0, cls, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+        const auto cleanup = qScopeGuard([&] {
+            ::DestroyWindow(receiver);
+            ::UnregisterClassW(cls, wc.hInstance);
+        });
+        QVERIFY(receiver);
+        ::SetWindowLongPtrW(receiver, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&requests));
+        const auto space = [&] { ::PostMessageW(hwnd, WM_KEYDOWN, VK_SPACE, 1); };
+        space();
+        QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, 2000);
+        QCOMPARE(requests.front(), QString::number(reinterpret_cast<quintptr>(hwnd)) + u'\n' + expected);
+        ::PostMessageW(hwnd, WM_CHAR, ' ', 1 | (1L << 30)); // holding Space
+        ::PostMessageW(hwnd, WM_CHAR, 'S', 1);
+        ::PostMessageW(hwnd, WM_CHAR, ' ', 1); // a space within the search
+        ::PostMessageW(hwnd, WM_KEYDOWN, VK_ESCAPE, 1);
+        ::PostMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 1);
+        space();
+        QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 2, 2000);
+        QCOMPARE(requests.front(), requests.back());
+
+        // A folder shortcut should go through the host's folder manager.
+        // Double-click the same cell after replacing the link, without resolving
+        // the link during enumeration or changing the actual box directory.
+        const auto folder = root / L"Other folder";
+        QVERIFY(std::filesystem::create_directory(folder));
+        QVERIFY(SUCCEEDED(link->SetPath(folder.c_str())));
+        QVERIFY(SUCCEEDED(link->SetArguments(L"")));
+        QVERIFY(SUCCEEDED(persist->Save(path.c_str(), TRUE)));
+        doubleClick();
+        expectOpen(QDir::toNativeSeparators(QString::fromStdWString(folder.wstring())));
     }
 
     void inlineRenameWhileHostWindowIsPending()

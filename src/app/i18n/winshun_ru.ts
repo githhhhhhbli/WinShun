@@ -3105,6 +3105,10 @@
         <source>选择左侧文件查看详情</source>
         <translation>Выберите файл слева для просмотра деталей</translation>
     </message>
+    <message>
+        <source>这张工作表没有可复制的单元格</source>
+        <translation>На этом листе нет ячеек для копирования</translation>
+    </message>
 </context>
 <context>
     <name>CopyLinkButton</name>
@@ -14258,6 +14262,25 @@
     </message>
 </context>
 <context>
+    <name>SpreadsheetButton</name>
+    <message>
+        <source>返回预览</source>
+        <translation>К просмотру</translation>
+    </message>
+    <message>
+        <source>表格</source>
+        <translation>Таблица</translation>
+    </message>
+    <message>
+        <source>返回文件预览</source>
+        <translation>Вернуться к просмотру файла</translation>
+    </message>
+    <message>
+        <source>以表格查看，可选中和复制单元格</source>
+        <translation>Показать таблицу для выделения и копирования ячеек</translation>
+    </message>
+</context>
+<context>
     <name>SyntaxSheet</name>
     <message>
         <source>点一下例子，就加到搜索框里</source>
@@ -18448,13 +18471,21 @@
         <source>插件没有提供内容</source>
         <translation>Плагин не предоставил содержимое</translation>
     </message>
-    <message>
-        <source>插件提供的文字 · 前 %1 行</source>
-        <translation>Текст из плагина · первые %1 строк</translation>
+    <message numerus="yes">
+        <source>插件提供的文字 · 前 %n 行</source>
+        <translation>
+            <numerusform>Текст из плагина · показана %n строка</numerusform>
+            <numerusform>Текст из плагина · показаны %n строки</numerusform>
+            <numerusform>Текст из плагина · показано %n строк</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>插件提供的文字 · %1 行</source>
-        <translation>Текст из плагина · %1 строк</translation>
+    <message numerus="yes">
+        <source>插件提供的文字 · %n 行</source>
+        <translation>
+            <numerusform>Текст из плагина · %n строка</numerusform>
+            <numerusform>Текст из плагина · %n строки</numerusform>
+            <numerusform>Текст из плагина · %n строк</numerusform>
+        </translation>
     </message>
     <message>
         <source>找不到这个文件，可能已被移动或删除</source>
@@ -18522,13 +18553,21 @@
         <source>只显示文字</source>
         <translation>Только текст</translation>
     </message>
-    <message>
-        <source>前 %1 行</source>
-        <translation>Первые %1 строк</translation>
+    <message numerus="yes">
+        <source>前 %n 行</source>
+        <translation>
+            <numerusform>Показана %n строка из начала файла</numerusform>
+            <numerusform>Показаны %n строки из начала файла</numerusform>
+            <numerusform>Показано %n строк из начала файла</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 行</source>
-        <translation>Строк: %1</translation>
+    <message numerus="yes">
+        <source>%n 行</source>
+        <translation>
+            <numerusform>%n строка</numerusform>
+            <numerusform>%n строки</numerusform>
+            <numerusform>%n строк</numerusform>
+        </translation>
     </message>
     <message>
         <source>类型</source>
@@ -18707,16 +18746,72 @@
         <translation> (%1)</translation>
     </message>
     <message>
-        <source>WPS 的预览组件未注册或已失效%1。可在开始菜单打开「WPS Office 配置工具 › 高级 › 重置修复」重新注册组件后再点“重试”；仍有问题请导出诊断包发给开发者</source>
-        <translation>Обработчик просмотра WPS не зарегистрирован или повреждён%1. Откройте «Средство настройки WPS Office › Дополнительно › Сброс и восстановление» в меню «Пуск», затем нажмите «Попробовать снова» или экспортируйте диагностику для разработчика</translation>
+        <source>WPS 预览不可用%1。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览。若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”。仍有问题请导出诊断发给开发者</source>
+        <translation>Просмотр WPS недоступен%1. Включите формат в WPS › Настройки › Область просмотра. Уже включён? Повторите регистрацию компонентов в средстве восстановления WPS. Не помогло? Отправьте диагностику разработчику.</translation>
+    </message>
+    <message>
+        <source>WPS 预览不可用%1，暂不支持内置幻灯片排版预览。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览。若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”。仍有问题请导出诊断发给开发者</source>
+        <translation>Просмотр WPS недоступен%1; встроенный рендеринг слайдов не поддерживается. Включите формат в WPS › Настройки › Область просмотра. Уже включён? Повторите регистрацию компонентов в средстве восстановления WPS. Не помогло? Отправьте диагностику разработчику.</translation>
     </message>
     <message>
         <source>Microsoft Office 的预览组件未注册或已失效%1。可在系统「已安装的应用」里对 Office 执行“快速修复”后再点“重试”；仍有问题请导出诊断包发给开发者</source>
         <translation>Обработчик просмотра Microsoft Office не зарегистрирован или повреждён%1. Выполните «Быстрое восстановление» Office в «Установленных приложениях» Windows, затем нажмите «Попробовать снова» или экспортируйте диагностику для разработчика</translation>
     </message>
     <message>
+        <source>Microsoft Office 的预览组件未注册或已失效%1，暂不支持内置幻灯片排版预览。可在系统「已安装的应用」里对 Office 执行“快速修复”后再点“重试”；仍有问题请导出诊断包发给开发者</source>
+        <translation>Обработчик просмотра Microsoft Office не зарегистрирован или повреждён%1; встроенный рендеринг слайдов не поддерживается. Выполните «Быстрое восстановление» Office в «Установленных приложениях» Windows, затем нажмите «Попробовать снова» или экспортируйте диагностику для разработчика</translation>
+    </message>
+    <message>
         <source>系统的 Office / WPS 预览组件未注册或已失效%1。可在「WPS 配置工具 › 重置修复」或系统「已安装的应用 › Office 快速修复」修复后再点“重试”；仍有问题请导出诊断包发给开发者</source>
         <translation>Обработчик просмотра Office / WPS не зарегистрирован или повреждён%1. Выполните восстановление в «Средстве настройки WPS» или «Быстрое восстановление» Office в Windows, затем нажмите «Попробовать снова» или экспортируйте диагностику для разработчика</translation>
+    </message>
+    <message>
+        <source>系统的 Office / WPS 预览组件未注册或已失效%1，暂不支持内置幻灯片排版预览。可在「WPS 配置工具 › 重置修复」或系统「已安装的应用 › Office 快速修复」修复后再点“重试”；仍有问题请导出诊断包发给开发者</source>
+        <translation>Обработчик просмотра Office / WPS не зарегистрирован или повреждён%1; встроенный рендеринг слайдов не поддерживается. Выполните восстановление в «Средстве настройки WPS» или «Быстрое восстановление» Office в Windows, затем нажмите «Попробовать снова» или экспортируйте диагностику для разработчика</translation>
+    </message>
+    <message>
+        <source>暂不支持内置幻灯片排版预览。请在 WPS 首页「设置 › 系统预览窗格设置」开启该格式的预览；若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”</source>
+        <translation>Встроенный рендеринг слайдов не поддерживается. Включите формат в WPS › Настройки › Область просмотра; если уже включён, повторите регистрацию компонентов в средстве восстановления WPS</translation>
+    </message>
+    <message>
+        <source>WPS 未开启该格式的预览，不能按原样显示。请在 WPS 首页「设置 › 系统预览窗格设置」开启；若已开启，请在「配置和修复工具 › 高级 › 重置修复」点“重新注册组件”</source>
+        <translation>Просмотр WPS для этого формата выключен. Включите его в WPS › Настройки › Область просмотра; если уже включён, повторите регистрацию компонентов в средстве восстановления WPS</translation>
+    </message>
+    <message>
+        <source>暂不支持内置幻灯片排版预览，Microsoft Office 预览组件未注册。可在系统「已安装的应用」里对 Office 执行“快速修复”</source>
+        <translation>Встроенный рендеринг слайдов не поддерживается, а обработчик просмотра Microsoft Office не зарегистрирован. Выполните «Быстрое восстановление» Office в «Установленных приложениях» Windows</translation>
+    </message>
+    <message>
+        <source>Microsoft Office 预览组件未注册，不能按原样显示。可在系统「已安装的应用」里对 Office 执行“快速修复”</source>
+        <translation>Обработчик просмотра Microsoft Office не зарегистрирован. Выполните «Быстрое восстановление» Office в «Установленных приложениях» Windows</translation>
+    </message>
+    <message>
+        <source>电脑上没有它的预览程序，暂不支持内置幻灯片排版预览（WPS 演示文件请安装较新的 WPS Office 并开启系统预览窗格）</source>
+        <translation>Обработчик просмотра не установлен, а встроенный рендеринг слайдов не поддерживается (для презентаций WPS установите свежий WPS Office и включите область просмотра)</translation>
+    </message>
+    <message>
+        <source>电脑上没有它的预览程序，暂不支持内置幻灯片排版预览（请安装 Microsoft Office 或较新的 WPS Office 并开启预览）</source>
+        <translation>Обработчик просмотра не установлен, а встроенный рендеринг слайдов не поддерживается (установите Microsoft Office или свежий WPS Office и включите просмотр)</translation>
+    </message>
+    <message>
+        <source>超过 64 MB，没有读取里面的文字，请直接打开查看</source>
+        <translation>Размер больше 64 МБ, текст не извлекался. Откройте файл напрямую</translation>
+    </message>
+    <message>
+        <source>文档已加密，请打开并输入密码查看</source>
+        <translation>Документ защищён паролем. Откройте его и введите пароль для просмотра</translation>
+    </message>
+    <message>
+        <source>没有可提取的文字（可能主要是图片），暂不支持内置幻灯片排版预览，请直接打开查看</source>
+        <translation>Нет извлекаемого текста (возможно, в основном изображения). Встроенный рендеринг слайдов не поддерживается; откройте файл напрямую</translation>
+    </message>
+    <message>
+        <source>没有可提取的文字，请直接打开查看</source>
+        <translation>Нет извлекаемого текста. Откройте файл напрямую</translation>
+    </message>
+    <message>
+        <source>没能读出里面的文字（格式不支持、文件被占用或已损坏），请直接打开查看</source>
+        <translation>Не удалось извлечь текст (неподдерживаемый формат, файл занят или повреждён). Откройте файл напрямую</translation>
     </message>
     <message>
         <source>系统的预览组件未注册或已失效%1，可尝试修复安装对应软件；仍有问题请导出诊断包发给开发者</source>
@@ -18777,6 +18872,34 @@
     <message>
         <source>诊断包已生成，把 WinShun-diagnostics.zip 发给开发者即可</source>
         <translation>Диагностический архив готов. Отправьте WinShun-diagnostics.zip разработчику.</translation>
+    </message>
+    <message>
+        <source>文件超过 64 MB，请用 Excel 或 WPS 打开后复制</source>
+        <translation>Файл больше 64 МБ. Для копирования ячеек откройте его в Excel или WPS.</translation>
+    </message>
+    <message>
+        <source>表格已加密，请用 Excel 或 WPS 打开并输入密码</source>
+        <translation>Откройте зашифрованную книгу в Excel или WPS и введите пароль.</translation>
+    </message>
+    <message>
+        <source>没有可复制的单元格</source>
+        <translation>Нет ячеек для копирования</translation>
+    </message>
+    <message>
+        <source>读取单元格时出错，文件可能被占用。请稍后重试，仍有问题请从设置导出 WinShun-diagnostics.zip</source>
+        <translation>Не удалось прочитать ячейки. Возможно, файл занят. Повторите попытку позже. Если ошибка останется, экспортируйте WinShun-diagnostics.zip в настройках.</translation>
+    </message>
+    <message>
+        <source>表格格式不支持或文件已损坏，请用 Excel 或 WPS 打开后另存为 .xlsx</source>
+        <translation>Формат не поддерживается или файл повреждён. Откройте его в Excel или WPS и сохраните копию в формате .xlsx.</translation>
+    </message>
+    <message>
+        <source>仅显示部分单元格</source>
+        <translation>Показана только часть ячеек</translation>
+    </message>
+    <message>
+        <source>内置表格</source>
+        <translation>Таблица</translation>
     </message>
 </context>
 <context>
