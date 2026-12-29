@@ -65,6 +65,7 @@ public:
     struct Options {
         QString userPluginDir; // %LOCALAPPDATA%\WinShun\plugins
         QString bundledPluginDir; // <install dir>\plugins; may be empty
+        QString profileDir; // shared components stay with the profile when plugins move
         QString dataRoot; // where <id>.data folders go; empty: userPluginDir
         QString logPath; // plugins.log; empty: no file
         QString runnerExe; // WinShunPluginHost.exe
@@ -217,6 +218,7 @@ public:
             friend bool operator==(const ChoiceAction&, const ChoiceAction&) = default;
         };
         std::optional<ChoiceAction> choiceAction; // beside this choice while it has this value
+        int badge = 0; // pending items, e.g. the clipboard sync inbox
         friend bool operator==(const Report&, const Report&) = default;
     };
     static constexpr qsizetype kReportText = 200;
@@ -343,6 +345,7 @@ signals:
     void restartScheduled(const QString& pluginId, int delayMs); // the real delay
     void disabledAfterCrashes(const QString& pluginId);
     void stateChanged(const QString& pluginId);
+    void placeholderSettingsChanged(const QString& pluginId);
     void logged(const QString& line); // what went to plugins.log
     // Developer mode: one line of traffic. `direction`: "→" (to the plugin),
     // "←" (from it), "stderr", or "·" (an event: started, exited, timed

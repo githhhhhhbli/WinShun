@@ -23,6 +23,7 @@
 #include "ArchiveRows.h"
 #include "ContentTable.h"
 #include "FrameReveal.h"
+#include "HexRows.h"
 #include "MarkdownPreview.h"
 #include "PdfPageModel.h"
 #include "PictureFile.h"
@@ -136,6 +137,7 @@ class FilePreview : public QObject {
     // ("3 个文件夹，12 个文件 · 解压后 4.1 MB"); and what is not all there is
     // to say of it (cut short, names hidden, a password).
     Q_PROPERTY(QAbstractItemModel* archiveRows READ archiveRows CONSTANT FINAL)
+    Q_PROPERTY(QStringList folderThumbnails READ folderThumbnails NOTIFY contentChanged FINAL)
     Q_PROPERTY(QString archiveSummary READ archiveSummary NOTIFY contentChanged FINAL)
     Q_PROPERTY(QString archiveNote READ archiveNote NOTIFY contentChanged FINAL)
     // A picture in the archive, shown where its list was (官网 66d5f578): which
@@ -154,6 +156,9 @@ class FilePreview : public QObject {
     Q_PROPERTY(bool tableMode READ tableMode NOTIFY contentChanged FINAL)
     Q_PROPERTY(ws::ContentTableModel* tableModel READ tableModel NOTIFY contentChanged FINAL)
     Q_PROPERTY(QStringList sheetNames READ sheetNames NOTIFY contentChanged FINAL)
+    Q_PROPERTY(ws::HexRows* hexRows READ hexRows CONSTANT FINAL)
+    Q_PROPERTY(bool hexAvailable READ hexAvailable NOTIFY contentChanged FINAL)
+    Q_PROPERTY(bool hexMode READ hexMode NOTIFY contentChanged FINAL)
     // Sidebar page thumbnails for multi-page PDFs (togglePdfThumbnails), kept
     // across previews; auto-hidden when the preview area is too narrow.
     Q_PROPERTY(bool pdfThumbnails READ pdfThumbnails NOTIFY pdfThumbnailsChanged FINAL)
@@ -163,7 +168,7 @@ class FilePreview : public QObject {
 public:
     // Audio: played as a Video is, its cover (imageUrl, if it has one) and
     // its title, artist and album (facts) where a video's picture would be.
-    enum Kind { Loading, Picture, Text, Handler, Facts, Message, Video, Archive, Audio, Pages, Table };
+    enum Kind { Loading, Picture, Text, Handler, Facts, Message, Video, Archive, Audio, Pages, Table, Hex };
     Q_ENUM(Kind)
     enum ScrollAction { LineDown, LineUp, PageDown, PageUp, LineLeft, LineRight, Top, Bottom };
     Q_ENUM(ScrollAction)
@@ -292,7 +297,7 @@ public:
     Q_INVOKABLE bool selectAll(); // selects all loaded text/Markdown (GitHub #755)
     bool canScroll() const
     {
-        return m_open && (m_kind == Handler || m_kind == Text || m_kind == Archive || m_kind == Picture || m_kind == Pages || m_kind == Table);
+        return m_open && (m_kind == Handler || m_kind == Text || m_kind == Hex || m_kind == Archive || m_kind == Picture || m_kind == Pages || m_kind == Table);
     }
     bool canZoom() const { return m_open && (m_kind == Picture || m_kind == Pages); }
     Q_INVOKABLE bool scroll(ScrollAction action); // scroll/page preview content without taking focus (#795)
@@ -301,7 +306,7 @@ public:
     Q_INVOKABLE void setPointerInText(bool inside) { m_pointerInText = inside; }
     Q_INVOKABLE bool textInteracted() const { return m_textInteracted || m_pointerInText || hasSelection(); }
     void clearTextInteracted() { m_textInteracted = false; }
-    bool hasText() const { return m_kind == Text && m_lines.rowCount() > 0; }
+    bool hasText() const { return (m_kind == Text && m_lines.rowCount() > 0) || (m_kind == Hex && m_hex.rowCount() > 0); }
     bool hasSelection() const { return !m_picked.isEmpty() || m_selFromRow != m_selToRow || m_selFromPos != m_selToPos; }
     bool allSelected() const;
     bool markdown() const { return m_kind == Text && !m_markdownDoc.blocks.empty() && m_firstMarkRow < 0; }
@@ -336,6 +341,7 @@ public:
     // A link clicked in it: a web or mail address is opened, nothing else.
     Q_INVOKABLE void openLink(const QString& link) const;
     QAbstractItemModel* archiveRows() { return &m_archive; }
+    QStringList folderThumbnails() const { return m_folderThumbnails; }
     QString archiveSummary() const { return m_archiveSummary; }
     QString archiveNote() const { return m_archiveNote; }
     Q_INVOKABLE void toggleArchiveFolder(int row) { m_archive.toggle(row); }
@@ -367,6 +373,12 @@ public:
     Q_INVOKABLE void showSheet(int sheet);
     Q_INVOKABLE void copyTableRow(int row, bool withHeader) const;
     Q_INVOKABLE void copyTableColumn(int column) const;
+    HexRows* hexRows() { return &m_hex; }
+    bool hexAvailable() const { return m_hexAvailable; }
+    bool hexMode() const { return m_hexMode; }
+    Q_INVOKABLE void toggleHex();
+    Q_INVOKABLE QString hexRowAt(int row) const { return m_hex.rowText(row); }
+    Q_INVOKABLE QList<int> hexSpansAt(int row) const { return m_hex.spansAt(row); }
     QStringList facts() const { return m_facts; }
     QString message() const { return m_message; }
     bool slow() const { return m_slow; }
@@ -443,7 +455,7 @@ private:
     class Images;
 
     QString textRange(int firstRow, int firstPos, int lastRow, int lastPos) const;
-    enum class LoadMode { Default, Follow, Table, LeaveTable }; // Follow: a handler waits until the row stayed
+    enum class LoadMode { Default, Follow, Table, LeaveTable, Hex, LeaveHex }; // Follow: a handler waits until the row stayed
     void load(const Item& item, LoadMode mode = LoadMode::Default);
     void clearTable();
     void showReading(); // nothing of the file yet: its name, and that it is being read
@@ -505,6 +517,12 @@ private:
     bool m_tableMode = false; // also true when reading the cells failed, to allow switching back
     std::shared_ptr<const tableproto::Workbook> m_workbook;
     std::unique_ptr<ContentTableModel> m_table;
+    HexRows m_hex;
+    bool m_hexAvailable = false;
+    bool m_hexMode = false;
+    struct HexSide;
+    std::shared_ptr<const HexSide> m_hexFacts;
+    std::shared_ptr<const HexSide> m_hexView;
     bool m_keepPlace = false; // ... in the window as it is: the button stays under the pointer
     int m_startRow = -1;
 
@@ -566,6 +584,7 @@ private:
     QStringList m_facts;
     QString m_message;
     ArchiveRows m_archive;
+    QStringList m_folderThumbnails;
     QString m_archiveSummary;
     QString m_archiveNote;
     // The pictures in the archive shown (ArchiveRows' picture role): the

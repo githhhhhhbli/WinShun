@@ -30,6 +30,7 @@ constexpr UINT kMsgDesktopView = WM_APP + 7;
 constexpr UINT kMsgDesktopMenu = WM_APP + 8;
 constexpr UINT kMsgDesktopParent = WM_APP + 9;
 constexpr UINT kMsgRestoreOwner = WM_APP + 10;
+constexpr UINT kMsgDesktopZOrder = WM_APP + 11;
 
 constexpr UINT_PTR kTimerFade = 1;
 constexpr UINT_PTR kTimerEdgeTuck = 2;
@@ -135,6 +136,7 @@ std::wstring readClipboardText()
 // Out-of-context WinEvents run on the subscribing UI thread. On Win10,
 // Win+D can reparent the existing DefView without recreating the taskbar.
 thread_local HWND s_desktopListener = nullptr;
+thread_local bool s_zOrderQueued = false;
 
 void CALLBACK desktopParentChanged(HWINEVENTHOOK, DWORD, HWND hwnd, LONG object, LONG child, DWORD, DWORD)
 {
@@ -143,6 +145,14 @@ void CALLBACK desktopParentChanged(HWINEVENTHOOK, DWORD, HWND hwnd, LONG object,
     wchar_t cls[64] {};
     if (::GetClassNameW(hwnd, cls, 64) && std::wstring_view(cls) == L"SHELLDLL_DefView")
         ::PostMessageW(s_desktopListener, kMsgDesktopParent, 0, 0);
+}
+
+void CALLBACK desktopZOrderChanged(HWINEVENTHOOK, DWORD, HWND hwnd, LONG object, LONG child, DWORD, DWORD)
+{
+    if (hwnd != ::GetDesktopWindow() || object != OBJID_CLIENT || child != CHILDID_SELF)
+        return;
+    if (s_desktopListener && !s_zOrderQueued && ::PostMessageW(s_desktopListener, kMsgDesktopZOrder, 0, 0))
+        s_zOrderQueued = true;
 }
 
 BoxHost* s_hookHost = nullptr;
@@ -201,6 +211,14 @@ struct ScopedFlag {
     ~ScopedFlag() { flag = false; }
     ScopedFlag(const ScopedFlag&) = delete;
     ScopedFlag& operator=(const ScopedFlag&) = delete;
+};
+
+struct ScopedDepth {
+    int& depth;
+    explicit ScopedDepth(int& d) : depth(d) { ++depth; }
+    ~ScopedDepth() { --depth; }
+    ScopedDepth(const ScopedDepth&) = delete;
+    ScopedDepth& operator=(const ScopedDepth&) = delete;
 };
 
 bool isDesktopToken(const std::string& raw)
@@ -311,6 +329,7 @@ struct BoxHost::BoxWindow {
     int dragHoverTab = -1;
     ULONGLONG dragHoverStartTick = 0;
     bool edgeExpanded = false;
+    bool pendingOwnerRestore = false;
 
     void stopWheel()
     {
@@ -543,6 +562,8 @@ void BoxHost::uiThreadMain()
 
         m_hostHwnd = ::CreateWindowExW(0, kHostClass, L"", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, ::GetModuleHandleW(nullptr), this);
         watchDesktopParent();
+        m_zOrderHook = ::SetWinEventHook(EVENT_OBJECT_REORDER, EVENT_OBJECT_REORDER,
+            nullptr, desktopZOrderChanged, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
         m_desktopView = savedDesktopView();
         requestDesktopView();
         m_renderer = std::make_unique<BoxRenderer>();
@@ -594,6 +615,10 @@ void BoxHost::uiThreadMain()
         m_wallpaperBlur.clear();
         // Clean up hooks, watchers, drop targets, windows, and renderer on this STA thread.
         s_desktopListener = nullptr;
+        s_zOrderQueued = false;
+        if (m_zOrderHook)
+            ::UnhookWinEvent(m_zOrderHook);
+        m_zOrderHook = nullptr;
         if (m_desktopParentHook)
             ::UnhookWinEvent(m_desktopParentHook);
         m_desktopParentHook = nullptr;
@@ -784,14 +809,14 @@ LRESULT CALLBACK BoxHost::hostWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     if (msg == kMsgDesktopParent) {
-        if (!self->m_peekActive.load()) {
-            if (const HWND host = findDesktopHost()) {
-                for (const auto& [id, bw] : self->m_windows) {
-                    if (::IsWindowVisible(bw->hwnd) && ::GetWindow(bw->hwnd, GW_OWNER) != host)
-                        positionAboveDesktop(bw->hwnd, host);
-                }
-            }
-        }
+        if (!self->m_peekActive.load())
+            self->reconcileDesktopLayer();
+        return 0;
+    }
+    if (msg == kMsgDesktopZOrder) {
+        s_zOrderQueued = false;
+        if (!self->m_peekActive.load())
+            self->reconcileDesktopLayer();
         return 0;
     }
     if (msg == WM_SETTINGCHANGE && wp == SPI_SETDESKWALLPAPER) {
@@ -885,12 +910,15 @@ void BoxHost::trimIdleResources()
     // safely release the process-local DIBs, software D2D target, and stale icon bitmaps.
     m_tooltip.hide();
     m_wallpaperBlur.clear();
-    for (auto& [id, bw] : m_windows)
+    for (auto& [id, bw] : m_windows) {
+        if (!::IsWindowVisible(bw->hwnd))
+            bw->state.displayedIcons.clear();
         bw->surface.reset();
+    }
     if (m_renderer)
         m_renderer->trimIdle();
     if (m_iconCache)
-        m_iconCache->trimIdle(64);
+        m_iconCache->trimIdle();
     ::HeapCompact(::GetProcessHeap(), 0);
     ::SetProcessWorkingSetSizeEx(::GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1), 0);
 }
@@ -949,6 +977,30 @@ void BoxHost::watchDesktopParent()
         nullptr, desktopParentChanged, pid, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
 }
 
+void BoxHost::reconcileDesktopLayer(HWND host)
+{
+    if (m_peekActive.load() || m_reconcilingZOrder > 0)
+        return;
+    if (!host)
+        host = findDesktopHost();
+    if (!host || !::IsWindow(host))
+        return;
+    std::vector<HWND> visible;
+    std::vector<HWND> pending;
+    visible.reserve(m_windows.size());
+    for (const auto& [id, bw] : m_windows) {
+        if (!bw->hwnd || !::IsWindowVisible(bw->hwnd))
+            continue;
+        visible.push_back(bw->hwnd);
+        if (bw->pendingOwnerRestore)
+            pending.push_back(bw->hwnd);
+    }
+    if (visible.empty())
+        return;
+    const ScopedDepth guard(m_reconcilingZOrder);
+    keepBoxesAboveDesktop(visible, pending, host);
+}
+
 void BoxHost::updateDesktopHook()
 {
     bool want = false;
@@ -1000,6 +1052,7 @@ void BoxHost::handleDesktopBlankDoubleClick()
             m_hidIconsForDesktopDblClick = false;
             setDesktopIconsVisible(true);
         }
+        const ScopedDepth zGuard(m_reconcilingZOrder);
         for (auto& [id, bw] : m_windows) {
             if (!bw->hwnd)
                 continue;
@@ -1453,6 +1506,7 @@ void BoxHost::syncDesktopIcons(const LayoutState& layout, FolderCache& cache)
         ::SetTimer(m_hostHwnd, kTimerHostDeferredLayout, 100, nullptr);
         return;
     }
+    const ScopedDepth zGuard(m_reconcilingZOrder);
     std::vector<RectI> occupied;
     for (const auto& [id, bw] : m_windows) {
         RECT r {};
@@ -1697,6 +1751,13 @@ void BoxHost::rebuildWindows()
                         return false;
                     }
                     refreshBoxContent(*rawBw, true);
+                    if (rawBw->state.visibleItems.empty() && m_cb.onLog) {
+                        // A successful shell operation can still leave an empty view.
+                        // Distinguish enumeration from filtering without logging paths.
+                        m_cb.onLog("warning", "deskbox stage=drop_refresh visible=0 entries=" + std::to_string(rawBw->rawItems.size())
+                                + " sources=" + std::to_string(files.size()) + " copy=" + std::to_string(copyMode)
+                                + " search=" + std::to_string(!rawBw->state.filterQuery.empty()));
+                    }
                     paintBox(*rawBw);
                     return true;
                 },
@@ -1725,6 +1786,7 @@ void BoxHost::rebuildWindows()
         }
     }
 
+    const ScopedDepth zGuard(m_reconcilingZOrder);
     syncDesktopIcons(layout, folderCache);
     for (auto& [id, window] : m_windows) {
         BoxWindow& bw = *window;
@@ -1833,6 +1895,7 @@ void BoxHost::refreshBoxContent(BoxWindow& bw, bool reloadDisk, FolderCache* cac
         look = m_look;
         settings = m_settings;
         globalPrivacy = m_layout.privacyMode;
+        bw.state.externalFolders = m_layout.externalFolders;
     }
     bw.state.globalPrivacy = globalPrivacy;
     bw.state.peekActive = m_peekActive.load();
@@ -1972,7 +2035,7 @@ void BoxHost::paintBox(BoxWindow& bw)
     const bool needBackdrop = !bw.state.desktopIcon && look.boxBlurPct > 0 && !bw.state.peekActive && !bw.state.globalPrivacy && !bw.state.box.privacy;
     bw.state.backdrop = needBackdrop ? m_wallpaperBlur.getForRect(rc, look.boxBlurPct) : nullptr;
     bw.state.iconProvider = [this, desktop = bw.state.desktopIcon](const FileEntry& entry, int pixelSize) {
-        return m_iconCache ? m_iconCache->getOrRequest(entry.fullPath, entry.isFolder, pixelSize, desktop) : nullptr;
+        return m_iconCache ? m_iconCache->getOrRequest(entry, pixelSize, desktop) : nullptr;
     };
 
     const UINT dpi = dpiForWindow(bw.hwnd);
@@ -2011,6 +2074,7 @@ void BoxHost::applyZOrderAll(bool activateFirst, const std::string& focusBoxId)
         hidden = m_layout.hidden;
     }
 
+    const ScopedDepth zGuard(m_reconcilingZOrder);
     bool activated = false;
     for (auto& [id, bw] : m_windows) {
         if (!bw->hwnd || !::IsWindow(bw->hwnd))
@@ -2100,21 +2164,37 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
         checkDesktopMenu(bw);
         return 0;
     case kMsgRestoreOwner:
+        bw.pendingOwnerRestore = false;
         if (!m_peekActive.load() && ::IsWindowVisible(bw.hwnd))
-            positionAboveDesktop(bw.hwnd, findDesktopHost());
+            reconcileDesktopLayer();
         return 0;
     case WM_WINDOWPOSCHANGING: {
         // Clicking a box must not raise it over apps. Let Explorer move the
         // entire owner group together on Win+D, including after leaving Peek.
         auto& pos = *reinterpret_cast<WINDOWPOS*>(lp);
-        if (!m_peekActive.load() && !(pos.flags & SWP_NOACTIVATE)) {
-            pos.flags |= SWP_NOZORDER;
-            // Activation (including focus returning from a popup) must not
-            // register this box as Explorer's last active popup on Win+D.
-            if (::GetWindow(bw.hwnd, GW_OWNER) && ::PostMessageW(bw.hwnd, kMsgRestoreOwner, 0, 0))
-                ::SetWindowLongPtrW(bw.hwnd, GWLP_HWNDPARENT, 0);
-        }
+        if (handleBoxWindowPosChanging(bw.hwnd, pos, m_peekActive.load(), kMsgRestoreOwner))
+            bw.pendingOwnerRestore = true;
         return 0;
+    }
+    case WM_WINDOWPOSCHANGED: {
+        const auto& pos = *reinterpret_cast<const WINDOWPOS*>(lp);
+        if (!m_peekActive.load() && m_reconcilingZOrder == 0 && !(pos.flags & SWP_NOZORDER) && ::IsWindowVisible(bw.hwnd)) {
+            if (const HWND host = findDesktopHost()) {
+                std::vector<HWND> visible;
+                std::vector<HWND> pending;
+                visible.reserve(m_windows.size());
+                for (const auto& [id, other] : m_windows) {
+                    if (!other->hwnd || !::IsWindowVisible(other->hwnd))
+                        continue;
+                    visible.push_back(other->hwnd);
+                    if (other->pendingOwnerRestore)
+                        pending.push_back(other->hwnd);
+                }
+                const ScopedDepth zGuard(m_reconcilingZOrder);
+                handleBoxWindowPosChanged(bw.hwnd, pos, false, visible, pending, host);
+            }
+        }
+        break;
     }
     case WM_DPICHANGED: {
         if (bw.state.desktopIcon) {
@@ -3223,8 +3303,7 @@ void BoxHost::openItem(const std::wstring& path)
 
 void BoxHost::activateItem(BoxWindow& bw, const FileEntry& entry)
 {
-    const Tab* tab = bw.state.box.currentTab();
-    if (!bw.state.desktopIcon && entry.isFolder && tab && tab->kind == BoxKind::Folder) {
+    if (bw.state.opensInsideBox(entry)) {
         bw.subPathStack.push_back(entry.name);
         bw.state.filterQuery.clear();
         bw.resetScroll();
@@ -3485,7 +3564,7 @@ void BoxHost::showBoxHeaderMenu(BoxWindow& bw, POINT screenPt, const RECT* ancho
         };
         entries.push_back(MenuEntry {.text = zh ? L"\u65b0\u5efa" : L"New", .icon = PhIcon::Plus, .children = std::move(newSub)});
         entries.push_back(MenuEntry {.id = kPaste, .text = zh ? L"\u7c98\u8d34" : L"Paste", .shortcut = L"Ctrl+V", .enabled = canPaste, .icon = PhIcon::Clipboard});
-        entries.push_back(MenuEntry {.id = kOpenFolder, .text = zh ? L"\u5728\u8d44\u6e90\u7ba1\u7406\u5668\u4e2d\u6253\u5f00" : L"Open in File Explorer", .icon = PhIcon::FolderOpen});
+        entries.push_back(MenuEntry {.id = kOpenFolder, .text = openInFileManagerText(look.lang), .icon = PhIcon::FolderOpen});
         entries.push_back(MenuEntry {.id = kOpenTerminal, .text = zh ? L"\u5728\u6b64\u6253\u5f00\u7ec8\u7aef" : L"Open in Terminal", .icon = PhIcon::TerminalWindow});
         entries.push_back(MenuEntry::sep());
     } else if (isSmart) {
@@ -4029,20 +4108,8 @@ void BoxHost::showItemContextMenu(BoxWindow& bw, const FileEntry& entry, POINT s
         look = m_look;
     }
     const bool zh = look.lang != Lang::En;
-    enum Cmd { kOpen = 1, kReveal, kCopyFile, kCopyPath, kRename, kTrash, kProperties, kSystemMenu };
-
-    const std::vector<MenuEntry> entries = {
-        {.id = kOpen, .text = zh ? L"\u6253\u5f00" : L"Open", .shortcut = L"Enter", .icon = PhIcon::ArrowSquareOut},
-        {.id = kReveal, .text = zh ? L"\u6253\u5f00\u6240\u5728\u6587\u4ef6\u5939" : L"Show in Folder", .icon = PhIcon::FolderOpen},
-        MenuEntry::sep(),
-        {.id = kCopyFile, .text = zh ? L"\u590d\u5236" : L"Copy", .shortcut = L"Ctrl+C", .icon = PhIcon::Copy},
-        {.id = kCopyPath, .text = zh ? L"\u590d\u5236\u5b8c\u6574\u8def\u5f84" : L"Copy Full Path", .shortcut = L"Ctrl+Shift+C", .icon = PhIcon::LinkSimple},
-        {.id = kRename, .text = zh ? L"\u91cd\u547d\u540d\u2026" : L"Rename\u2026", .shortcut = L"F2", .icon = PhIcon::PencilSimple},
-        {.id = kTrash, .text = zh ? L"\u5220\u9664\u5230\u56de\u6536\u7ad9" : L"Move to Recycle Bin", .shortcut = L"Del", .danger = true, .icon = PhIcon::Trash},
-        MenuEntry::sep(),
-        {.id = kProperties, .text = zh ? L"\u5c5e\u6027" : L"Properties", .shortcut = L"Alt+Enter", .icon = PhIcon::Info},
-        {.id = kSystemMenu, .text = zh ? L"Windows \u7cfb\u7edf\u53f3\u952e\u83dc\u5355\u2026" : L"Windows System Menu\u2026", .icon = PhIcon::DotsThree},
-    };
+    using enum ItemMenu::Command;
+    const auto entries = ItemMenu::entries(look.lang, bw.state, entry);
 
     const ScopedFlag guard {m_menuOpen};
     const int cmd = showThemedMenu(bw.hwnd, screenPt, look, entries);

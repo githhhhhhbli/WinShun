@@ -997,9 +997,11 @@ public:
     // it when it changes, a second apart at most; an empty text takes it
     // away, and so does the process ending. Older Win顺 ignores it.
     void status(const std::string& text, double progress = -1, const std::string& tone = {},
-        const std::vector<std::pair<std::string, std::string>>& actions = {}, Json choiceAction = {})
+        const std::vector<std::pair<std::string, std::string>>& actions = {}, Json choiceAction = {}, int badge = 0)
     {
         Json::Object params {{"text", text}};
+        if (badge > 0)
+            params.emplace("badge", badge);
         if (progress >= 0)
             params.emplace("progress", progress);
         if (!tone.empty())
@@ -1092,6 +1094,10 @@ public:
 protected:
     // The plugin's answers. query() must be answered; the rest have defaults.
     virtual Items query(const Query& q) = 0;
+
+    // searchPlaceholder: {text, refreshMs?}. An opening, or a refresh while
+    // still visible. Never wait for the network in this callback.
+    virtual Json placeholder(const Json&) { return Json::Object{}; }
     // Enter (or another action) on an item: by default the item's `copy`
     // (else its title) is copied and the window closes.
     virtual Effects action(const ActionRequest& a)
@@ -1300,6 +1306,8 @@ private:
             appearanceChanged();
         } else if (method == "hotkey") {
             hotkey(params["key"].toString());
+        } else if (method == "placeholder") {
+            answer(placeholder(params));
         } else if (method == "trayMenu") {
             answer(Json::Object {{"items", trayMenu()}});
         } else if (method == "menu") {

@@ -1,4 +1,5 @@
 // App's plugins: the host, the pictures and tools they are lent, the plugins that come with it.
+#include "PluginStorage.h"
 #include "App.h"
 #include "AppParts.h"
 #include "DoubleTapAction.h"
@@ -17,6 +18,7 @@
 #include "ClipBackupFiles.h"
 #include "ClipStore.h"
 #include "Clipboard.h"
+#include "DiagnosticLog.h"
 #include "Diagnostics.h"
 #include "Favorites.h"
 #include "FileIconProvider.h"
@@ -782,13 +784,14 @@ void App::setUpAppTools()
     // 识别文字并网页搜索 / 语音指定站点搜索: Win顺's default or named web search.
     tools.push_back({u"web_search"_s, plugin::Permission::WinshunOpen,
         [this](const QString&, const QString&, const QJsonObject& arguments, std::function<void(mcp::ToolResult)> done) {
-            const QString text = arguments.value(u"text"_s).toString().simplified().left(1000);
+            const QString text = arguments.value(u"text"_s).toString().simplified();
             const QString site = arguments.value(u"site"_s).toString().simplified().left(100);
             if (text.isEmpty()) {
                 done(toolError(u"text is empty"_s));
                 return;
             }
-            const voicematch::WebSearchResolution res = voicematch::resolveWebSearch(activeWebShortcuts(), site, text);
+            const bool truncated = arguments.value(u"truncated"_s).toBool();
+            const voicematch::WebSearchResolution res = voicematch::resolveWebSearch(activeWebShortcuts(), site, text, truncated);
             if (res.status == voicematch::WebSearchResolution::Status::Ok) {
                 openBrowserUrl(res.url);
                 done({QJsonObject {{u"ok"_s, true}, {u"siteName"_s, res.siteName}, {u"url"_s, res.url}}});
@@ -1316,7 +1319,14 @@ void App::createPluginHost()
     const QString dataDir = Settings::dataDir();
     const QString appDir = QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
     plugin::Host::Options options;
-    options.userPluginDir = dataDir + u"\\plugins"_s;
+    options.userPluginDir = QDir::toNativeSeparators(pluginstorage::folder(dataDir));
+    if (options.userPluginDir.isEmpty()) {
+        qWarning("Plugin storage unavailable: catalog disabled");
+        diagnostics::record(u"plugin-storage-unavailable"_s, {});
+        setPluginRecoveryState(tr("插件存储位置不可用。请检查磁盘连接和文件夹权限，然后重启 Win顺。"), false);
+        return;
+    }
+    options.profileDir = dataDir;
     if (QFileInfo::exists(appDir + u"\\plugins"_s))
         options.bundledPluginDir = appDir + u"\\plugins"_s;
     options.maxResident = m_settings.pluginMaxResident; // the user's cap on resident plugins, 0 for none (GitHub #252)
@@ -1340,13 +1350,13 @@ void App::createPluginHost()
     m_pluginsUpdatedAtStart = static_cast<int>(
         std::ranges::count_if(applied, [](const plugin::updates::Applied& a) { return !a.dropped && a.error.isEmpty(); }));
     m_pluginHost = std::make_unique<plugin::Host>(options);
-    m_pluginKeyRelay = std::make_unique<PluginHotkeys>([this](const QString& owner, const QString& key) {
+    m_pluginKeyRelay = std::make_unique<PluginHotkeys>([this](const QString& owner, const QString& key, quint64 pressedAt) {
         if (owner == kCommandKeysOwner)
             commandHotkey(key);
         else if (owner == kFavoriteKeysOwner)
             favoriteHotkey(key);
         else
-            m_pluginHost->notify(owner, u"hotkey"_s, {{u"key"_s, key}}, true);
+            notifyPluginHotkey(owner, key, pressedAt);
     });
     {
         PluginUpdates::Options updateOptions;
@@ -1470,6 +1480,16 @@ void App::createPluginHost()
             return m_pluginUi && m_pluginUi->hasVisibleWindow(id);
         });
     }
+    const auto syncStatus = [this](const QString& id) {
+        if (id != u"winshun.sync" || !m_clipboard)
+            return;
+        const auto report = m_pluginHost->state(id).report;
+        const bool enabled = m_pluginHost->catalog().enabled(id);
+        m_clipboard->setSyncStatus(!enabled ? QString() : report ? report->text : tr("打开剪贴板同步"),
+            enabled && report && report->tone == u"ok", enabled && report ? report->badge : 0);
+    };
+    connect(m_pluginHost.get(), &plugin::Host::reportChanged, this, syncStatus);
+    connect(m_pluginHost.get(), &plugin::Host::stateChanged, this, syncStatus);
     connect(m_pluginHost.get(), &plugin::Host::stateChanged, this, [this](const QString& id) {
         if (!m_pluginHost->catalog().enabled(id)) {
             m_pluginKeyRelay->remove(id);
@@ -1561,7 +1581,16 @@ void App::createPluginHost()
                     }
                     if (!query.isEmpty()) {
                         m_launcher->openedFromToast(id);
-                        showLauncher(query);
+                        // Only a click on this transfer's notification may start
+                        // receiving. Merely typing/pasting a query never does.
+                        static const QRegularExpression receive(u"^\\S+ receive:([a-fA-F0-9-]{36})$"_s);
+                        const auto match = receive.match(query);
+                        if (id == u"winshun.sync" && match.hasMatch()) {
+                            showLauncher();
+                            m_launcher->runPluginCommand(id, u"sync"_s, u"receiveNotice"_s, match.captured(1), {});
+                        } else {
+                            showLauncher(query);
+                        }
                     }
                     m_launcher->applyPluginEffects(id, effects);
                 };
@@ -1610,7 +1639,7 @@ void App::createPluginHost()
 // turned on with its settings (MovedPlugins.h), fetched with the others.
 void App::moveCapture()
 {
-    if (!m_settings.captureEnabled || m_settings.plugin(moved::kCapture))
+    if (!m_pluginHost || !m_settings.captureEnabled || m_settings.plugin(moved::kCapture))
         return;
     if (!moved::moveCaptureSettings(Settings::filePath(), m_pluginHost->options().dataRoot)) {
         qWarning() << "Screenshot: its settings not moved to the plugin; tried again at the next start";

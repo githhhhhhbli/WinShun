@@ -22,6 +22,9 @@
 #include "ClipboardDisplay.h"
 #include "DisplayRows.h"
 #include "DiagnosticLog.h"
+#include "DialogBar.h"
+#include "platform/DialogJump.h"
+#include "SearchEngine.h"
 #include "AppCatalog.h"
 #include "UserAppsSettings.h"
 #include "IndexService.h"
@@ -832,6 +835,7 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         // Shown as 内置功能 cards too, the rows of their own page first (open_settings searches them by title).
         {QCoreApplication::translate("SettingsWindow", "在空白处弹出文件夹快捷菜单"), integrationPage, 2}, // 文件夹菜单
         {QCoreApplication::translate("SettingsWindow", "菜单里列出的内容"), integrationPage, 2},
+        {chinese ? u"快速启动"_s : traditional ? u"快速啟動"_s : english ? u"quick launch"_s : u"быстрый запуск"_s, integrationPage, 2},
         {QCoreApplication::translate("SettingsWindow", "收藏夹里显示的类型"), integrationPage, 2},
         {QCoreApplication::translate("SettingsWindow", "收藏夹显示方式"), integrationPage, 2},
         {QCoreApplication::translate("SettingsWindow", "文件夹的子列也列出文件"), integrationPage, 2}, // GitHub #384
@@ -839,8 +843,12 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
         {QCoreApplication::translate("SettingsWindow", "在 Directory Opus 里直接打字搜索"), integrationPage, 1},
         {QCoreApplication::translate("SettingsWindow", "在 Arke 里直接打字搜索"), integrationPage, 1},
         {QCoreApplication::translate("SettingsWindow", "结果行按钮"), resultsPage, 1}, // its keys, with their icons
+        {chinese ? u"只搜应用"_s : traditional ? u"只搜尋應用程式"_s : english ? u"apps only"_s : u"только приложения"_s,
+            resultsPage, 1}, // the optional Apps tab (#909)
         // Apart from 自动检查更新 since 0.56.0; "自动更新" finds both.
         {QCoreApplication::translate("SettingsWindow", "自动更新插件"), window->property("generalPage").toInt(), 0},
+        {chinese ? u"静默启动"_s : traditional ? u"靜默啟動"_s : english ? u"silent startup"_s : u"тихий запуск"_s,
+            window->property("generalPage").toInt(), 0},
         {u"AI"_s, aiPage, 0},
         {keepsChinese ? u"命令行"_s : traditional ? u"命令列"_s : QString(), aiPage, 0},
         {u"ws"_s, aiPage, 0}, // the word itself before the WSL folders it starts (Russian: "Команда ws")
@@ -936,6 +944,55 @@ bool checkSettingsSearch(QQuickWindow* window, QQuickItem* input, QObject* setti
 
 } // namespace
 
+struct DialogJumpProbe {
+    static bool check(QQmlEngine* engine, QQuickWindow* dialog, const QDir& out)
+    {
+        // Exercise replacement and release without taking any real system
+        // shortcut. The preview window stands in for the followed dialog.
+        QStringList changes;
+        DialogJump::Callbacks callbacks;
+        callbacks.setHotkey = [&](const QString& keys) { changes.append(keys); return true; };
+        {
+            DialogJump jump(std::move(callbacks));
+            jump.setHotkey(u"Ctrl+G"_s);
+            if (jump.registered())
+                return false;
+            const auto hwnd = reinterpret_cast<HWND>(dialog->winId());
+            jump.setDialog(hwnd, false);
+            jump.setHotkey(u"Ctrl+Q"_s);
+            jump.setHotkey(u"Ctrl+Q"_s);
+            jump.setHotkey({}); // clipboard takes the keys
+            jump.setHotkey(u"Ctrl+Q"_s);
+            jump.setDialog(nullptr, false);
+        }
+        if (changes != QStringList {u"Ctrl+G"_s, {}, u"Ctrl+Q"_s, {}, u"Ctrl+Q"_s, {}})
+            return false;
+
+        QTemporaryDir dir;
+        if (!dir.isValid())
+            return false;
+        IndexService index(dir.path(), {});
+        SearchEngine search(&index);
+        DialogBar bar(&search, nullptr, nullptr, {});
+        bar.m_explorer = {u"C:\\Documents\\Project files"_s};
+        bar.setJumpHotkey(u"Ctrl+Q"_s);
+        QQmlComponent component(engine, u"WinShun"_s, u"DialogBarWindow"_s);
+        std::unique_ptr<QObject> object(component.createWithInitialProperties({{u"bar"_s, QVariant::fromValue(&bar)}}));
+        auto* window = qobject_cast<QQuickWindow*>(object.get());
+        if (!window)
+            return false;
+        bar.setWindow(window);
+        window->resize(760, bar.barHeight());
+        showOffScreen(window);
+        settle(window);
+        if (!saveGrab(window, out.filePath(u"bar.png"_s)))
+            return false;
+        window->setWidth(480);
+        settle(window);
+        return saveGrab(window, out.filePath(u"bar-narrow.png"_s));
+    }
+};
+
 int runSettings(const QStringList& args)
 {
     const QDir out(valueAfter(args, kSettingsFlag));
@@ -999,7 +1056,10 @@ int runSettings(const QStringList& args)
         settings.shares.append({u"\\\\nas\\video"_s, {}});
         settings.excludedPaths.append(u"\\\\nas\\video"_s);
     }
-    settings.hotkey = u"Alt+Space"_s;
+    // --launcher-hotkey Win+Shift+F23: the dedicated key in the recorder and shortcut list.
+    settings.hotkey = valueAfter(args, u"--launcher-hotkey", u"Alt+Space"_s);
+    // --folder-menu-hotkey Ctrl+Alt+Shift+F12: the assigned key on the Shortcuts page and in the folder menu recorder.
+    settings.folderMenuHotkey = valueAfter(args, u"--folder-menu-hotkey");
     settings.doubleCtrlExcludedApps = {u"TheFinals.exe"_s};
     settings.clipboardHotkey = u"Win+Alt+V"_s;
     if (args.contains(u"--clipboard-disabled"_s))
@@ -1126,6 +1186,10 @@ int runSettings(const QStringList& args)
     indexState.folder = u"C:\\Users\\me\\AppData\\Local\\WinShun"_s;
     indexState.size = u"112 MB"_s;
     editor->setIndexFolderState(indexState);
+    editor->setProperty("pluginFolder", u"C:\\Users\\me\\AppData\\Local\\WinShun\\plugins"_s);
+    // --plugin-move: the relocation confirmation at minimum window width, no disk changes.
+    if (args.contains(u"--plugin-move"_s))
+        editor->setProperty("pluginTarget", u"D:\\Apps and data\\WinShun\\plugins"_s);
     editor->setContentIndexStatus(u"已收录 337,215 个文件，其中 5,815 个文档"_s);
     // The 运行状况 page (settings page 10): made-up current readings, indexing content or (--health-idle) at rest;
     // --health-memory-load <percent>: Windows' memory that much in use (IdleTrim::kShortOfMemoryLoad and up: the
@@ -1241,6 +1305,40 @@ int runSettings(const QStringList& args)
     QMetaObject::invokeMethod(window, "loadAllPages");
     settle(window);
 
+    if (args.contains(u"--dialog-jump-recorder"_s)) {
+        QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, window->property("integrationPage")), Q_ARG(QVariant, 3));
+        settle(window);
+        auto* recorder = visualNamed(window->contentItem(), u"dialogJumpRecorder"_s);
+        if (!recorder || !recorder->isVisible() || !saveGrab(window, out.filePath(u"jump.png"_s)))
+            return finish(window, false);
+        // A chord held by another program. Do not probe the user's real shortcuts.
+        editor->setHotkeyProbe([](unsigned, unsigned vk) { return vk != 'W'; });
+        const auto press = [&](int key, Qt::KeyboardModifiers mods) {
+            recorder->forceActiveFocus();
+            QKeyEvent down(QEvent::KeyPress, key, mods);
+            QKeyEvent up(QEvent::KeyRelease, key, mods);
+            QCoreApplication::sendEvent(window, &down);
+            QCoreApplication::sendEvent(window, &up);
+            settle(window);
+            return !editor->recordingHotkey();
+        };
+        const auto shows = [&](QStringView keys) {
+            return editor->dialogJumpHotkey() == keys && recorder->property("hotkey").toString() == keys;
+        };
+        bool ok = shows(u"Ctrl+G") && press(Qt::Key_Q, Qt::ControlModifier) && shows(u"Ctrl+Q")
+            && press(Qt::Key_Escape, Qt::NoModifier) && shows(u"Ctrl+Q")
+            && press(Qt::Key_W, Qt::ControlModifier) && !editor->dialogJumpHotkeyError().isEmpty() && shows(u"Ctrl+Q")
+            && saveGrab(window, out.filePath(u"jump-conflict.png"_s));
+        editor->setDialogJump(false);
+        ok = ok && !recorder->isVisible();
+        editor->setDialogJump(true);
+        ok = ok && recorder->isVisible() && shows(u"Ctrl+Q") && press(Qt::Key_Backspace, Qt::NoModifier)
+            && shows(u"Ctrl+G") && editor->dialogJumpHotkeyError().isEmpty();
+        ok = ok && DialogJumpProbe::check(&engine, window, out);
+        if (!ok)
+            qWarning("dialog jump: recording, conflict, toggle or reset failed");
+        return finish(window, ok);
+    }
     if (args.contains(u"--entry-recorder"_s)) {
         QString recorded;
         const auto connection = QObject::connect(editor, &SettingsEditor::clipboardEntryHotkeyRequested, window,

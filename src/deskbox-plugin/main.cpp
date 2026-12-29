@@ -236,12 +236,31 @@ int runOffscreenPreview(const std::filesystem::path& outDir)
 
     for (const std::string lang : {"zh", "zh_TW", "en"}) {
         const auto& items = lang == "en" ? sampleEn : sampleItems;
+        auto layout = deskbox::defaultLayout({0, 0, 1440, 900}, lang != "en");
+        layout.externalFolders = true;
+        const auto spec = deskbox::buildManagerWindow(layout, {.activeTab = "backups"}, {},
+            {{.name = "layout-20261226-091500", .boxCount = static_cast<int>(layout.boxes.size())}}, deskbox::langOf(lang));
+        std::ofstream manager(outDir / ("manager-" + lang + ".json"), std::ios::binary);
+        manager << spec.dump();
+        manager.close();
+        ok &= manager.good();
         for (const bool dark : {false, true}) {
             const std::wstring suffix = winshun::wide(lang) + (dark ? L"-dark.png" : L"-light.png");
             const UINT dpi = lang == "zh_TW" ? 120 : lang == "en" ? 168 : dark ? 144 : 96;
             auto box = makeBox(deskbox::kMinBoxWidth, deskbox::kMinBoxHeight, false, false, deskbox::ViewMode::Grid, false, lang != "en");
             if (lang == "zh_TW")
                 box.tabs.front().title = "桌面檔案";
+            deskbox::RenderState state;
+            state.box = box;
+            const auto menuLook = deskbox::lookOf(Json::Object {{"uiStyle", "fluent"}}, dark ? "dark" : "light", lang, 88);
+            deskbox::Surface menu;
+            ok &= deskbox::renderThemedMenuPreview(menu, menuLook, dpi,
+                deskbox::ItemMenu::entries(menuLook.lang, state, items.front()), 0)
+                && deskbox::BoxRenderer::saveSurfacePng(menu, outDir / (L"folder-menu-" + suffix));
+            state.externalFolders = true;
+            ok &= deskbox::renderThemedMenuPreview(menu, menuLook, dpi,
+                deskbox::ItemMenu::entries(menuLook.lang, state, items.front()), 0)
+                && deskbox::BoxRenderer::saveSurfacePng(menu, outDir / (L"external-menu-" + suffix));
             box.collapsed = true;
             ok &= renderCase((L"rolled-" + suffix).c_str(), "fluent", dark, lang, dpi, box, {});
             box.collapsed = false;
@@ -408,7 +427,7 @@ int runOffscreenPreview(const std::filesystem::path& outDir)
             {.id = 13, .text = L"\u65b0\u5efa Markdown \u7b14\u8bb0 (.md)", .icon = deskbox::PhIcon::NotePencil},
         }},
         {.id = 2, .text = L"\u7c98\u8d34", .shortcut = L"Ctrl+V", .enabled = false, .icon = deskbox::PhIcon::Clipboard},
-        {.id = 3, .text = L"\u5728\u8d44\u6e90\u7ba1\u7406\u5668\u4e2d\u6253\u5f00", .icon = deskbox::PhIcon::FolderOpen},
+        {.id = 3, .text = deskbox::openInFileManagerText(deskbox::Lang::Zh), .icon = deskbox::PhIcon::FolderOpen},
         {.id = 4, .text = L"\u5728\u6b64\u6253\u5f00\u7ec8\u7aef", .icon = deskbox::PhIcon::TerminalWindow},
         deskbox::MenuEntry::sep(),
         {.id = 5, .text = L"\u6392\u5e8f\u65b9\u5f0f", .icon = deskbox::PhIcon::ArrowsDownUp, .children = {
@@ -1080,6 +1099,7 @@ protected:
             const std::lock_guard lock(m_mutex);
             m_ui.lastPlan = {};
             m_ui.panel = "none";
+            m_ui.clearDrafts();
             return;
         }
 
@@ -1088,6 +1108,7 @@ protected:
                 const std::lock_guard lock(m_mutex);
                 m_ui.activeTab = ev["value"].toString();
                 m_ui.panel = "none";
+                m_ui.clearDrafts();
                 m_ui.noticeText.clear();
             }
             refreshManagerUi();
@@ -1112,11 +1133,14 @@ protected:
                     m_host->applyAppearanceValues(op, bl, true);
                 return;
             }
-            if (id == "global_privacy") {
+            if (id == "global_privacy" || id == "external_folders") {
                 const bool on = ev["value"].toBool();
                 {
                     const std::lock_guard lock(m_mutex);
-                    m_layout.privacyMode = on;
+                    if (id == "global_privacy")
+                        m_layout.privacyMode = on;
+                    else
+                        m_layout.externalFolders = on;
                 }
                 saveState();
                 syncHostLayout();
@@ -1238,11 +1262,16 @@ protected:
             {
                 const std::lock_guard lock(m_mutex);
                 m_ui.panel = "none";
+                m_ui.clearDrafts();
             }
             refreshManagerUi();
         } else if (id == "save_folder_box") {
             const std::string path = winshun::trim(values["folder_path"].toString());
             if (path.empty()) {
+                {
+                    const std::lock_guard lock(m_mutex);
+                    m_ui.folderDraft = deskbox::FolderDraft {values["folder_title"].toString(), values["folder_path"].toString()};
+                }
                 setNotice("warn", zh("请先选择要映射的文件夹", "Please pick a folder first"));
                 return;
             }
@@ -1253,6 +1282,7 @@ protected:
             {
                 const std::lock_guard lock(m_mutex);
                 m_ui.panel = "none";
+                m_ui.folderDraft.reset();
                 m_ui.noticeTone = "ok";
                 m_ui.noticeText = zh("已创建文件夹盒子：", "Created folder box: ") + title;
             }
@@ -1293,6 +1323,16 @@ protected:
             r.extensions = splitCommaList(values["rule_exts"].toString());
             r.namePattern = winshun::trim(values["rule_pattern"].toString());
             if (r.name.empty() || r.targetFolder.empty() || (r.extensions.empty() && r.namePattern.empty())) {
+                {
+                    const std::lock_guard lock(m_mutex);
+                    m_ui.ruleDraft = deskbox::RuleDraft {
+                        values["rule_name"].toString(),
+                        values["rule_source"].toString(),
+                        values["rule_target"].toString(),
+                        values["rule_exts"].toString(),
+                        values["rule_pattern"].toString(),
+                    };
+                }
                 setNotice("warn", zh("请填写规则名称、目标文件夹，以及至少一个扩展名或文件名通配符",
                     "Enter a name, target folder, and at least one extension or filename pattern"));
                 return;
@@ -1301,6 +1341,7 @@ protected:
                 const std::lock_guard lock(m_mutex);
                 m_layout.rules.push_back(std::move(r));
                 m_ui.panel = "none";
+                m_ui.ruleDraft.reset();
                 m_ui.noticeTone = "ok";
                 m_ui.noticeText = zh("已添加自动整理规则", "Organize rule added");
             }
@@ -1377,6 +1418,7 @@ protected:
     void shuttingDown() override
     {
         {
+            const std::lock_guard smartLock(m_smartMutex);
             const std::lock_guard lock(m_mutex);
             m_stopping = true;
         }
@@ -1492,6 +1534,8 @@ private:
             const std::lock_guard diskLock(m_layoutWrite);
             const std::lock_guard lock(m_mutex);
             before = m_layout.hideDesktopIcons;
+            // Restoring box positions should not change how folders open.
+            next.externalFolders = m_layout.externalFolders;
             // The collection is local to this machine, not a layout preference.
             if (!switchingStorage)
                 next.storageParent = m_layout.storageParent;
@@ -1501,6 +1545,7 @@ private:
                     m_ui.activeTab = "boxes";
                 m_layout = std::move(next);
                 m_ui.panel = "none";
+                m_ui.clearDrafts();
                 m_ui.lastPlan = {};
                 m_ui.noticeTone = "ok";
                 m_ui.noticeText = notice;
@@ -1853,7 +1898,7 @@ private:
             const std::lock_guard lock(m_mutex);
             m_ui.activeTab = tab;
             m_ui.panel = panel;
-            m_ui.storageDraft.reset();
+            m_ui.clearDrafts();
             m_ui.noticeText.clear();
             m_ui.boxOpacityPct = m_hostSettings.boxOpacityPct;
             m_ui.boxBlurPct = m_hostSettings.boxBlurPct;
@@ -1908,7 +1953,7 @@ private:
             const std::lock_guard lock(m_mutex);
             m_ui.activeTab = tab;
             m_ui.panel = panel;
-            m_ui.storageDraft.reset();
+            m_ui.clearDrafts();
             m_ui.noticeText.clear();
         }
         refreshManagerUi();
@@ -2250,7 +2295,10 @@ private:
 
     void triggerSmartRefresh()
     {
-        m_smartRefreshRequested = true;
+        {
+            const std::lock_guard lock(m_smartMutex);
+            m_smartRefreshRequested = true;
+        }
         m_smartCv.notify_all();
     }
 

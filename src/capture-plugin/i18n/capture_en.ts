@@ -432,12 +432,8 @@
         <translation>Show / hide the mouse cursor in this capture (for this capture only)</translation>
     </message>
     <message>
-        <source>圆角 %1 像素：再点一下换下一档，右键改回直角</source>
-        <translation>Corners rounded by %1 px: click again for the next step, right-click for square corners</translation>
-    </message>
-    <message>
-        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档）；默认圆角可在截图设置里固定</source>
-        <translation>Rounded corners: click to round the four corners of what you copy, save or pin (6, 12 or 20 px); set a default in Capture settings</translation>
+        <source>点击换档，滚轮微调，右键恢复直角</source>
+        <translation>Click to cycle, scroll to adjust, right-click to reset</translation>
     </message>
     <message>
         <source>另存为：选择保存位置</source>
@@ -1529,8 +1525,8 @@
         <translation>Also applies to “Copy on select”. For occasional use, assign “Copy and pin” under Mouse</translation>
     </message>
     <message>
-        <source>复制、保存、贴图均生效；截图时仍可在工具条临时换档或右键改回直角</source>
-        <translation>Applies to copy, save, and pin; still adjustable on the toolbar or reset to square via right-click</translation>
+        <source>0 为直角。复制、保存、贴图时生效，截图时可在工具条上临时调整</source>
+        <translation>Use 0 for square corners. Applies to copied, saved and pinned images. Adjust on the toolbar for one capture.</translation>
     </message>
     <message>
         <source>复制、贴图、挂到晾衣绳或完成长截图时自动存一份</source>
@@ -2017,22 +2013,6 @@
         <translation>rounded;corners;square;radius;default;px</translation>
     </message>
     <message>
-        <source>直角</source>
-        <translation>Square</translation>
-    </message>
-    <message>
-        <source>6 像素</source>
-        <translation>6 px</translation>
-    </message>
-    <message>
-        <source>12 像素</source>
-        <translation>12 px</translation>
-    </message>
-    <message>
-        <source>20 像素</source>
-        <translation>20 px</translation>
-    </message>
-    <message>
         <source>HDR 屏幕上同时保存 HDR 图片</source>
         <translation>Also save an HDR picture on HDR screens</translation>
     </message>
@@ -2493,11 +2473,13 @@
     </message>
     <message>
         <source>C 复制 · Shift 换格式</source>
-        <translation>C copies · Shift changes the format</translation>
+        <translation>C — Copy
+Shift — Format</translation>
     </message>
     <message>
         <source>单击取色 · Esc 取消</source>
-        <translation>Click to pick · Esc cancels</translation>
+        <translation>Click to pick
+Esc to cancel</translation>
     </message>
     <message>
         <source>截图</source>
@@ -3183,8 +3165,10 @@
         <translation>Go back with this area still selected: drag its edges and start again. The capture so far is discarded</translation>
     </message>
     <message>
-        <source>滚过头了？停在想要的位置，点“截到这里”去掉多出来的那段</source>
-        <translation>Scrolled too far? Stop where you want it and click “Cut here” to drop the extra part</translation>
+        <source>停在想要的位置，点“截到这里”去掉多出的部分。
+滚轮停不准？点“编辑”，拖动图片边缘裁剪。</source>
+        <translation>Scroll to the end you want and click Cut here.
+For a precise crop, click Edit and drag an edge of the image.</translation>
     </message>
     <message>
         <source>预览里变暗的那段会去掉，长图以选区里这一屏为界；要找回就再滚过去</source>
@@ -4138,6 +4122,10 @@ The unfinished recording is kept at: %1</translation>
         <translation>Translate: drag over an area, or click a window · Esc cancels</translation>
     </message>
     <message>
+        <source>没有可用的屏幕画面。请确认桌面已解锁、远程连接正常，切换显示器后稍等再试。若仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip。</source>
+        <translation>No screen image was available. Unlock the desktop, check your remote connection or wait a moment after switching displays. If this persists, export WinShun-diagnostics.zip under Settings › General › Diagnostic log.</translation>
+    </message>
+    <message>
         <source>全屏的应用挡住了截图，请先退出全屏再截图</source>
         <translation>A full-screen app is in front of the screenshot. Leave full screen first, then take it.</translation>
     </message>
@@ -4549,20 +4537,28 @@ click here to cancel</translation>
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>Auto-scrolling (move mouse to pause). Ctrl+C copies, Enter edits (crop, redact), Esc cancels</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Auto-scrolling. Move the mouse to pause. Ctrl+C copies, Esc cancels.
+Click Edit (Enter), then drag an edge to crop or use the redaction tool.</translation>
     </message>
     <message>
-        <source>在区域内左右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码）</source>
-        <translation>Scroll left or right in the region (Shift+wheel). Ctrl+C copies, Enter edits (crop, redact)</translation>
+        <source>在区域内左右滚动（Shift+滚轮）。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Scroll sideways in the area (Shift+wheel). Ctrl+C copies, Esc cancels.
+Click Edit (Enter), then drag an edge to crop or use the redaction tool.</translation>
     </message>
     <message>
-        <source>在区域内上下滚动，滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>Scroll up or down in the region. Ctrl+C copies, Enter edits (crop, redact), Esc cancels</translation>
+        <source>在区域内上下滚动。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Scroll up or down in the area. Ctrl+C copies, Esc cancels.
+Click Edit (Enter), then drag an edge to crop or use the redaction tool.</translation>
     </message>
     <message>
-        <source>已暂停：把鼠标移回要滚动的区域继续，截够了就点“编辑”或“复制”</source>
-        <translation>Paused: move the mouse back over the region to resume, or click “Edit” or “Copy” when you have enough</translation>
+        <source>已暂停，把鼠标移回选区继续滚动。截够了可点“复制”。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Paused. Move the mouse back into the area to resume, or click Copy to finish.
+Click Edit (Enter), then drag an edge to crop or use the redaction tool.</translation>
     </message>
     <message>
         <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”</source>
@@ -5031,6 +5027,77 @@ click here to cancel</translation>
     <message>
         <source>加入拼图</source>
         <translation>Add to collage</translation>
+    </message>
+</context>
+<context>
+    <name>ws::capture::PinTranslateBar</name>
+    <message>
+        <source>自动</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Chinese</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Korean</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>French</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>German</translation>
+    </message>
+    <message>
+        <source>西文</source>
+        <translation>Spanish</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Russian</translation>
+    </message>
+    <message>
+        <source>原文</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>译文</source>
+        <translation>Translation</translation>
+    </message>
+    <message>
+        <source>正在翻译…</source>
+        <translation>Translating…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Translation failed</translation>
+    </message>
+    <message>
+        <source>设置翻译…</source>
+        <translation>Translation settings…</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>对照</source>
+        <translation>Compare</translation>
     </message>
 </context>
 <context>

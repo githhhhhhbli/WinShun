@@ -332,7 +332,7 @@ bool showFileProperties(const std::wstring& path, HWND owner)
     SHELLEXECUTEINFOW sei {};
     sei.cbSize = sizeof(sei);
     sei.fMask = SEE_MASK_INVOKEIDLIST;
-    sei.hwnd = owner;
+    sei.hwnd = detachedPopupOwner(owner);
     sei.lpVerb = L"properties";
     sei.lpFile = path.c_str();
     sei.nShow = SW_SHOW;
@@ -569,19 +569,16 @@ bool shellTrashFiles(const std::vector<std::wstring>& files, HWND owner)
     ComPtr<IFileOperation> op;
     if (FAILED(::CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&op))))
         return false;
-    op->SetOwnerWindow(owner);
+    op->SetOwnerWindow(detachedPopupOwner(owner));
     op->SetOperationFlags(FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING);
-    int added = 0;
-    for (const std::wstring& f : files) {
+    for (const auto& file : files) {
         ComPtr<IShellItem> item;
-        if (SUCCEEDED(::SHCreateItemFromParsingName(f.c_str(), nullptr, IID_PPV_ARGS(&item)))) {
-            if (SUCCEEDED(op->DeleteItem(item.Get(), nullptr)))
-                ++added;
-        }
+        if (FAILED(::SHCreateItemFromParsingName(file.c_str(), nullptr, IID_PPV_ARGS(&item)))
+            || FAILED(op->DeleteItem(item.Get(), nullptr)))
+            return false;
     }
-    if (added == 0)
-        return false;
-    return SUCCEEDED(op->PerformOperations());
+    BOOL aborted = TRUE;
+    return SUCCEEDED(op->PerformOperations()) && SUCCEEDED(op->GetAnyOperationsAborted(&aborted)) && !aborted;
 }
 
 bool shellTransferFiles(const std::vector<std::wstring>& files, const std::wstring& targetDir, bool copy, HWND owner)
@@ -601,23 +598,22 @@ bool shellTransferFiles(const std::vector<std::wstring>& files, const std::wstri
     ComPtr<IFileOperation> op;
     if (FAILED(::CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&op))))
         return false;
-    op->SetOwnerWindow(owner);
+    op->SetOwnerWindow(detachedPopupOwner(owner));
     op->SetOperationFlags(FOF_ALLOWUNDO | FOF_NOCONFIRMMKDIR | FOF_RENAMEONCOLLISION);
     ComPtr<IShellItem> dstFolder;
     if (FAILED(::SHCreateItemFromParsingName(targetDir.c_str(), nullptr, IID_PPV_ARGS(&dstFolder))))
         return false;
-    int added = 0;
-    for (const std::wstring& f : files) {
+    // Queue the whole selection before doing anything. A missing source
+    // must not turn a failed batch into a successful move of the other files.
+    for (const auto& file : files) {
         ComPtr<IShellItem> item;
-        if (SUCCEEDED(::SHCreateItemFromParsingName(f.c_str(), nullptr, IID_PPV_ARGS(&item)))) {
-            const HRESULT hr = copy ? op->CopyItem(item.Get(), dstFolder.Get(), nullptr, nullptr)
-                                    : op->MoveItem(item.Get(), dstFolder.Get(), nullptr, nullptr);
-            if (SUCCEEDED(hr))
-                ++added;
-        }
+        if (FAILED(::SHCreateItemFromParsingName(file.c_str(), nullptr, IID_PPV_ARGS(&item))))
+            return false;
+        const HRESULT hr = copy ? op->CopyItem(item.Get(), dstFolder.Get(), nullptr, nullptr)
+                                : op->MoveItem(item.Get(), dstFolder.Get(), nullptr, nullptr);
+        if (FAILED(hr))
+            return false;
     }
-    if (added == 0)
-        return false;
     BOOL aborted = TRUE;
     return SUCCEEDED(op->PerformOperations()) && SUCCEEDED(op->GetAnyOperationsAborted(&aborted)) && !aborted;
 }
@@ -695,9 +691,9 @@ std::optional<MenuState> localCommand(IContextMenu* cm, UINT offset)
     // Some extensions only supply the ANSI canonical verb.
     char verb[128] {};
     if (SUCCEEDED(cm->GetCommandString(offset, GCS_VERBA, nullptr, verb, 127))) {
-        if (::lstrcmpiA(verb, "open") == 0)
+        if (::_stricmp(verb, "open") == 0)
             return MenuState::Open;
-        if (::lstrcmpiA(verb, "rename") == 0)
+        if (::_stricmp(verb, "rename") == 0)
             return MenuState::Rename;
     }
     return std::nullopt;
@@ -809,7 +805,7 @@ DesktopMenu::State DesktopMenu::invoke(IContextMenu* menu, UINT offset, DWORD fl
     CMINVOKECOMMANDINFOEX info {};
     info.cbSize = sizeof(info);
     info.fMask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE | flags;
-    info.hwnd = owner;
+    info.hwnd = detachedPopupOwner(owner);
     info.lpVerb = MAKEINTRESOURCEA(offset);
     info.lpVerbW = MAKEINTRESOURCEW(offset);
     info.nShow = SW_SHOWNORMAL;
@@ -875,14 +871,37 @@ std::shared_ptr<DesktopMenu> openDesktopMenu(HWND owner, POINT screenPt, const s
 
 DesktopMenu::State showNativeContextMenu(HWND owner, POINT screenPt, const std::wstring& path)
 {
+    followSystemMenuTheme();
+    WNDCLASSW wc {};
+    wc.hInstance = ::GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"WinShunDeskBoxShellMenu";
+    wc.lpfnWndProc = desktopMenuProc;
+    ::RegisterClassW(&wc);
+    const HWND popupOwner = detachedPopupOwner(owner);
+    HWND popup = ::CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, wc.lpszClassName, L"", WS_POPUP,
+        screenPt.x, screenPt.y, 1, 1, popupOwner, nullptr, wc.hInstance, nullptr);
+    if (!popup)
+        return MenuState::Unavailable;
+    struct PopupGuard {
+        HWND hwnd;
+        ~PopupGuard() { ::DestroyWindow(hwnd); }
+    } popupGuard {popup};
+
     ComPtr<IContextMenu> cm;
     HMENU menu = nullptr;
-    if (!buildShellMenu(owner, path, CMF_NORMAL | CMF_EXPLORE, cm, menu))
+    if (!buildShellMenu(popup, path, CMF_NORMAL | CMF_EXPLORE, cm, menu))
         return MenuState::Unavailable;
-    ::SetForegroundWindow(owner);
-    const UINT cmd = ::TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, owner, nullptr);
+    MenuHandler handler;
+    if (FAILED(cm.As(&handler.menu3)))
+        cm.As(&handler.menu2);
+    ::SetWindowLongPtrW(popup, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&handler));
+    ::SetLayeredWindowAttributes(popup, 0, 0, LWA_ALPHA);
+    ::ShowWindow(popup, SW_SHOW);
+    ::SetForegroundWindow(popup);
+    const UINT cmd = ::TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, popup, nullptr);
+    ::SetWindowLongPtrW(popup, GWLP_USERDATA, 0);
     DesktopMenu request;
-    request.owner = owner;
+    request.owner = popupOwner;
     request.point = screenPt;
     const auto result = cmd >= kIdFirst && cmd <= kIdLast
         ? request.invoke(cm.Get(), cmd - kIdFirst, 0) : MenuState::Canceled;
@@ -1018,10 +1037,13 @@ IconCache::~IconCache()
         m_worker.join();
 }
 
-std::shared_ptr<const IconBitmap> IconCache::getOrRequest(const std::wstring& path, bool isFolder, int pixelSize, bool desktop)
+std::shared_ptr<const IconBitmap> IconCache::getOrRequest(const FileEntry& entry, int pixelSize, bool desktop)
 {
     const int clampedSize = desktop ? std::clamp(pixelSize, 16, 256) : bucketIconSize(pixelSize);
-    const std::wstring key = path + (desktop ? L"|desktop|" : L"|") + std::to_wstring(clampedSize);
+    // A changed file at the same path must not inherit a pinned thumbnail.
+    std::wstring key = entry.fullPath + (desktop ? L"|desktop|" : L"|") + std::to_wstring(clampedSize);
+    if (!entry.isFolder)
+        key += L"|" + std::to_wstring(entry.modifiedSec) + L"|" + std::to_wstring(entry.sizeBytes);
     std::thread oldFinished;
     {
         const std::lock_guard lock(m_mutex);
@@ -1031,7 +1053,7 @@ std::shared_ptr<const IconBitmap> IconCache::getOrRequest(const std::wstring& pa
         }
         if (!m_pending.contains(key) && !m_stop) {
             m_pending[key] = true;
-            m_queue.push_back(Request {key, path, isFolder, clampedSize, desktop});
+            m_queue.push_back(Request {key, entry.fullPath, entry.isFolder, clampedSize, desktop});
             if (!m_workerRunning) {
                 oldFinished = std::move(m_worker);
                 m_workerRunning = true;
@@ -1046,14 +1068,24 @@ std::shared_ptr<const IconBitmap> IconCache::getOrRequest(const std::wstring& pa
     return nullptr;
 }
 
+void IconCache::trimLocked(std::size_t keepRecent)
+{
+    // Leave room for new arrivals between paints even when more than a
+    // cacheful of older icons is still on screen.
+    auto tail = m_lru.end();
+    for (auto remaining = m_lru.size(); remaining > keepRecent; --remaining) {
+        const auto it = m_cache.find(*--tail);
+        if (it->second.first.use_count() == 1) {
+            m_cache.erase(it);
+            tail = m_lru.erase(tail);
+        }
+    }
+}
+
 void IconCache::trimIdle(std::size_t maxKeep)
 {
     const std::lock_guard lock(m_mutex);
-    while (m_lru.size() > maxKeep) {
-        const std::wstring victim = m_lru.back();
-        m_lru.pop_back();
-        m_cache.erase(victim);
-    }
+    trimLocked(maxKeep);
     if (m_queue.empty())
         m_queue.shrink_to_fit();
 }
@@ -1094,11 +1126,7 @@ void IconCache::workerLoop()
                         it->second.first = bmp;
                         m_lru.splice(m_lru.begin(), m_lru, it->second.second);
                     } else {
-                        while (m_lru.size() >= kMaxEntries) {
-                            const std::wstring victim = m_lru.back();
-                            m_lru.pop_back();
-                            m_cache.erase(victim);
-                        }
+                        trimLocked(kRecentEntries - 1);
                         m_lru.push_front(req.key);
                         m_cache.emplace(req.key, std::make_pair(std::move(bmp), m_lru.begin()));
                     }
@@ -1157,8 +1185,9 @@ std::shared_ptr<IconBitmap> IconCache::extractIcon(const std::wstring& path, boo
     if (SUCCEEDED(::SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&factory))) && factory) {
         HBITMAP hbmp = nullptr;
         const SIZE sz {pixelSize, pixelSize};
-        const SIIGBF flags = isFolder ? (SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
-                                      : (SIIGBF_RESIZETOFIT | SIIGBF_BIGGERSIZEOK);
+        // Keep only the requested resolution. BIGGERSIZEOK can give us a
+        // 96 px thumbnail for every 52 px tile in a window.
+        const SIIGBF flags = isFolder ? SIIGBF_ICONONLY : SIIGBF_RESIZETOFIT;
         if (SUCCEEDED(factory->GetImage(sz, flags, &hbmp)) && hbmp) {
             auto out = hbitmapToPremultiplied(hbmp);
             ::DeleteObject(hbmp);

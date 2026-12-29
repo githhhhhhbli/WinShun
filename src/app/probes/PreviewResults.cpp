@@ -15,6 +15,7 @@
 #include "ClipScrollBench.h"
 #include "ArchivePreviewProbe.h"
 #include "AudioPreviewProbe.h"
+#include "HexPreviewProbe.h"
 #include "ContentPaneProbe.h"
 #include "BackupFiles.h"
 #include "BackupSecrets.h"
@@ -46,6 +47,7 @@
 #include "FolderMenu.h"
 #include "Query.h"
 #include "Host.h"
+#include "Version.h"
 #include "PdfPreviewProbe.h"
 #include "Secrets.h"
 #include "platform/SiteIcons.h"
@@ -832,7 +834,7 @@ bool checkIconStandIn(QQmlEngine* qmlEngine, const QDir& output)
 // there is none yet, one unfavorited from the row; no row; the choices handed
 // on for the settings to keep. No app is ever opened: nothing here clicks a
 // tile with the left button or presses Enter on one.
-bool checkHomeApps(QQmlEngine* qmlEngine, const QDir& output)
+bool checkHomeApps(QQmlEngine* qmlEngine, const QDir& output, bool placeholder)
 {
     bool ok = true;
     const auto check = [&](bool condition, const QString& reason) {
@@ -853,9 +855,9 @@ bool checkHomeApps(QQmlEngine* qmlEngine, const QDir& output)
         app.prepare();
         return app;
     };
-    const AppList list {program(u"记事本"_s, u"System32\\notepad.exe"_s),
+    const AppList list = placeholder ? AppList{} : AppList {program(u"记事本"_s, u"System32\\notepad.exe"_s),
         program(u"Windows PowerShell ISE"_s, u"System32\\WindowsPowerShell\\v1.0\\powershell_ise.exe"_s),
-        program(u"画图"_s, u"System32\\mspaint.exe"_s), program(u"命令提示符"_s, u"System32\\cmd.exe"_s),
+        program(u"文件资源管理器"_s, u"explorer.exe"_s), program(u"命令提示符"_s, u"System32\\cmd.exe"_s),
         program(u"注册表编辑器"_s, u"regedit.exe"_s), program(u"任务管理器"_s, u"System32\\Taskmgr.exe"_s),
         program(u"字符映射表"_s, u"System32\\charmap.exe"_s), program(u"磁盘清理"_s, u"System32\\cleanmgr.exe"_s)};
     apps.setApps(std::make_shared<const AppList>(list));
@@ -889,6 +891,56 @@ bool checkHomeApps(QQmlEngine* qmlEngine, const QDir& output)
     launcher.setWindow(window);
     frame.setWindow(window);
     placement.setWindow(window);
+    if (placeholder) {
+        const auto app = QCoreApplication::applicationDirPath();
+        const auto id = u"winshun.yiyan"_s;
+        // test.ps1 builds the program without staging the whole library.
+        const auto root = temporary.filePath(u"plugins"_s);
+        const auto folder = root + u'/' + id;
+        if (!QDir().mkpath(folder)
+            || !QFile::copy(app + u"/generated/winshun.yiyan.json"_s, folder + u"/plugin.json"_s)
+            || !QFile::copy(app + u"/WinShunYiyan.exe"_s, folder + u"/WinShunYiyan.exe"_s))
+            return false;
+        plugin::Host host({.userPluginDir = root,
+            .runnerExe = QDir::toNativeSeparators(app + u"/WinShunPluginHost.exe"_s),
+            .appDir = app, .version = QStringLiteral(WINSHUN_VERSION)});
+        host.catalog().scan();
+        host.setEnabled(id, true);
+        launcher.setPluginHost(&host);
+        host.setPluginSettings(id, {{u"format"_s, u"{date} {weekday} · {time}"_s}});
+        host.preload();
+        showOffScreen(window);
+        launcher.handleShown(true);
+        settle(window);
+        window->setWidth(640);
+        const auto wait = [&](auto ready) {
+            QElapsedTimer elapsed;
+            elapsed.start();
+            while (!ready() && elapsed.elapsed() < 5000)
+                pump(20);
+            settle(window);
+            return ready();
+        };
+        check(wait([&] { return launcher.pluginPlaceholder().contains(u':'); }), u"clock missing"_s);
+        auto* hint = visualNamed(window->contentItem(), u"launcherPlaceholder"_s);
+        check(hint && hint->isVisible() && hint->property("text").toString() == launcher.pluginPlaceholder()
+                && !hint->property("truncated").toBool(), u"clock not shown in full"_s);
+        check(window->grabWindow().save(output.filePath(u"clock.png"_s)), u"clock screenshot"_s);
+        launcher.setQuery(u"WinShun"_s);
+        settle(window);
+        check(hint && !hint->isVisible(), u"hint overlaps input"_s);
+        launcher.setQuery({});
+        host.setPluginSettings(id, {{u"format"_s, u"{quote}"_s}, {u"lines"_s, u"<b>Win顺</b>"_s}});
+        check(wait([&] { return launcher.pluginPlaceholder() == u"<b>Win顺</b>"; }), u"settings change"_s);
+        host.setEnabled(id, false);
+        settle(window);
+        check(launcher.pluginPlaceholder().isEmpty() && hint && hint->isVisible()
+                && !hint->property("text").toString().contains(u"<b>"), u"disabled provider"_s);
+        launcher.handleHidden();
+        launcher.setPluginHost(nullptr);
+        host.shutdown(false);
+        return ok;
+    }
     // The row shows only in the box standing on the taskbar, which Placement
     // keeps there: on the screen, then, but unseen and taking no click.
     window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput);
@@ -1352,7 +1404,9 @@ bool checkFooterTip(QQmlEngine* qmlEngine, const QDir& output, int width)
 // there pushed Ctrl+Enter's hint out and back with each key typed. Real
 // Main.qml, Launcher and plugin host, with a resident PowerShell plugin that
 // answers 1.5 s late; nothing of the user's is touched.
-bool checkFooterStatus(QQmlEngine* qmlEngine, const QDir& output, int width)
+// --pairing-keys uses the same isolated resident host to check the default
+// action for a notification's single request with Enter and a row click.
+bool checkResidentPlugin(QQmlEngine* qmlEngine, const QDir& output, int width, bool pairingKeys)
 {
     bool ok = true;
     QStringList failures;
@@ -1385,7 +1439,17 @@ while ($null -ne ($line = $in.ReadLine())) {
     try { $m = $line | ConvertFrom-Json } catch { continue }
     switch ($m.method) {
         'initialize' { Send @{ id = $m.id; result = @{ protocolVersion = '1'; name = 'test.slow' } } }
-        'query' { Start-Sleep -Milliseconds 1500; Send @{ id = $m.id; result = @{ items = @() } } }
+        'query' {
+            if ($m.params.text -eq 'pair #7') {
+                $request = @{ id='pair-7'; title='Code 123 456'; subtitle='Compare the codes before agreeing'; data=@{pair=7}
+                    actions=@(@{id='accept';title='Agree';key='Enter'},@{id='decline';title='Decline';key='Ctrl+Enter'}) }
+                Send @{id=$m.id; result=@{items=@($request)}}
+            } else { Start-Sleep -Milliseconds 1500; Send @{ id = $m.id; result = @{ items = @() } } }
+        }
+        'action' {
+            $answer = $m.params.action + '-' + $m.params.item.data.pair
+            Send @{id=$m.id; result=@{effects=@(@{type='setQuery';text=$answer},@{type='keep'})}}
+        }
         'shutdown' { Send @{ id = $m.id; result = @{} }; exit 0 }
         default { if ($null -ne $m.id) { Send @{ id = $m.id; result = @{} } } }
     }
@@ -1437,6 +1501,41 @@ while ($null -ne ($line = $in.ReadLine())) {
     placement.setWindow(window);
     showOffScreen(window);
     launcher.setScope(Launcher::All);
+    if (pairingKeys) {
+        const auto until = [&](auto ready) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!ready() && timer.elapsed() < 6000)
+                pump(10);
+            return ready();
+        };
+        launcher.handleShown();
+        for (bool keyboard : {true, false}) {
+            launcher.openedFromToast(u"test.slow"_s);
+            launcher.setQuery(u"slowfind pair #7"_s);
+            if (!until([&] {
+                    const auto* row = launcher.results()->at(0);
+                    return launcher.currentRow() == 0 && row && row->name == u"Code 123 456" && !launcher.stale();
+                })) {
+                check(false, u"pair request did not receive keyboard focus"_s);
+                break;
+            }
+            settle(window);
+            if (keyboard) {
+                QKeyEvent down(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+                QKeyEvent up(QEvent::KeyRelease, Qt::Key_Return, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &down);
+                QCoreApplication::sendEvent(window, &up);
+            } else {
+                launcher.clickRow(0, false);
+            }
+            check(until([&] { return launcher.query() == u"accept-7"; }),
+                keyboard ? u"Enter did not approve request 7"_s : u"row click did not approve request 7"_s);
+        }
+        launcher.handleHidden();
+        window->hide();
+        return ok;
+    }
     auto* status = visualNamed(window->contentItem(), u"footerStatus"_s);
     auto* hints = visualNamed(window->contentItem(), u"footerKeyHints"_s);
     if (!status || !hints) {
@@ -2438,8 +2537,14 @@ int runResults(const QStringList& args)
         return checkPdfPreview(&engine, out, valueAfter(args, u"--file"), args.contains(u"--narrow"_s)) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--audio-preview"_s))
         return checkAudioPreview(&engine, out, args.contains(u"--narrow"_s)) ? std::min(g_warnings, 100) : 4;
+    if (args.contains(u"--hex-preview"_s))
+        return checkHexPreview(&engine, out, args.contains(u"--narrow"_s), valueAfter(args, u"--width").toInt()) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--drop-pie-sources"_s))
         return checkDropPieSources(&engine, out) ? std::min(g_warnings, 100) : 4;
+    if (args.contains(u"--pairing-keys"_s))
+        return checkResidentPlugin(&engine, out, 680, true) ? std::min(g_warnings, 100) : 4;
+    if (args.contains(u"--clipboard-sync"_s))
+        return checkClipboardInteractions(&engine, out, ClipboardCheck::Sync) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--clipboard-rows"_s))
         return checkClipboardInteractions(&engine, out, ClipboardCheck::Rows) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--clipboard-sizing"_s))
@@ -2470,8 +2575,10 @@ int runResults(const QStringList& args)
         return checkTrayAppRow(&engine, out, valueAfter(args, u"--width").toInt()) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--icon-stand-in"_s))
         return checkIconStandIn(&engine, out) ? 0 : 4; // the held lookup is named in the log, as it should be
-    if (args.contains(u"--home-apps"_s))
-        return checkHomeApps(&engine, out) ? std::min(g_warnings, 100) : 4;
+    if (args.contains(u"--placeholder"_s))
+        QLocale::setDefault(QLocale(previewLanguage(args)));
+    if (args.contains(u"--home-apps"_s) || args.contains(u"--placeholder"_s))
+        return checkHomeApps(&engine, out, args.contains(u"--placeholder"_s)) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--spreadsheet-preview"_s))
         return checkSpreadsheetPreview(&engine, out, valueAfter(args, u"--width").toInt()) ? std::min(g_warnings, 100) : 4;
     if (args.contains(u"--content-pane"_s)) {
@@ -2621,7 +2728,7 @@ int runResults(const QStringList& args)
     if (args.contains(u"--footer-tip"_s))
         return finish(window, checkFooterTip(&engine, out, valueAfter(args, u"--width", u"760"_s).toInt()) && saved);
     if (args.contains(u"--footer-status"_s))
-        return finish(window, checkFooterStatus(&engine, out, valueAfter(args, u"--width", u"760"_s).toInt()) && saved);
+        return finish(window, checkResidentPlugin(&engine, out, valueAfter(args, u"--width", u"760"_s).toInt(), false) && saved);
     if (args.contains(u"--shortcut-panel"_s))
         return finish(window, checkShortcutPanels(&engine, out) && saved);
     if (args.contains(u"--search-caret"_s))

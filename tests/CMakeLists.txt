@@ -162,6 +162,8 @@ winshun_test(tst_contentdetails
     PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
 winshun_app_test(tst_contentpane 120 --preview-results --content-pane --renderer d3d11)
 winshun_app_test(tst_spreadsheetpreview 60 --preview-results --spreadsheet-preview --renderer d3d11 --russian --size roomy --width 580)
+winshun_app_test(tst_hexpreviewui 60 --preview-results --hex-preview --renderer d3d11)
+winshun_app_test(tst_hexpreviewnarrow 60 --preview-results --hex-preview --renderer d3d11 --narrow --russian --size roomy)
 
 # ws plugin (GitHub #251), end to end: the real ws.exe against the real App,
 # isolated (--probe-runtime) and on a pipe of the probe's own, through the
@@ -172,6 +174,7 @@ winshun_app_test(tst_wsplugin 180 --probe-runtime --ws-plugin-check $<TARGET_FIL
 # Ctrl+Z brings it back.
 winshun_app_test(tst_clipboardclear 90 --preview-results --clipboard-clear --renderer d3d11)
 winshun_app_test(tst_clipboardpaste 90 --preview-results --clipboard-hold-pick --renderer d3d11)
+winshun_app_test(tst_dialogjumprecorder 60 --preview-settings --dialog-jump-recorder --width 760 --renderer d3d11)
 winshun_app_test(tst_entryrecorder 90 --preview-settings --entry-recorder --width 760 --english --renderer d3d11)
 
 winshun_test(tst_querysyntax LIBRARIES wscore)
@@ -204,6 +207,11 @@ winshun_test(tst_markdownpreview
     INCLUDES app core
     LIBRARIES Qt6::Gui)
 
+winshun_test(tst_hexpreview
+    SOURCES app/HexRows.cpp app/HexRows.h
+    INCLUDES app core
+    LIBRARIES wscore Qt6::Qml)
+
 # A preview handler whose program has gone (Word closed behind Win顺's back) is
 # started again: a handler of the test's own, served by a second process.
 # The cases share a COM class: one registers it for the user while another expects it to be missing.
@@ -217,6 +225,9 @@ winshun_test(tst_previewhost
 winshun_test(tst_spacepreview INCLUDES core LIBRARIES Qt6::Core) # 空格预览's keys (GitHub #637)
 
 winshun_test(tst_launchernavigation INCLUDES app LIBRARIES wscore)
+
+# Keyword transitions and the rendered command icon on the selected tab.
+winshun_app_test(tst_keywordscope 90 --preview-results --keyword-scope --renderer d3d11)
 
 # The launcher's controller on a temporary index: scopes and kinds of file,
 # Tab into folders and back, what Enter does and says for a row typed in a
@@ -546,6 +557,8 @@ add_test(NAME tst_appearance COMMAND tst_appearance)
 set_tests_properties(tst_appearance PROPERTIES ENVIRONMENT
     "QT_QUICK_BACKEND=software;QT_ENABLE_HIGHDPI_SCALING=0;QT_SCALE_FACTOR=1.5")
 
+winshun_test(tst_contentmerge LIBRARIES wscore)
+winshun_test(tst_foldersearch LIBRARIES wscore)
 winshun_test(tst_core LIBRARIES wscore wsextract miniz)
 # The file grew past the object-file format's 65 536 sections (a Debug compile
 # has no /GL to pack them): C1128 stopped the whole Debug build.
@@ -700,6 +713,7 @@ winshun_test(tst_receivedfolders SOURCES app/ReceivedFolders.cpp INCLUDES app LI
 # removed, and restoring (a path leaving the folder refused), some parts only
 # (GitHub #502); the plugins' passwords sealed with the backup password, in
 # credentials of the test's own.
+winshun_test(tst_pluginstorage SOURCES app/PluginStorage.cpp app/BackupFiles.cpp INCLUDES app LIBRARIES wsplugin miniz Qt6::Gui advapi32)
 winshun_test(tst_backup SOURCES app/BackupFiles.cpp app/BackupSecrets.cpp INCLUDES app LIBRARIES miniz Qt6::Core advapi32 bcrypt)
 
 # Sites' icons as read from what a site sends (PNG, ICO), damaged ones too;
@@ -852,6 +866,9 @@ winshun_test(tst_localsend
 # against the test vectors Mac顺 runs too (docs/shunsync-test-vectors.json),
 # then three engines on 127.0.0.1 pairing, sharing and revoking.
 winshun_test(tst_shunsync LIBRARIES wsshunsync DEFINITIONS SHUNSYNC_VECTORS="${PROJECT_SOURCE_DIR}/docs/shunsync-test-vectors.json")
+
+winshun_app_test(tst_placeholder 30 --preview-results --placeholder --renderer d3d11)
+winshun_test(tst_yiyan DEFINITIONS YIYAN_EXE="$<TARGET_FILE:WinShunYiyan>" DEPENDS WinShunYiyan WinShunPluginHost)
 
 # winshun.break's clock (src/break-plugin/Schedule), built in again: the
 # notice, the wait for a pause in typing, long breaks, time away, quiet

@@ -432,12 +432,8 @@
         <translation>Показать / скрыть курсор мыши на снимке (только для этого снимка)</translation>
     </message>
     <message>
-        <source>圆角 %1 像素：再点一下换下一档，右键改回直角</source>
-        <translation>Радиус %1 пикс. Нажмите ещё раз, чтобы увеличить, или правой кнопкой, чтобы убрать скругление</translation>
-    </message>
-    <message>
-        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档）；默认圆角可在截图设置里固定</source>
-        <translation>Скруглить углы при копировании, сохранении и закреплении (6, 12 или 20 пикс.); значение по умолчанию задаётся в настройках скриншота</translation>
+        <source>点击换档，滚轮微调，右键恢复直角</source>
+        <translation>Щелчок — шаг, колесо — ±1, ПКМ — сброс</translation>
     </message>
     <message>
         <source>另存为：选择保存位置</source>
@@ -545,7 +541,7 @@
     </message>
     <message>
         <source>复制颜色并结束截图；单按 Shift 换颜色格式（HEX 带或不带 #、RGB、HSL）</source>
-        <translation>Скопируйте цвет и завершите снимок; удержание Shift меняет формат (HEX с или без #, RGB, HSL)</translation>
+        <translation>Скопировать цвет и завершить снимок. Нажмите и отпустите Shift для смены формата (HEX с # или без, RGB, HSL)</translation>
     </message>
     <message>
         <source>识别选区里的文字并复制</source>
@@ -1529,8 +1525,8 @@
         <translation>Также действует для «Копировать сразу». Для редкого использования назначьте «Копировать и закрепить» во вкладке «Мышь»</translation>
     </message>
     <message>
-        <source>复制、保存、贴图均生效；截图时仍可在工具条临时换档或右键改回直角</source>
-        <translation>Действует для копирования, сохранения и закрепления; можно временно менять на панели или сбросить ПКМ</translation>
+        <source>0 为直角。复制、保存、贴图时生效，截图时可在工具条上临时调整</source>
+        <translation>0 — прямые углы. Применяется при копировании, сохранении и закреплении. Для одного снимка радиус можно изменить на панели инструментов.</translation>
     </message>
     <message>
         <source>复制、贴图、挂到晾衣绳或完成长截图时自动存一份</source>
@@ -2017,22 +2013,6 @@
         <translation>скругление;углы;прямые;радиус;по умолчанию;пикс</translation>
     </message>
     <message>
-        <source>直角</source>
-        <translation>Прямые</translation>
-    </message>
-    <message>
-        <source>6 像素</source>
-        <translation>6 пикс.</translation>
-    </message>
-    <message>
-        <source>12 像素</source>
-        <translation>12 пикс.</translation>
-    </message>
-    <message>
-        <source>20 像素</source>
-        <translation>20 пикс.</translation>
-    </message>
-    <message>
         <source>HDR 屏幕上同时保存 HDR 图片</source>
         <translation>Сохранять HDR-изображение на экранах с HDR</translation>
     </message>
@@ -2493,11 +2473,13 @@
     </message>
     <message>
         <source>C 复制 · Shift 换格式</source>
-        <translation>C — копировать · Shift — сменить формат</translation>
+        <translation>C — копировать
+Shift — формат</translation>
     </message>
     <message>
         <source>单击取色 · Esc 取消</source>
-        <translation>Клик для выбора · Esc отмена</translation>
+        <translation>Щелчок — выбор
+Esc — отмена</translation>
     </message>
     <message>
         <source>截图</source>
@@ -3183,8 +3165,10 @@
         <translation>Вернуться к захвату с той же областью: перетащите границы и начните заново; снятое не сохранится</translation>
     </message>
     <message>
-        <source>滚过头了？停在想要的位置，点“截到这里”去掉多出来的那段</source>
-        <translation>Прокрутили лишнее? Остановитесь на нужном месте и нажмите «Обрезать здесь»</translation>
+        <source>停在想要的位置，点“截到这里”去掉多出的部分。
+滚轮停不准？点“编辑”，拖动图片边缘裁剪。</source>
+        <translation>«Обрезать здесь» уберёт лишнюю часть за границей видимой области.
+Для точной обрезки нажмите «Редактировать» и потяните за край снимка.</translation>
     </message>
     <message>
         <source>预览里变暗的那段会去掉，长图以选区里这一屏为界；要找回就再滚过去</source>
@@ -4138,6 +4122,10 @@
         <translation>Перевод: перетащите область или нажмите окно · Esc отмена</translation>
     </message>
     <message>
+        <source>没有可用的屏幕画面。请确认桌面已解锁、远程连接正常，切换显示器后稍等再试。若仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip。</source>
+        <translation>Нет изображения экрана. Разблокируйте рабочий стол, проверьте удалённое подключение или подождите после смены монитора. Если это не помогло, экспортируйте WinShun-diagnostics.zip в разделе «Настройки › Общие › Журнал диагностики».</translation>
+    </message>
+    <message>
         <source>全屏的应用挡住了截图，请先退出全屏再截图</source>
         <translation>Полный экран мешает сделать снимок. Сначала выйдите из полноэкранного режима, затем сделайте снимок.</translation>
     </message>
@@ -4549,20 +4537,28 @@
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>Авто-прокрутка (переместите мышь, чтобы поставить на паузу). Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка), Esc — отменить</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Автопрокрутка. Для паузы сдвиньте мышь. Ctrl+C — копировать, Esc — отмена.
+В редакторе (Enter) потяните за край для обрезки или скройте данные.</translation>
     </message>
     <message>
-        <source>在区域内左右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码）</source>
-        <translation>Прокрутите влево или вправо в области (Shift+колесо). Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка)</translation>
+        <source>在区域内左右滚动（Shift+滚轮）。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Прокручивайте вбок (Shift+колесо). Ctrl+C — копировать, Esc — отмена.
+В редакторе (Enter) потяните за край для обрезки или скройте данные.</translation>
     </message>
     <message>
-        <source>在区域内上下滚动，滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>Прокрутите вверх или вниз в области. Ctrl+C — копировать, Enter — редактировать (обрезка, маскировка), Esc — отменить</translation>
+        <source>在区域内上下滚动。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Прокручивайте область вверх или вниз. Ctrl+C — копировать, Esc — отмена.
+В редакторе (Enter) потяните за край для обрезки или скройте данные.</translation>
     </message>
     <message>
-        <source>已暂停：把鼠标移回要滚动的区域继续，截够了就点“编辑”或“复制”</source>
-        <translation>Приостановлено: переместите мышь обратно в область для продолжения или нажмите «Редактировать» либо «Копировать», когда снято достаточно</translation>
+        <source>已暂停，把鼠标移回选区继续滚动。截够了可点“复制”。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>Пауза. Верните указатель в область для продолжения или нажмите «Копировать».
+В редакторе (Enter) потяните за край для обрезки или скройте данные.</translation>
     </message>
     <message>
         <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”</source>
@@ -5031,6 +5027,77 @@
     <message>
         <source>加入拼图</source>
         <translation>Добавить в коллаж</translation>
+    </message>
+</context>
+<context>
+    <name>ws::capture::PinTranslateBar</name>
+    <message>
+        <source>自动</source>
+        <translation>Авто</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>Китайский</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>Английский</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>Японский</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>Корейский</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>Французский</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>Немецкий</translation>
+    </message>
+    <message>
+        <source>西文</source>
+        <translation>Испанский</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>Русский</translation>
+    </message>
+    <message>
+        <source>原文</source>
+        <translation>Оригинал</translation>
+    </message>
+    <message>
+        <source>译文</source>
+        <translation>Перевод</translation>
+    </message>
+    <message>
+        <source>正在翻译…</source>
+        <translation>Переводим…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
+        <source>设置翻译…</source>
+        <translation>Настройки перевода…</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>对照</source>
+        <translation>Сравнить</translation>
     </message>
 </context>
 <context>

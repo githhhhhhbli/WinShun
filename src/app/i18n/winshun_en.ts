@@ -752,11 +752,11 @@
     </message>
     <message>
         <source>用快捷键弹出文件夹菜单</source>
-        <translation>Folder menu on a shortcut</translation>
+        <translation>Open the folder menu with a shortcut</translation>
     </message>
     <message>
-        <source>Ctrl+G 转到文件管理器的文件夹</source>
-        <translation>Ctrl+G goes to the file manager’s folder</translation>
+        <source>转到文件管理器的文件夹</source>
+        <translation>Go to the file manager’s folder</translation>
     </message>
     <message>
         <source>对话框旁的搜索框</source>
@@ -2360,8 +2360,8 @@
         <translation>Files</translation>
     </message>
     <message>
-        <source>全部类型</source>
-        <translation>All types</translation>
+        <source>类型</source>
+        <translation>Type</translation>
     </message>
     <message>
         <source>类型筛选：%1</source>
@@ -2401,6 +2401,14 @@
 </context>
 <context>
     <name>ClipboardPage</name>
+    <message>
+        <source>开启跨设备剪贴板同步</source>
+        <translation>Enable clipboard sync across devices</translation>
+    </message>
+    <message>
+        <source>剪贴板同步 · %1</source>
+        <translation>Clipboard sync · %1</translation>
+    </message>
     <message>
         <source>点此用输入法</source>
         <translation>Click to type</translation>
@@ -3158,6 +3166,10 @@
     <message>
         <source>管理员窗口：搜索后复制路径再手动粘贴（服务属于另一份 Win顺）</source>
         <translation>Administrator window: search, copy the path, then paste it (the service belongs to another WinShun).</translation>
+    </message>
+    <message>
+        <source>搜索或输入路径</source>
+        <translation>Search or type a path</translation>
     </message>
     <message>
         <source>搜索文件夹，或输入路径</source>
@@ -6691,6 +6703,37 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
     </message>
 </context>
 <context>
+    <name>PluginStorage</name>
+    <message>
+        <source>正在迁移并校验插件和数据…</source>
+        <translation>Moving and verifying plugins and data…</translation>
+    </message>
+    <message>
+        <source>目标位置冲突。请选择其他文件夹。</source>
+        <translation>The destination conflicts with an existing folder. Choose another location.</translation>
+    </message>
+    <message>
+        <source>目标磁盘空间不足。</source>
+        <translation>Not enough space on the destination drive.</translation>
+    </message>
+    <message>
+        <source>已迁移，但原目录有文件未能清理。请检查文件占用和权限。</source>
+        <translation>Move complete. Some files remain in the old folder. Check for open files and access permissions.</translation>
+    </message>
+    <message>
+        <source>无法复制或校验。请检查文件占用、目录链接和写入权限。</source>
+        <translation>Copy or verification failed. Check for open files, folder links and write permissions.</translation>
+    </message>
+    <message>
+        <source>已保留原位置，重启后继续使用。</source>
+        <translation>WinShun will keep using the original folder after restart.</translation>
+    </message>
+    <message>
+        <source>如需帮助，请导出 WinShun-diagnostics.zip（阶段 %1）。</source>
+        <translation>For help, export WinShun-diagnostics.zip (stage %1).</translation>
+    </message>
+</context>
+<context>
     <name>PluginTile</name>
     <message>
         <source>作者：%1</source>
@@ -6893,6 +6936,57 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
     </message>
 </context>
 <context>
+    <name>PluginStorageRow</name>
+    <message>
+        <source>插件存储位置</source>
+        <translation>Plugin storage</translation>
+    </message>
+    <message>
+        <source>随插件下载的语音和本地大模型会一起迁移。共享的文字识别和公式识别组件、自己选择的外部模型文件留在原处。</source>
+        <translation>Downloaded speech and local AI models move with their plugins. Shared OCR and formula recognition components and external model files you selected stay in place.</translation>
+    </message>
+    <message>
+        <source>插件安装位置;迁移插件;模型;磁盘空间;C盘;D盘</source>
+        <translation>plugin location;move plugins;models;disk space;drive</translation>
+    </message>
+    <message>
+        <source>位置不可用，请检查磁盘和权限后重启 Win顺</source>
+        <translation>Storage unavailable. Check the drive and permissions, then restart WinShun.</translation>
+    </message>
+    <message>
+        <source>插件、模型和数据，共 %1</source>
+        <translation>Plugins, models and data · %1</translation>
+    </message>
+    <message>
+        <source>插件、模型和数据</source>
+        <translation>Plugins, models and data</translation>
+    </message>
+    <message>
+        <source>打开</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>更改</source>
+        <translation>Change</translation>
+    </message>
+    <message>
+        <source>恢复默认</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>将插件、模型和数据移到 %1，完成后重启 Win顺。</source>
+        <translation>Move plugins, models and data to %1 and restart WinShun?</translation>
+    </message>
+    <message>
+        <source>迁移并重启</source>
+        <translation>Move and restart</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>PluginsSection</name>
     <message>
         <source>随 Win顺 一起提供；关闭后停止对应功能，暂不支持单独卸载</source>
@@ -7004,6 +7098,10 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
     <message>
         <source>在 Arke 文件列表中输入字母或数字，搜索当前分栏的文件夹</source>
         <translation>Type letters or digits in an Arke file list to search the active pane’s folder.</translation>
+    </message>
+    <message>
+        <source>插件存储位置</source>
+        <translation>Plugin storage</translation>
     </message>
     <message>
         <source>记录插件通信消息并自动重载脚本，显示“开发者”标签</source>
@@ -7207,6 +7305,18 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
 </context>
 <context>
     <name>PreviewBody</name>
+    <message>
+        <source>十六进制预览</source>
+        <translation>Hex preview</translation>
+    </message>
+    <message>
+        <source>偏移</source>
+        <translation>Offset</translation>
+    </message>
+    <message>
+        <source>十六进制内容</source>
+        <translation>Hex dump</translation>
+    </message>
     <message>
         <source>文档目录</source>
         <translation>Document outline</translation>
@@ -8509,12 +8619,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Folder menu shortcut</translation>
     </message>
     <message>
-        <source>当前为 %1 · 在文件管理器或对话框中弹出常用文件夹菜单</source>
-        <translation>Set to %1 · Opens the folder menu in file managers or dialogs</translation>
+        <source>%1 · 在任意窗口打开文件夹菜单</source>
+        <translation>%1 · Open the folder menu from any window</translation>
     </message>
     <message>
-        <source>未设置；也可在资源管理器或桌面空白处双击或按中键弹出</source>
-        <translation>Not set; can also open by double-clicking or middle-clicking blank space</translation>
+        <source>设好后，在任意窗口都能打开收藏的应用和文件夹</source>
+        <translation>Set a shortcut to open favorite apps and folders from any window</translation>
     </message>
     <message>
         <source>系统整合 › 文件夹菜单</source>
@@ -8593,8 +8703,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Show the Apps tab</translation>
     </message>
     <message>
-        <source>程序;应用;图标;网格;启动台;apps;grid;launchpad</source>
-        <translation>apps;programs;icons;grid;launchpad;launcher</translation>
+        <source>程序;应用;图标;网格;启动台;只搜应用;只搜程序;快速启动程序;应用启动器;apps;grid;launchpad</source>
+        <translation>apps;programs;icons;grid;launchpad;launcher;apps only;quick app launcher</translation>
     </message>
     <message>
         <source>打开时填入刚复制的文字</source>
@@ -9190,7 +9300,7 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
     <message>
         <source>按程序名找到的排最前，仅标题命中的排在应用后面；关闭后输入程序名总是启动新窗口</source>
-        <translation>App-name matches rank first and title-only matches rank after apps; when off, typing an app name always launches it</translation>
+        <translation>App names rank first. Windows that match by title alone appear after apps. When off, typing an app name always launches it</translation>
     </message>
     <message>
         <source>Windows 设置页、控制面板和系统开关（如“关蓝牙”“音量 30”）</source>
@@ -9209,8 +9319,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Keeps file-type filters under “All” while still prioritizing apps</translation>
     </message>
     <message>
-        <source>在范围标签末尾增加应用图标网格页</source>
-        <translation>Adds an Apps icon-grid tab at the end of the scope bar</translation>
+        <source>只搜应用。从“全部”按 Shift+Tab 切换。要看所有应用，选下方的“全部”</source>
+        <translation>Search apps only. Press Shift+Tab from All, then choose All below the search box to see every app.</translation>
     </message>
     <message>
         <source>底栏也可按 Ctrl+S 切换；收藏由下面的开关单独控制</source>
@@ -9509,8 +9619,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Open/Save dialogs still list folders only</translation>
     </message>
     <message>
-        <source>在“打开/另存为”对话框按 Ctrl+G 转到文件管理器当前文件夹。支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke（0.11+）、Tessoa（0.22+）和 Rustyfiles；多个窗口或标签时连按 Ctrl+G 切换</source>
-        <translation>Press Ctrl+G in Open/Save dialogs to jump to your file manager’s folder. Supports Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander, Arke (0.11+), Tessoa (0.22+), and Rustyfiles; press repeatedly to cycle tabs/windows</translation>
+        <source>在“打开/另存为”对话框按 %1 转到文件管理器当前文件夹，连按可切换窗口或标签。录制时按退格键恢复 Ctrl+G，按 Esc 取消。</source>
+        <translation>In Open or Save As dialogs, press %1 to go to the file manager’s folder. Press again to cycle through windows or tabs. While recording, press Backspace to restore Ctrl+G or Esc to cancel.</translation>
     </message>
     <message>
         <source>对话框旁的搜索框</source>
@@ -9575,6 +9685,14 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>开机时自动启动</source>
         <translation>Start with Windows</translation>
+    </message>
+    <message>
+        <source>登录 Windows 后在后台运行，不弹出搜索框</source>
+        <translation>Run in the background at sign-in without opening search</translation>
+    </message>
+    <message>
+        <source>完成首次引导后，如需手动静默启动，在快捷方式的“目标”末尾加一个空格和 --background，参数放在引号外。</source>
+        <translation>For silent startup after first-time setup, add a space and --background after the closing quote in the shortcut’s Target field.</translation>
     </message>
     <message>
         <source>历史;最近;记录;history;recent</source>
@@ -9901,12 +10019,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>current tab;origin;file manager;in place;double Ctrl;shortcut;File Explorer;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles</translation>
     </message>
     <message>
-        <source>Ctrl+G 转到文件管理器的文件夹</source>
-        <translation>Ctrl+G goes to the file manager’s folder</translation>
+        <source>转到文件管理器的文件夹</source>
+        <translation>Go to the file manager’s folder</translation>
     </message>
     <message>
-        <source>跳转;转到;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</source>
-        <translation>jump;go to;dialog;save as;open file;explorer;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles</translation>
+        <source>跳转;转到;快捷键;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</source>
+        <translation>shortcut;jump;go to;dialog;save as;open file;explorer;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles</translation>
     </message>
     <message>
         <source>对话框自动转到文件管理器的文件夹</source>
@@ -10321,11 +10439,15 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
     <message>
         <source>用快捷键弹出文件夹菜单</source>
-        <translation>Folder menu on a shortcut</translation>
+        <translation>Open the folder menu with a shortcut</translation>
     </message>
     <message>
-        <source>快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu</source>
-        <translation>shortcut;hotkey;key combination;folder menu;favorites;recent;file dialog;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke</translation>
+        <source>在其他窗口也能打开收藏的应用和文件夹，再按一次收起菜单</source>
+        <translation>Open favorite apps and folders from any window. Press again to close the menu.</translation>
+    </message>
+    <message>
+        <source>快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu;快速启动;快捷启动;收藏菜单</source>
+        <translation>shortcut;hotkey;key combination;folder menu;favorites;recent;file dialog;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;quick launch;favorites menu</translation>
     </message>
     <message>
         <source>圆角</source>
@@ -10457,8 +10579,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Sends an anonymous active count to lcstp.com to measure user count</translation>
     </message>
     <message>
-        <source>自启;开机启动;启动;后台;登录;autostart;startup</source>
-        <translation>autostart;startup;boot;login;background</translation>
+        <source>自启;开机启动;启动;后台;登录;autostart;startup;静默启动;后台启动;--background</source>
+        <translation>autostart;startup;boot;login;background;silent startup;start minimized;--background</translation>
     </message>
     <message>
         <source>导出一份 ZIP 备份，便于迁移到新电脑</source>
@@ -10539,6 +10661,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>热键;组合键;搜索框;hotkey;shortcut</source>
         <translation>hotkey;shortcut;combo;search box</translation>
+    </message>
+    <message>
+        <source>清除快捷键后，Copilot 键恢复原来的功能</source>
+        <translation>Clear the shortcut to restore the original Copilot key action.</translation>
     </message>
     <message>
         <source>打开搜索框的组合键，例如 Alt+Space</source>
@@ -11289,8 +11415,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <source>不显示搜索框也不自动跳转，Ctrl+G 照常可用</source>
-        <translation>Hides the search bar and disables auto-jump; Ctrl+G still works</translation>
+        <source>不显示搜索框也不自动跳转，%1 照常可用</source>
+        <translation>Hides the search bar and disables auto-jump; %1 still works</translation>
+    </message>
+    <message>
+        <source>不显示搜索框也不自动跳转</source>
+        <translation>Hides the search bar and disables auto-jump</translation>
     </message>
     <message>
         <source>打开自绘选文件窗口后回来点“识别窗口”即可适配</source>
@@ -13099,8 +13229,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>{path} in the command is replaced with the full path (automatically quoted)</translation>
     </message>
     <message>
-        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
-        <translation>Custom file managers cannot report the currently displayed folder: Ctrl+G in dialogs and search suggestions only support File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander, Arke, Tessoa and Rustyfiles</translation>
+        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框跳转与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
+        <translation>Custom file managers cannot report the currently displayed folder: the jump shortcut in dialogs and search suggestions only support File Explorer, Total Commander, Directory Opus, XYplorer, Pulse, OneCommander, Arke, Tessoa and Rustyfiles</translation>
     </message>
     <message>
         <source>搜索时可按 Ctrl+Shift+D 临时切换范围</source>
@@ -14230,6 +14360,25 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
 </context>
 <context>
+    <name>HexButton</name>
+    <message>
+        <source>信息</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <source>十六进制</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
+        <source>返回文件信息</source>
+        <translation>Back to file details</translation>
+    </message>
+    <message>
+        <source>以十六进制查看文件内容</source>
+        <translation>View bytes in hex</translation>
+    </message>
+</context>
+<context>
     <name>SpreadsheetButton</name>
     <message>
         <source>返回预览</source>
@@ -14623,7 +14772,7 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
     <message>
         <source>每个软件一个文件夹、或按厂商/分类再套一层时都会收录；有和文件夹同名的程序就只取它</source>
-        <translation>Also scans per-app folders and one extra vendor/category level (e.g. Tencent\Weixin); if an executable matches the folder name, only that one is kept</translation>
+        <translation>Scans app folders up to two levels deep (e.g. Tencent\Weixin). If a program matches its folder name, the others in that folder are skipped</translation>
     </message>
     <message>
         <source>设别名后原名仍可搜；在搜索结果中按 F2 也能改</source>
@@ -14869,6 +15018,10 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>ws::App</name>
     <message>
+        <source>打开剪贴板同步</source>
+        <translation>Open clipboard sync</translation>
+    </message>
+    <message>
         <source>“呼出搜索框”</source>
         <translation>“Open the search box”</translation>
     </message>
@@ -15070,6 +15223,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>Win顺</source>
         <translation>WinShun</translation>
+    </message>
+    <message>
+        <source>无法监听 Copilot 键（错误 %1）。请重新录制或换一个快捷键。若仍有问题，请导出 WinShun-diagnostics.zip。</source>
+        <translation>Could not listen for the Copilot key (error %1). Record it again or choose another shortcut. If this continues, export WinShun-diagnostics.zip.</translation>
     </message>
     <message>
         <source>“%1” 已被其他程序或系统占用，请换一个。</source>
@@ -15522,8 +15679,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Reading the folders open in Rustyfiles</translation>
     </message>
     <message>
-        <source>在 Rustyfiles 的“设置 › 高级”里打开“Let scripts read the open folders”，Ctrl+G 和对话框的建议就能用上它打开的文件夹。</source>
-        <translation>Turn on “Let scripts read the open folders” in Rustyfiles (Settings › Advanced), and Ctrl+G and the dialog suggestions can use the folders open in it.</translation>
+        <source>在 Rustyfiles 的“设置 › 高级”里打开“Let scripts read the open folders”，对话框跳转和建议就能用上它打开的文件夹。</source>
+        <translation>Turn on “Let scripts read the open folders” in Rustyfiles (Settings › Advanced), and the jump shortcut and the dialog suggestions can use the folders open in it.</translation>
     </message>
     <message>
         <source>这台电脑没有装显卡驱动</source>
@@ -15740,6 +15897,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>“%1” 启动不了，已停用：%2</source>
         <translation>“%1” could not start and was turned off: %2</translation>
+    </message>
+    <message>
+        <source>插件存储位置不可用。请检查磁盘连接和文件夹权限，然后重启 Win顺。</source>
+        <translation>Plugin storage unavailable. Check the drive connection and folder permissions, then restart WinShun.</translation>
     </message>
     <message>
         <source>已重新加载 %1</source>
@@ -16501,6 +16662,10 @@ Double-click grip: expand/collapse search panel</translation>
 <context>
     <name>ws::Clipboard</name>
     <message>
+        <source>发送到同步设备…</source>
+        <translation>Send to a synced device…</translation>
+    </message>
+    <message>
         <source>贴首帧到屏幕</source>
         <translation>Pin first frame to screen</translation>
     </message>
@@ -16615,7 +16780,7 @@ Double-click grip: expand/collapse search panel</translation>
     </message>
     <message>
         <source>图片</source>
-        <translation>Pictures</translation>
+        <translation>Images</translation>
     </message>
     <message>
         <source>文件</source>
@@ -18372,6 +18537,34 @@ Content index: %5</translation>
 </context>
 <context>
     <name>ws::FilePreview</name>
+    <message>
+        <source>文件正被其他程序占用，暂时读不到字节内容。请关闭占用程序后重试</source>
+        <translation>Another program is holding the file, so its bytes cannot be read right now. Close that program and try again</translation>
+    </message>
+    <message>
+        <source>没有读取这个文件的权限</source>
+        <translation>No permission to read this file</translation>
+    </message>
+    <message>
+        <source>读取二进制内容失败（错误 %1）。请稍后再试；若仍失败，请到「设置 › 常规 › 诊断日志」导出 WinShun-diagnostics.zip 发给开发者</source>
+        <translation>Could not read binary bytes (error %1). Try again later; if it still fails, export WinShun-diagnostics.zip under Settings › General › Diagnostic logs and send it to the developer</translation>
+    </message>
+    <message>
+        <source>前 %1</source>
+        <translation>First %1</translation>
+    </message>
+    <message>
+        <source>十六进制</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
+        <source>十六进制 · 前 %1</source>
+        <translation>Hex · first %1</translation>
+    </message>
+    <message>
+        <source>十六进制 · %1</source>
+        <translation>Hex · %1</translation>
+    </message>
     <message>
         <source>%1 文件</source>
         <translation>%1 File</translation>
@@ -22904,6 +23097,14 @@ Run it with normal rights to preview this file</translation>
         <translation>%1 shares no folders</translation>
     </message>
     <message>
+        <source>选择存放插件的文件夹（将在里面创建 WinShun\plugins）</source>
+        <translation>Choose a folder for plugins (WinShun\plugins will be created inside)</translation>
+    </message>
+    <message>
+        <source>请选择本机固定 NTFS 磁盘上的新位置，不能使用已有目录或原目录的子目录。</source>
+        <translation>Choose a new location on a fixed local NTFS drive, outside the current folder.</translation>
+    </message>
+    <message>
         <source>选择备份文件夹（可以选同步盘里的文件夹）</source>
         <translation>Choose a backup folder (one that syncs works too)</translation>
     </message>
@@ -23249,6 +23450,10 @@ Run it with normal rights to preview this file</translation>
     <message>
         <source>这个快捷键用于输入或其他操作，请换一个</source>
         <translation>This shortcut is reserved for typing or another action. Choose another.</translation>
+    </message>
+    <message>
+        <source>%1 不可用，仍使用 %2。请换一个组合键。</source>
+        <translation>%1 is unavailable. %2 is still active. Try another shortcut.</translation>
     </message>
     <message>
         <source>这个快捷键已用于全局操作，请换一个</source>

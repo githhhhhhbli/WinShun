@@ -755,8 +755,8 @@
         <translation>用快捷鍵彈出資料夾選單</translation>
     </message>
     <message>
-        <source>Ctrl+G 转到文件管理器的文件夹</source>
-        <translation>Ctrl+G 轉到檔案管理器的資料夾</translation>
+        <source>转到文件管理器的文件夹</source>
+        <translation>轉到檔案管理器的資料夾</translation>
     </message>
     <message>
         <source>对话框旁的搜索框</source>
@@ -2356,8 +2356,8 @@
         <translation>檔案</translation>
     </message>
     <message>
-        <source>全部类型</source>
-        <translation>全部類型</translation>
+        <source>类型</source>
+        <translation>類型</translation>
     </message>
     <message>
         <source>类型筛选：%1</source>
@@ -2397,6 +2397,14 @@
 </context>
 <context>
     <name>ClipboardPage</name>
+    <message>
+        <source>开启跨设备剪贴板同步</source>
+        <translation>開啟跨裝置剪貼簿同步</translation>
+    </message>
+    <message>
+        <source>剪贴板同步 · %1</source>
+        <translation>剪貼簿同步 · %1</translation>
+    </message>
     <message>
         <source>点此用输入法</source>
         <translation>點此用輸入法</translation>
@@ -3147,6 +3155,10 @@
     <message>
         <source>管理员窗口：搜索后复制路径再手动粘贴（服务属于另一份 Win顺）</source>
         <translation>系統管理員視窗：搜尋後複製路徑再手動貼上（服務屬於另一份 Win順）</translation>
+    </message>
+    <message>
+        <source>搜索或输入路径</source>
+        <translation>搜尋或輸入路徑</translation>
     </message>
     <message>
         <source>搜索文件夹，或输入路径</source>
@@ -6877,6 +6889,88 @@
     </message>
 </context>
 <context>
+    <name>PluginStorage</name>
+    <message>
+        <source>正在迁移并校验插件和数据…</source>
+        <translation>正在遷移並校驗外掛和資料…</translation>
+    </message>
+    <message>
+        <source>目标位置冲突。请选择其他文件夹。</source>
+        <translation>目標位置衝突。請選擇其他資料夾。</translation>
+    </message>
+    <message>
+        <source>目标磁盘空间不足。</source>
+        <translation>目標磁碟空間不足。</translation>
+    </message>
+    <message>
+        <source>已迁移，但原目录有文件未能清理。请检查文件占用和权限。</source>
+        <translation>已遷移，但原目錄有檔案未能清理。請檢查檔案佔用和權限。</translation>
+    </message>
+    <message>
+        <source>无法复制或校验。请检查文件占用、目录链接和写入权限。</source>
+        <translation>無法複製或校驗。請檢查檔案佔用、目錄連結和寫入權限。</translation>
+    </message>
+    <message>
+        <source>已保留原位置，重启后继续使用。</source>
+        <translation>已保留原位置，重啟後繼續使用。</translation>
+    </message>
+    <message>
+        <source>如需帮助，请导出 WinShun-diagnostics.zip（阶段 %1）。</source>
+        <translation>如需幫助，請匯出 WinShun-diagnostics.zip（階段 %1）。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginStorageRow</name>
+    <message>
+        <source>插件存储位置</source>
+        <translation>外掛儲存位置</translation>
+    </message>
+    <message>
+        <source>随插件下载的语音和本地大模型会一起迁移。共享的文字识别和公式识别组件、自己选择的外部模型文件留在原处。</source>
+        <translation>隨外掛下載的語音和本機大模型會一起移轉。共用的文字辨識和公式辨識元件、自己選擇的外部模型檔案留在原處。</translation>
+    </message>
+    <message>
+        <source>插件安装位置;迁移插件;模型;磁盘空间;C盘;D盘</source>
+        <translation>外掛安裝位置;遷移外掛;模型;磁碟空間;C盤;D盤</translation>
+    </message>
+    <message>
+        <source>位置不可用，请检查磁盘和权限后重启 Win顺</source>
+        <translation>位置不可用，請檢查磁碟和權限後重啟 Win順</translation>
+    </message>
+    <message>
+        <source>插件、模型和数据，共 %1</source>
+        <translation>外掛、模型和資料，共 %1</translation>
+    </message>
+    <message>
+        <source>插件、模型和数据</source>
+        <translation>外掛、模型和資料</translation>
+    </message>
+    <message>
+        <source>打开</source>
+        <translation>開啟</translation>
+    </message>
+    <message>
+        <source>更改</source>
+        <translation>更改</translation>
+    </message>
+    <message>
+        <source>恢复默认</source>
+        <translation>恢復預設</translation>
+    </message>
+    <message>
+        <source>将插件、模型和数据移到 %1，完成后重启 Win顺。</source>
+        <translation>將外掛、模型和資料移到 %1，完成後重啟 Win順。</translation>
+    </message>
+    <message>
+        <source>迁移并重启</source>
+        <translation>遷移並重啟</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
     <name>PluginsSection</name>
     <message>
         <source>随 Win顺 一起提供；关闭后停止对应功能，暂不支持单独卸载</source>
@@ -7186,9 +7280,25 @@
         <source>不限</source>
         <translation>不限</translation>
     </message>
+    <message>
+        <source>插件存储位置</source>
+        <translation>外掛儲存位置</translation>
+    </message>
 </context>
 <context>
     <name>PreviewBody</name>
+    <message>
+        <source>十六进制预览</source>
+        <translation>十六進位預覽</translation>
+    </message>
+    <message>
+        <source>偏移</source>
+        <translation>位移</translation>
+    </message>
+    <message>
+        <source>十六进制内容</source>
+        <translation>十六進位內容</translation>
+    </message>
     <message>
         <source>文档目录</source>
         <translation>文件目錄</translation>
@@ -8488,12 +8598,12 @@
         <translation>資料夾選單快捷鍵</translation>
     </message>
     <message>
-        <source>当前为 %1 · 在文件管理器或对话框中弹出常用文件夹菜单</source>
-        <translation>目前為 %1 · 在檔案管理器或對話方塊中彈出常用資料夾選單</translation>
+        <source>%1 · 在任意窗口打开文件夹菜单</source>
+        <translation>%1 · 在任意視窗開啟資料夾選單</translation>
     </message>
     <message>
-        <source>未设置；也可在资源管理器或桌面空白处双击或按中键弹出</source>
-        <translation>未設定；也可在檔案總管或桌面空白處雙擊或按中鍵彈出</translation>
+        <source>设好后，在任意窗口都能打开收藏的应用和文件夹</source>
+        <translation>設好後，在任意視窗都能開啟收藏的應用和資料夾</translation>
     </message>
     <message>
         <source>系统整合 › 文件夹菜单</source>
@@ -8572,8 +8682,8 @@
         <translation>顯示「應用」標籤</translation>
     </message>
     <message>
-        <source>程序;应用;图标;网格;启动台;apps;grid;launchpad</source>
-        <translation>程式;應用;圖示;網格;啟動臺;apps;grid;launchpad</translation>
+        <source>程序;应用;图标;网格;启动台;只搜应用;只搜程序;快速启动程序;应用启动器;apps;grid;launchpad</source>
+        <translation>程式;應用;圖示;網格;啟動臺;只搜尋應用程式;只搜應用;快速啟動程式;應用程式啟動器;apps;grid;launchpad</translation>
     </message>
     <message>
         <source>打开时填入刚复制的文字</source>
@@ -9180,8 +9290,8 @@
         <translation>在「全部」下常駐檔案類型篩選，應用仍優先顯示</translation>
     </message>
     <message>
-        <source>在范围标签末尾增加应用图标网格页</source>
-        <translation>在範圍標籤末尾增加應用圖示網格頁</translation>
+        <source>只搜应用。从“全部”按 Shift+Tab 切换。要看所有应用，选下方的“全部”</source>
+        <translation>只搜尋應用程式。在「全部」按 Shift+Tab 切換，選下方的「全部」可查看所有應用程式</translation>
     </message>
     <message>
         <source>底栏也可按 Ctrl+S 切换；收藏由下面的开关单独控制</source>
@@ -9480,8 +9590,8 @@
         <translation>開啟/儲存對話方塊中仍只列資料夾</translation>
     </message>
     <message>
-        <source>在“打开/另存为”对话框按 Ctrl+G 转到文件管理器当前文件夹。支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke（0.11+）、Tessoa（0.22+）和 Rustyfiles；多个窗口或标签时连按 Ctrl+G 切换</source>
-        <translation>在「開啟/另存新檔」對話方塊按 Ctrl+G 轉到檔案管理器目前資料夾。支援檔案總管、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke（0.11+）、Tessoa（0.22+）和 Rustyfiles；多個視窗或標籤時連按 Ctrl+G 切換</translation>
+        <source>在“打开/另存为”对话框按 %1 转到文件管理器当前文件夹，连按可切换窗口或标签。录制时按退格键恢复 Ctrl+G，按 Esc 取消。</source>
+        <translation>在「開啟/另存新檔」對話方塊按 %1 轉到檔案管理器目前的資料夾，連按可切換視窗或分頁。錄製時按退格鍵還原 Ctrl+G，按 Esc 取消。</translation>
     </message>
     <message>
         <source>对话框旁的搜索框</source>
@@ -9546,6 +9656,14 @@
     <message>
         <source>开机时自动启动</source>
         <translation>開機時自動啟動</translation>
+    </message>
+    <message>
+        <source>登录 Windows 后在后台运行，不弹出搜索框</source>
+        <translation>登入 Windows 後在背景執行，不彈出搜尋框</translation>
+    </message>
+    <message>
+        <source>完成首次引导后，如需手动静默启动，在快捷方式的“目标”末尾加一个空格和 --background，参数放在引号外。</source>
+        <translation>完成首次引導後，如需手動靜默啟動，在捷徑的「目標」末尾加一個空格和 --background，引數放在引號外。</translation>
     </message>
     <message>
         <source>历史;最近;记录;history;recent</source>
@@ -9872,12 +9990,12 @@
         <translation>原分頁;目前分頁;回到來源視窗;檔案管理器;原地跳轉;雙擊 Ctrl;快捷鍵;檔案總管;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;origin;tab;in place</translation>
     </message>
     <message>
-        <source>Ctrl+G 转到文件管理器的文件夹</source>
-        <translation>Ctrl+G 轉到檔案管理器的資料夾</translation>
+        <source>转到文件管理器的文件夹</source>
+        <translation>轉到檔案管理器的資料夾</translation>
     </message>
     <message>
-        <source>跳转;转到;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</source>
-        <translation>跳轉;轉到;對話方塊;另存新檔;開啟檔案;檔案總管;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</translation>
+        <source>跳转;转到;快捷键;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</source>
+        <translation>快捷鍵;跳轉;轉到;對話方塊;另存新檔;開啟檔案;檔案總管;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump</translation>
     </message>
     <message>
         <source>对话框自动转到文件管理器的文件夹</source>
@@ -10294,8 +10412,12 @@
         <translation>用快捷鍵彈出資料夾選單</translation>
     </message>
     <message>
-        <source>快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu</source>
-        <translation>快捷鍵;熱鍵;組合鍵;資料夾選單;收藏;最近;對話方塊;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu</translation>
+        <source>在其他窗口也能打开收藏的应用和文件夹，再按一次收起菜单</source>
+        <translation>在其他視窗也能開啟收藏的應用和資料夾，再按一次收起選單</translation>
+    </message>
+    <message>
+        <source>快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu;快速启动;快捷启动;收藏菜单</source>
+        <translation>快捷鍵;熱鍵;組合鍵;資料夾選單;收藏;最近;對話方塊;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu;快速啟動;快捷啟動;收藏選單</translation>
     </message>
     <message>
         <source>圆角</source>
@@ -10427,8 +10549,8 @@
         <translation>向 lcstp.com 上報匿名活躍計數，僅用於統計使用者數</translation>
     </message>
     <message>
-        <source>自启;开机启动;启动;后台;登录;autostart;startup</source>
-        <translation>自啟;開機啟動;啟動;背景;登入;autostart;startup</translation>
+        <source>自启;开机启动;启动;后台;登录;autostart;startup;静默启动;后台启动;--background</source>
+        <translation>自啟;開機啟動;啟動;背景;登入;autostart;startup;靜默啟動;背景啟動;--background</translation>
     </message>
     <message>
         <source>导出一份 ZIP 备份，便于迁移到新电脑</source>
@@ -10509,6 +10631,10 @@
     <message>
         <source>热键;组合键;搜索框;hotkey;shortcut</source>
         <translation>熱鍵;組合鍵;搜尋框;hotkey;shortcut</translation>
+    </message>
+    <message>
+        <source>清除快捷键后，Copilot 键恢复原来的功能</source>
+        <translation>清除快速鍵後，Copilot 鍵會恢復原來的功能</translation>
     </message>
     <message>
         <source>打开搜索框的组合键，例如 Alt+Space</source>
@@ -11259,8 +11385,12 @@
         <translation>取消</translation>
     </message>
     <message>
-        <source>不显示搜索框也不自动跳转，Ctrl+G 照常可用</source>
-        <translation>不顯示搜尋框也不自動跳轉，Ctrl+G 照常可用</translation>
+        <source>不显示搜索框也不自动跳转，%1 照常可用</source>
+        <translation>不顯示搜尋框也不自動跳轉，%1 照常可用</translation>
+    </message>
+    <message>
+        <source>不显示搜索框也不自动跳转</source>
+        <translation>不顯示搜尋框也不自動跳轉</translation>
     </message>
     <message>
         <source>打开自绘选文件窗口后回来点“识别窗口”即可适配</source>
@@ -13067,8 +13197,8 @@
         <translation>命令裡的 {path} 會替換為完整路徑（自動加引號）</translation>
     </message>
     <message>
-        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
-        <translation>自定義檔案管理器不支援讀取目前正在顯示的資料夾：對話方塊 Ctrl+G 與搜尋框建議僅支援檔案總管、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</translation>
+        <source>自定义文件管理器不支持读取当前正在显示的文件夹：对话框跳转与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</source>
+        <translation>自定義檔案管理器不支援讀取目前正在顯示的資料夾：對話方塊跳轉與搜尋框建議僅支援檔案總管、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles</translation>
     </message>
     <message>
         <source>搜索时可按 Ctrl+Shift+D 临时切换范围</source>
@@ -14198,6 +14328,25 @@
     </message>
 </context>
 <context>
+    <name>HexButton</name>
+    <message>
+        <source>信息</source>
+        <translation>資訊</translation>
+    </message>
+    <message>
+        <source>十六进制</source>
+        <translation>十六進位</translation>
+    </message>
+    <message>
+        <source>返回文件信息</source>
+        <translation>返回檔案資訊</translation>
+    </message>
+    <message>
+        <source>以十六进制查看文件内容</source>
+        <translation>以十六進位檢視檔案內容</translation>
+    </message>
+</context>
+<context>
     <name>SpreadsheetButton</name>
     <message>
         <source>返回预览</source>
@@ -14837,6 +14986,10 @@
 <context>
     <name>ws::App</name>
     <message>
+        <source>打开剪贴板同步</source>
+        <translation>開啟剪貼簿同步</translation>
+    </message>
+    <message>
         <source>“呼出搜索框”</source>
         <translation>「喚出搜尋框」</translation>
     </message>
@@ -15037,6 +15190,10 @@
     <message>
         <source>Win顺</source>
         <translation>Win順</translation>
+    </message>
+    <message>
+        <source>无法监听 Copilot 键（错误 %1）。请重新录制或换一个快捷键。若仍有问题，请导出 WinShun-diagnostics.zip。</source>
+        <translation>無法監聽 Copilot 鍵（錯誤 %1）。請重新錄製或換一個快速鍵。若仍有問題，請匯出 WinShun-diagnostics.zip。</translation>
     </message>
     <message>
         <source>“%1” 已被其他程序或系统占用，请换一个。</source>
@@ -15479,8 +15636,8 @@
         <translation>讀取 Rustyfiles 開啟的資料夾</translation>
     </message>
     <message>
-        <source>在 Rustyfiles 的“设置 › 高级”里打开“Let scripts read the open folders”，Ctrl+G 和对话框的建议就能用上它打开的文件夹。</source>
-        <translation>在 Rustyfiles 的「設定 › 高階」裡開啟「Let scripts read the open folders」，Ctrl+G 和對話方塊的建議就能用上它開啟的資料夾。</translation>
+        <source>在 Rustyfiles 的“设置 › 高级”里打开“Let scripts read the open folders”，对话框跳转和建议就能用上它打开的文件夹。</source>
+        <translation>在 Rustyfiles 的「設定 › 高階」裡開啟「Let scripts read the open folders」，對話方塊跳轉和建議就能用上它開啟的資料夾。</translation>
     </message>
     <message>
         <source>这台电脑没有装显卡驱动</source>
@@ -16163,6 +16320,10 @@
         <source>已启用：呼出键再按一次展开，Esc 关闭（设置里可改回）</source>
         <translation>已啟用：喚出鍵再按一次展開，Esc 關閉（設定裡可改回）</translation>
     </message>
+    <message>
+        <source>插件存储位置不可用。请检查磁盘连接和文件夹权限，然后重启 Win顺。</source>
+        <translation>外掛儲存位置不可用。請檢查磁碟連線和資料夾權限，然後重啟 Win順。</translation>
+    </message>
 </context>
 <context>
     <name>ws::BackgroundStatus</name>
@@ -16451,6 +16612,10 @@
 </context>
 <context>
     <name>ws::Clipboard</name>
+    <message>
+        <source>发送到同步设备…</source>
+        <translation>傳送到同步裝置…</translation>
+    </message>
     <message>
         <source>贴首帧到屏幕</source>
         <translation>貼首幀到螢幕</translation>
@@ -18285,6 +18450,34 @@
 </context>
 <context>
     <name>ws::FilePreview</name>
+    <message>
+        <source>文件正被其他程序占用，暂时读不到字节内容。请关闭占用程序后重试</source>
+        <translation>檔案正被其他程式占用，暫時讀不到位元組內容。請關閉占用程式後重試</translation>
+    </message>
+    <message>
+        <source>没有读取这个文件的权限</source>
+        <translation>沒有讀取這個檔案的權限</translation>
+    </message>
+    <message>
+        <source>读取二进制内容失败（错误 %1）。请稍后再试；若仍失败，请到「设置 › 常规 › 诊断日志」导出 WinShun-diagnostics.zip 发给开发者</source>
+        <translation>讀取二進位內容失敗（錯誤 %1）。請稍後再試；若仍失敗，請到「設定 › 一般 › 診斷記錄」匯出 WinShun-diagnostics.zip 傳給開發者</translation>
+    </message>
+    <message>
+        <source>前 %1</source>
+        <translation>前 %1</translation>
+    </message>
+    <message>
+        <source>十六进制</source>
+        <translation>十六進位</translation>
+    </message>
+    <message>
+        <source>十六进制 · 前 %1</source>
+        <translation>十六進位 · 前 %1</translation>
+    </message>
+    <message>
+        <source>十六进制 · %1</source>
+        <translation>十六進位 · %1</translation>
+    </message>
     <message>
         <source>%1 文件</source>
         <translation>%1 檔案</translation>
@@ -23080,6 +23273,10 @@
         <translation>這個快捷鍵用於輸入或其他操作，請換一個</translation>
     </message>
     <message>
+        <source>%1 不可用，仍使用 %2。请换一个组合键。</source>
+        <translation>%1 無法使用，仍使用 %2。請換一個組合鍵。</translation>
+    </message>
+    <message>
         <source>这个快捷键已用于全局操作，请换一个</source>
         <translation>這個快捷鍵已用於全域操作，請換一個</translation>
     </message>
@@ -23226,6 +23423,14 @@
     <message>
         <source>这个快捷键已用于其他文件操作，请换一个</source>
         <translation>這個快捷鍵已用於其他檔案操作，請換一個</translation>
+    </message>
+    <message>
+        <source>选择存放插件的文件夹（将在里面创建 WinShun\plugins）</source>
+        <translation>選擇存放外掛的資料夾（將在裡面建立 WinShun\plugins）</translation>
+    </message>
+    <message>
+        <source>请选择本机固定 NTFS 磁盘上的新位置，不能使用已有目录或原目录的子目录。</source>
+        <translation>請選擇本機固定 NTFS 磁碟上的新位置，不能使用已有目錄或原目錄的子目錄。</translation>
     </message>
 </context>
 <context>

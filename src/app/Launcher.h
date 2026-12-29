@@ -152,6 +152,7 @@ class Launcher : public QObject {
     // (awaitTyping): nothing is listed, and nothing is "not found" either.
     Q_PROPERTY(bool typingAwaited READ typingAwaited NOTIFY typingAwaitedChanged FINAL)
     Q_PROPERTY(bool stale READ stale NOTIFY statusChanged FINAL)
+    Q_PROPERTY(QString pluginPlaceholder READ pluginPlaceholder NOTIFY pluginPlaceholderChanged FINAL)
     Q_PROPERTY(QString placeholder READ placeholder NOTIFY scopeChanged FINAL)
     Q_PROPERTY(QString contentFilesLabel READ contentFilesLabel NOTIFY scopeChanged FINAL)
     // File content search is on (Settings::contentSearch): the 内容 tab is there.
@@ -693,6 +694,7 @@ public:
     // waits for it, see App::showLauncher). Never for a plugin's answer.
     bool waitingForNames() const { return m_pending && !m_contentRunning; }
     QString placeholder() const;
+    QString pluginPlaceholder() const { return m_pluginPlaceholder; }
     QString contentFilesLabel() const; // ".txt / .md / .log 等文件"
     // Whether the current query also looks inside files: always in 内容,
     // and in 全部 unless the query is name syntax or starts with a web
@@ -1262,11 +1264,13 @@ signals:
     void queryChanged();
     void scopeChanged();
     void statusChanged();
+    void pluginPlaceholderChanged();
     void shown();
     void broughtForward(); // handleBroughtForward: the keyboard in the field, nothing else touched
     void resultsReplaced(); // results for a new query: select the first row
     void namesShown(); // a name search finished and its rows are in the model
     void typingAwaitedChanged();
+    void launchingExternal(); // before dispatching a single file, app or command to the shell
     void dismissRequested();
     void escaped(); // Esc closed it (dismiss), before dismissRequested: nothing opened
     // Not started: it would have needed administrator rights to start at all
@@ -2292,6 +2296,13 @@ private:
     // Plugins. The query ids are the launcher's own (keyword mode has no
     // engine request); the merge places their rows (plugin::Merge).
     QPointer<plugin::Host> m_plugins;
+    void updatePlaceholderProvider();
+    void requestPlaceholder(bool opened);
+    void setPluginPlaceholder(QString text);
+    QString m_placeholderProvider;
+    QString m_pluginPlaceholder;
+    QTimer m_placeholderTimer;
+    quint64 m_placeholderRequest = 0;
     std::unique_ptr<ModelSink> m_sink;
     std::unique_ptr<plugin::Merge> m_merge;
     std::uint64_t m_pluginQueryId = 0;

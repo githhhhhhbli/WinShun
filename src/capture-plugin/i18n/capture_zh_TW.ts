@@ -432,12 +432,8 @@
         <translation>顯示 / 隱藏畫面裡的滑鼠游標（只管這次截圖）</translation>
     </message>
     <message>
-        <source>圆角 %1 像素：再点一下换下一档，右键改回直角</source>
-        <translation>圓角 %1 畫素：再點一下換下一檔，右鍵改回直角</translation>
-    </message>
-    <message>
-        <source>圆角：点一下，复制、保存、贴图的图片四角变圆（6、12、20 像素三档）；默认圆角可在截图设置里固定</source>
-        <translation>圓角：點一下，複製、儲存、貼圖的圖片四角變圓（6、12、20 畫素三檔）；預設圓角可在截圖設定裡固定</translation>
+        <source>点击换档，滚轮微调，右键恢复直角</source>
+        <translation>點選換檔，滾輪微調，右鍵恢復直角</translation>
     </message>
     <message>
         <source>另存为：选择保存位置</source>
@@ -1529,8 +1525,8 @@
         <translation>也適用於「選好就複製」。只想偶爾使用時，可在「滑鼠」分類裡配置「複製並貼圖」</translation>
     </message>
     <message>
-        <source>复制、保存、贴图均生效；截图时仍可在工具条临时换档或右键改回直角</source>
-        <translation>複製、儲存、貼圖均生效；截圖時仍可在工具條臨時換檔或右鍵改回直角</translation>
+        <source>0 为直角。复制、保存、贴图时生效，截图时可在工具条上临时调整</source>
+        <translation>0 為直角。複製、儲存、貼圖時生效，截圖時可在工具列上暫時調整</translation>
     </message>
     <message>
         <source>复制、贴图、挂到晾衣绳或完成长截图时自动存一份</source>
@@ -2015,22 +2011,6 @@
     <message>
         <source>圆角;直角;方角;像素;默认;固定;corner;rounded;radius</source>
         <translation>圓角;直角;方角;畫素;預設;固定;corner;rounded;radius</translation>
-    </message>
-    <message>
-        <source>直角</source>
-        <translation>直角</translation>
-    </message>
-    <message>
-        <source>6 像素</source>
-        <translation>6 畫素</translation>
-    </message>
-    <message>
-        <source>12 像素</source>
-        <translation>12 畫素</translation>
-    </message>
-    <message>
-        <source>20 像素</source>
-        <translation>20 畫素</translation>
     </message>
     <message>
         <source>HDR 屏幕上同时保存 HDR 图片</source>
@@ -3183,8 +3163,10 @@
         <translation>回到截圖介面，選區還在：拖邊框改好後重新開始，已擷取的部分不保留</translation>
     </message>
     <message>
-        <source>滚过头了？停在想要的位置，点“截到这里”去掉多出来的那段</source>
-        <translation>滾過頭了？停在想要的位置，點「截到這裡」去掉多出來的那段</translation>
+        <source>停在想要的位置，点“截到这里”去掉多出的部分。
+滚轮停不准？点“编辑”，拖动图片边缘裁剪。</source>
+        <translation>停在想要的位置，點「截到這裡」去掉多出的部分。
+滾輪停不準？點「編輯」，拖動圖片邊緣裁剪。</translation>
     </message>
     <message>
         <source>预览里变暗的那段会去掉，长图以选区里这一屏为界；要找回就再滚过去</source>
@@ -4138,6 +4120,10 @@
         <translation>截圖翻譯：拖選區域，或單擊視窗 · Esc 取消</translation>
     </message>
     <message>
+        <source>没有可用的屏幕画面。请确认桌面已解锁、远程连接正常，切换显示器后稍等再试。若仍异常，请在“设置 › 常规 › 诊断日志”导出 WinShun-diagnostics.zip。</source>
+        <translation>沒有可用的螢幕畫面。請確認桌面已解鎖、遠端連線正常，切換顯示器後稍候再試。若仍異常，請在「設定 › 一般 › 診斷記錄」匯出 WinShun-diagnostics.zip。</translation>
+    </message>
+    <message>
         <source>全屏的应用挡住了截图，请先退出全屏再截图</source>
         <translation>全螢幕的應用擋住了截圖，請先退出全螢幕再截圖</translation>
     </message>
@@ -4549,20 +4535,28 @@
 <context>
     <name>ws::capture::LongCapture</name>
     <message>
-        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>正在自動捲動，移動滑鼠可暫停。Ctrl+C 複製，Enter 編輯（可裁剪、打碼），Esc 取消</translation>
+        <source>正在自动滚动，移动鼠标可暂停。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>正在自動捲動，移動滑鼠可暫停。Ctrl+C 複製，Esc 取消。
+點「編輯」（Enter）後，可拖動圖片邊緣裁剪，也能打碼。</translation>
     </message>
     <message>
-        <source>在区域内左右滚动（Shift+滚轮），滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码）</source>
-        <translation>在區域內左右捲動（Shift+滾輪），滾完按 Ctrl+C 複製，Enter 編輯（可裁剪、打碼）</translation>
+        <source>在区域内左右滚动（Shift+滚轮）。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>在區域內左右捲動（Shift+滾輪）。Ctrl+C 複製，Esc 取消。
+點「編輯」（Enter）後，可拖動圖片邊緣裁剪，也能打碼。</translation>
     </message>
     <message>
-        <source>在区域内上下滚动，滚完按 Ctrl+C 复制，Enter 编辑（可裁剪、打码），Esc 取消</source>
-        <translation>在區域內上下捲動，滾完按 Ctrl+C 複製，Enter 編輯（可裁剪、打碼），Esc 取消</translation>
+        <source>在区域内上下滚动。Ctrl+C 复制，Esc 取消。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>在區域內上下捲動。Ctrl+C 複製，Esc 取消。
+點「編輯」（Enter）後，可拖動圖片邊緣裁剪，也能打碼。</translation>
     </message>
     <message>
-        <source>已暂停：把鼠标移回要滚动的区域继续，截够了就点“编辑”或“复制”</source>
-        <translation>已暫停：把滑鼠移回要捲動的區域繼續，截夠了就點「編輯」或「複製」</translation>
+        <source>已暂停，把鼠标移回选区继续滚动。截够了可点“复制”。
+点“编辑”（Enter）后，可拖动图片边缘裁剪，也能打码。</source>
+        <translation>已暫停，把滑鼠移回選取區域繼續捲動。截夠了可點「複製」。
+點「編輯」（Enter）後，可拖動圖片邊緣裁剪，也能打碼。</translation>
     </message>
     <message>
         <source>这个程序以管理员身份运行，请手动滚动，滚完点“编辑”或“复制”</source>
@@ -5031,6 +5025,77 @@
     <message>
         <source>加入拼图</source>
         <translation>加入拼圖</translation>
+    </message>
+</context>
+<context>
+    <name>ws::capture::PinTranslateBar</name>
+    <message>
+        <source>自动</source>
+        <translation>自動</translation>
+    </message>
+    <message>
+        <source>中文</source>
+        <translation>中文</translation>
+    </message>
+    <message>
+        <source>英文</source>
+        <translation>英文</translation>
+    </message>
+    <message>
+        <source>日文</source>
+        <translation>日文</translation>
+    </message>
+    <message>
+        <source>韩文</source>
+        <translation>韓文</translation>
+    </message>
+    <message>
+        <source>法文</source>
+        <translation>法文</translation>
+    </message>
+    <message>
+        <source>德文</source>
+        <translation>德文</translation>
+    </message>
+    <message>
+        <source>西文</source>
+        <translation>西文</translation>
+    </message>
+    <message>
+        <source>俄文</source>
+        <translation>俄文</translation>
+    </message>
+    <message>
+        <source>原文</source>
+        <translation>原文</translation>
+    </message>
+    <message>
+        <source>译文</source>
+        <translation>譯文</translation>
+    </message>
+    <message>
+        <source>正在翻译…</source>
+        <translation>正在翻譯…</translation>
+    </message>
+    <message>
+        <source>翻译失败</source>
+        <translation>翻譯失敗</translation>
+    </message>
+    <message>
+        <source>设置翻译…</source>
+        <translation>設定翻譯…</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>复制</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>对照</source>
+        <translation>對照</translation>
     </message>
 </context>
 <context>

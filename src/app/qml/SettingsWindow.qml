@@ -97,7 +97,8 @@ Window {
     readonly property int keysListTab: 1 // 快捷键 › 按键一览
     readonly property int keysSyntaxTab: 2 // 快捷键 › 搜索语法 (GitHub #516): made as 按键一览's sections, after them
     // What opens the search box and the clipboard now, "" for nothing set (按键一览, 功能一览).
-    readonly property string openKeys: [editor.doubleCtrl && editor.doubleTapAction === "launcher" ? qsTr("双击 %1").arg(tapKey) : "", editor.hotkey, editor.taskbarWinS ? "Win+S" : ""].filter(keys => keys.length > 0).join(" / ")
+    readonly property string launcherKey: HotkeyRule.launcherLabel(editor.hotkey)
+    readonly property string openKeys: [editor.doubleCtrl && editor.doubleTapAction === "launcher" ? qsTr("双击 %1").arg(tapKey) : "", launcherKey, editor.taskbarWinS ? "Win+S" : ""].filter(keys => keys.length > 0).join(" / ")
     readonly property string clipboardOpenKeys: [editor.doubleCtrl && editor.doubleTapAction === "clipboard" ? qsTr("双击 %1").arg(tapKey) : "", editor.clipboardTapInForce ? qsTr("双击 %1").arg(editor.clipboardTapInForce) : "", editor.clipboardWinV ? "Win+V" : "", editor.clipboardHotkey].filter(keys => keys.length > 0).join(" / ")
     // 按键一览: every shortcut of the search box and the clipboard (Shortcuts),
     // in sections [{title, note, rows: [{keys, text, setting}]}].
@@ -1574,6 +1575,10 @@ Window {
     // wrote it); after 索引方式 changed the rights it runs with, that row.
     function place() { return pages[currentPage].id + "," + currentTab }
     function showPlace(where) {
+        if (where === "pluginStorage") {
+            showPart(generalPage, "pluginStorageRow")
+            return
+        }
         if (where === "indexAccess") {
             goTo(part(scopePage, "indexAccessRow"))
             return
@@ -2507,7 +2512,7 @@ Window {
                 host: settingsContext
                 content: Component { SettingsPage {
                     host: settingsContext
-                    parts: ({ proxyRow: proxyRow, rendererRow: rendererRow, indexFolderRow: indexFolderRow })
+                    parts: ({ proxyRow: proxyRow, rendererRow: rendererRow, indexFolderRow: indexFolderRow, pluginStorageRow: pluginStorageRow })
                     onResetForReopen: resetButton.confirming = false
             // <page general>
             SettingsSection {
@@ -2610,7 +2615,9 @@ Window {
 
                 SettingRow {
                     title: qsTr("开机时自动启动")
-                    keywords: qsTr("自启;开机启动;启动;后台;登录;autostart;startup").split(";")
+                    description: qsTr("登录 Windows 后在后台运行，不弹出搜索框")
+                    tip: qsTr("完成首次引导后，如需手动静默启动，在快捷方式的“目标”末尾加一个空格和 --background，参数放在引号外。")
+                    keywords: qsTr("自启;开机启动;启动;后台;登录;autostart;startup;静默启动;后台启动;--background").split(";")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -3207,6 +3214,11 @@ Window {
                     ]
                 }
 
+                PluginStorageRow {
+                    id: pluginStorageRow
+                    editor: window.editor
+                }
+
                 SettingRow {
                     title: qsTr("数据文件夹")
                     keywords: qsTr("日志;记录;log;AppData").split(";")
@@ -3541,9 +3553,11 @@ Window {
                 SettingRow {
                     id: hotkeyRow
                     title: qsTr("快捷键")
-                    keywords: qsTr("热键;组合键;搜索框;hotkey;shortcut").split(";")
-                    values: [window.editor.hotkey]
-                    description: qsTr("打开搜索框的组合键，例如 Alt+Space")
+                    keywords: qsTr("热键;组合键;搜索框;hotkey;shortcut").split(";").concat(["Copilot"])
+                    values: [window.launcherKey, window.editor.hotkey]
+                    description: window.launcherKey === "Copilot" && !window.editor.hotkeyError
+                                 ? qsTr("清除快捷键后，Copilot 键恢复原来的功能")
+                                 : qsTr("打开搜索框的组合键，例如 Alt+Space")
 
                     FlatButton {
                         dpr: window.dpr
@@ -3554,7 +3568,7 @@ Window {
                     }
                     HotkeyRecorder {
                         id: hotkeyRecorder
-                        hotkey: window.editor.hotkey
+                        hotkey: window.launcherKey
                         onRecorded: (hotkey) => window.editor.hotkey = hotkey
                     }
 
@@ -3689,8 +3703,8 @@ Window {
                     iconName: "folder-open"
                     title: qsTr("文件夹菜单快捷键")
                     description: window.editor.folderMenuHotkey.length > 0
-                                 ? qsTr("当前为 %1 · 在文件管理器或对话框中弹出常用文件夹菜单").arg(window.editor.folderMenuHotkey)
-                                 : qsTr("未设置；也可在资源管理器或桌面空白处双击或按中键弹出")
+                                 ? qsTr("%1 · 在任意窗口打开文件夹菜单").arg(window.editor.folderMenuHotkey)
+                                 : qsTr("设好后，在任意窗口都能打开收藏的应用和文件夹")
                     destination: qsTr("系统整合 › 文件夹菜单")
                     targetPage: "integration"
                     targetPart: "folderMenuHotkeyRow"
@@ -6175,8 +6189,8 @@ Window {
 
                 SettingRow {
                     title: qsTr("显示“应用”标签")
-                    description: qsTr("在范围标签末尾增加应用图标网格页")
-                    keywords: qsTr("程序;应用;图标;网格;启动台;apps;grid;launchpad").split(";")
+                    description: qsTr("只搜应用。从“全部”按 Shift+Tab 切换。要看所有应用，选下方的“全部”")
+                    keywords: qsTr("程序;应用;图标;网格;启动台;只搜应用;只搜程序;快速启动程序;应用启动器;apps;grid;launchpad").split(";")
                     ToggleSwitch {
                         objectName: "appsTabToggle"
                         dpr: window.dpr
@@ -7273,9 +7287,10 @@ Window {
                         trayLeftActionRow: trayLeftActionRow,
                         trayMiddleActionRow: trayMiddleActionRow
                     })
-                    recordingHotkey: folderMenuHotkeyRecorder.recording
+                    recordingHotkey: folderMenuHotkeyRecorder.recording || dialogJumpRecorder.recording
                     onResetForReopen: {
                         folderMenuHotkeyRecorder.stop()
+                        dialogJumpRecorder.stop()
                         taskbarButtonRow.chosen = -1
                         opusMenuRow.confirming = false
                         opusMenuRow.copied = false
@@ -7647,7 +7662,7 @@ Window {
                     title: qsTr("其他文件管理器的命令")
                     keywords: qsTr("文件管理器;自定义;命令;命令行;其他;Tessoa;custom;command").split(";")
                     description: qsTr("命令里的 {path} 会替换为完整路径（自动加引号）")
-                    tip: qsTr("自定义文件管理器不支持读取当前正在显示的文件夹：对话框 Ctrl+G 与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles")
+                    tip: qsTr("自定义文件管理器不支持读取当前正在显示的文件夹：对话框跳转与搜索框建议仅支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke、Tessoa 和 Rustyfiles")
                     values: [window.editor.fileManagerOpenCommand, window.editor.fileManagerRevealCommand]
 
                     body: [
@@ -8403,11 +8418,14 @@ Window {
                     // Shown with the double click off too: the hotkey alone
                     // brings the menu (GitHub #25).
                     title: qsTr("用快捷键弹出文件夹菜单")
-                    keywords: qsTr("快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu").split(";")
+                    stackControl: controlRoom - folderMenuHotkeyRecorder.implicitWidth - clearFolderMenuHotkey.implicitWidth - 8 < 240
+                    description: qsTr("在其他窗口也能打开收藏的应用和文件夹，再按一次收起菜单")
+                    keywords: qsTr("快捷键;热键;组合键;文件夹菜单;收藏;最近;对话框;Directory Opus;Total Commander;XYplorer;Pulse;OneCommander;Arke;hotkey;folder menu;快速启动;快捷启动;收藏菜单").split(";")
                     values: [window.editor.folderMenuHotkey]
                     tip: qsTr("支持资源管理器、桌面、Directory Opus、Total Commander、XYplorer、OneCommander、Arke 及“打开/另存为”对话框（在当前窗口跳转）；在 Pulse 中交给 Pulse 处理；在其他窗口中用默认文件管理器打开。再按一次关闭")
 
                     FlatButton {
+                        id: clearFolderMenuHotkey
                         dpr: window.dpr
                         visible: window.editor.folderMenuHotkey.length > 0 && !folderMenuHotkeyRecorder.recording
                         flat: true
@@ -8439,14 +8457,36 @@ Window {
                 glyph: "\uE8E5"
 
                 SettingRow {
-                    title: qsTr("Ctrl+G 转到文件管理器的文件夹")
-                    keywords: qsTr("跳转;转到;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump").split(";")
-                    tip: qsTr("在“打开/另存为”对话框按 Ctrl+G 转到文件管理器当前文件夹。支持资源管理器、Total Commander、Directory Opus、XYplorer、Pulse、OneCommander、Arke（0.11+）、Tessoa（0.22+）和 Rustyfiles；多个窗口或标签时连按 Ctrl+G 切换")
+                    title: qsTr("转到文件管理器的文件夹")
+                    values: [window.editor.dialogJumpHotkey, "Ctrl+G"]
+                    keywords: qsTr("跳转;转到;快捷键;对话框;另存为;打开文件;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles;jump").split(";")
+                    tip: qsTr("在“打开/另存为”对话框按 %1 转到文件管理器当前文件夹，连按可切换窗口或标签。录制时按退格键恢复 Ctrl+G，按 Esc 取消。").arg(window.editor.dialogJumpHotkey)
+
+                    HotkeyRecorder {
+                        id: dialogJumpRecorder
+                        objectName: "dialogJumpRecorder"
+                        visible: window.editor.dialogJump
+                        hotkey: window.editor.dialogJumpHotkey
+                        onRecorded: hotkey => {
+                            // Restore suspended shortcuts before checking who owns the chord.
+                            dialogJumpRecorder.stop()
+                            window.editor.dialogJumpHotkey = hotkey
+                        }
+                    }
 
                     ToggleSwitch {
                         dpr: window.dpr
                         checked: window.editor.dialogJump
                         onToggled: (on) => window.editor.dialogJump = on
+                    }
+
+                    body: Text {
+                        visible: window.editor.dialogJumpHotkeyError.length > 0
+                        width: parent.width
+                        text: window.editor.dialogJumpHotkeyError
+                        color: Theme.danger
+                        font.pixelSize: Theme.fontCaption
+                        wrapMode: Text.Wrap
                     }
                 }
 
@@ -8620,7 +8660,8 @@ Window {
                     title: qsTr("在这些程序的对话框里停用")
                     keywords: qsTr("排除;黑名单;程序;对话框;exe").split(";")
                     values: window.editor.dialogBarExcludedApps
-                    description: qsTr("不显示搜索框也不自动跳转，Ctrl+G 照常可用")
+                    description: window.editor.dialogJump ? qsTr("不显示搜索框也不自动跳转，%1 照常可用").arg(window.editor.dialogJumpHotkey)
+                                                          : qsTr("不显示搜索框也不自动跳转")
 
                     body: Flow {
                         width: parent.width
@@ -10166,7 +10207,9 @@ Window {
                 lockedElsewhere: pluginDevSection.lockedRows
                 onDetailToggled: (open) => window.pluginDetailToggled(open, 0)
                 onSettingRequested: (which) => {
-                    if (which === "dropPie")
+                    if (which === "pluginStorage")
+                        window.showPart(window.generalPage, "pluginStorageRow")
+                    else if (which === "dropPie")
                         window.showPart(window.favoritesPage, "dropPieRow")
                     else
                         window.showPart(window.integrationPage, which === "folderMenu" ? "folderMenuRow"

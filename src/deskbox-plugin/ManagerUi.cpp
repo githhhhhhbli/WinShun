@@ -143,8 +143,8 @@ Json::Array buildBoxesTab(const LayoutState& layout, const ManagerState& ui, Lan
     });
 
     if (ui.panel == "add_folder") {
-        values["folder_title"] = "";
-        values["folder_path"] = layout.nativeDesktop ? "" : "%DESKTOP%";
+        values["folder_title"] = ui.folderDraft ? ui.folderDraft->title : "";
+        values["folder_path"] = ui.folderDraft ? ui.folderDraft->path : (layout.nativeDesktop ? "" : "%DESKTOP%");
         children.push_back(Json::Object {
             {"type", "card"},
             {"title", zh ? "新建真实文件夹映射盒子" : "New Folder Portal Box"},
@@ -262,11 +262,11 @@ Json::Array buildOrganizeTab(const LayoutState& layout, const ManagerState& ui, 
     children.push_back(Json::Object {{"type", "row"}, {"spacing", 8}, {"wrap", true}, {"children", Json(std::move(actionRow))}});
 
     if (ui.panel == "add_rule") {
-        values["rule_name"] = "";
-        values["rule_source"] = "%DESKTOP%";
-        values["rule_target"] = "";
-        values["rule_exts"] = "";
-        values["rule_pattern"] = "";
+        values["rule_name"] = ui.ruleDraft ? ui.ruleDraft->name : "";
+        values["rule_source"] = ui.ruleDraft ? ui.ruleDraft->source : "%DESKTOP%";
+        values["rule_target"] = ui.ruleDraft ? ui.ruleDraft->target : "";
+        values["rule_exts"] = ui.ruleDraft ? ui.ruleDraft->exts : "";
+        values["rule_pattern"] = ui.ruleDraft ? ui.ruleDraft->pattern : "";
         children.push_back(Json::Object {
             {"type", "card"},
             {"title", zh ? "新增自动归类规则" : "Add Organize Rule"},
@@ -385,6 +385,7 @@ Json::Array buildBackupsTab(const LayoutState& layout, const ManagerState& ui, c
     const bool zh = lang != Lang::En;
 
     values["global_privacy"] = layout.privacyMode;
+    values["external_folders"] = layout.externalFolders;
     values["box_opacity"] = std::clamp(ui.boxOpacityPct, 0, 100);
     values["box_blur"] = std::clamp(ui.boxBlurPct, 0, 100);
 
@@ -424,6 +425,11 @@ Json::Array buildBackupsTab(const LayoutState& layout, const ManagerState& ui, c
                     {"type", "slider"}, {"id", "box_blur"},
                     {"min", 0}, {"max", 100}, {"step", 5}, {"unit", "%"}, {"live", true},
                 }}}),
+            Json(Json::Object {{"type", "settingRow"},
+                {"title", tr(lang, "用文件管理器打开子文件夹", "用檔案管理員開啟子資料夾", "Open subfolders in file manager")},
+                {"description", tr(lang, "双击或按 Enter 时，盒子留在原处", "雙擊或按 Enter 時，盒子留在原處",
+                    "Applies to double-click and Enter")},
+                {"control", Json::Object {{"type", "toggle"}, {"id", "external_folders"}}}}),
             Json(Json::Object {{"type", "settingRow"},
                 {"title", tr(lang, "隐私遮蔽", "隱私遮蔽", "Privacy shield")},
                 {"description", tr(lang, "隐藏所有盒子里的文件名和缩略图", "隱藏所有盒子中的檔名和縮圖", "Hide filenames and thumbnails in all boxes")},
@@ -569,7 +575,7 @@ Json buildManagerWindow(const LayoutState& layout, const ManagerState& ui,
         {"height", 580},
         {"minWidth", 500},
         {"minHeight", 460},
-        {"scrollable", ui.panel != "none" || ui.activeTab == "backups" || conflicts.any() || !ui.noticeText.empty()},
+        {"scrollable", true},
         {"body", Json(std::move(body))},
         {"values", Json(std::move(values))},
         {"footer", Json::Object {{"text", footer}}},

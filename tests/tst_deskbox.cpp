@@ -1066,6 +1066,30 @@ private slots:
         }
     }
 
+    void shellTransferRejectsIncompleteBatch()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto root = std::filesystem::path(QDir::toNativeSeparators(temp.path()).toStdWString());
+        const auto box = root / L"box";
+        const auto file = root / L"sample.txt";
+        QVERIFY(std::filesystem::create_directory(box));
+        QVERIFY(writeBytes(file, "fixture"));
+        QVERIFY(SUCCEEDED(::OleInitialize(nullptr)));
+        const auto cleanup = qScopeGuard([] { ::OleUninitialize(); });
+        // A shortcut disappeared after the drag began. Do not move the rest
+        // and claim the entire drop succeeded. Clipboard paste uses this too.
+        const FilePaths batch {file.wstring(), (root / L"gone.lnk").wstring()};
+        QVERIFY(!shellTransferFiles(batch, box.wstring(), false));
+        QVERIFY(!shellTransferFiles(batch, box.wstring(), true));
+        QVERIFY(!shellTrashFiles(batch));
+        QVERIFY(std::filesystem::exists(file));
+        QVERIFY(std::filesystem::is_empty(box));
+        QVERIFY(shellTransferFiles({file.wstring()}, box.wstring(), true));
+        QVERIFY(std::filesystem::exists(box / file.filename()));
+        QVERIFY(std::filesystem::exists(file));
+    }
+
     void shellSingleDragImage()
     {
         QTemporaryDir temp;
@@ -1272,6 +1296,200 @@ private slots:
         }
     }
 
+    void desktopClickAndBoxClickKeepAppsAboveBoxes()
+    {
+        // Reproduces #894 with offscreen test windows (never touching Explorer):
+        // Clicking the desktop activates its host (which keeps itself at bottom)
+        // while Win32 tries to raise all owned boxes above open apps. Clicking
+        // one box afterward used to drop only that box below the app, sandwiching
+        // the app between sibling boxes.
+        constexpr UINT kRestoreMsg = WM_APP + 10;
+        struct Harness {
+            HWND desktop = nullptr;
+            bool inWinD = false;
+            bool reconciling = false;
+            std::vector<HWND> boxes;
+            std::vector<HWND> pending;
+
+            void reconcile()
+            {
+                if (reconciling)
+                    return;
+                reconciling = true;
+                keepBoxesAboveDesktop(boxes, pending, desktop);
+                reconciling = false;
+            }
+        } harness;
+
+        auto deskProc = [](HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) -> LRESULT {
+            auto* h = reinterpret_cast<Harness*>(::GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+            if (msg == WM_NCCREATE) {
+                ::SetWindowLongPtrW(hwnd, GWLP_USERDATA,
+                    reinterpret_cast<LONG_PTR>(reinterpret_cast<const CREATESTRUCTW*>(lp)->lpCreateParams));
+                return TRUE;
+            }
+            if (h && msg == WM_WINDOWPOSCHANGING) {
+                auto& pos = *reinterpret_cast<WINDOWPOS*>(lp);
+                // Outside Win+D, Explorer's Progman keeps itself at HWND_BOTTOM on click.
+                if (!h->inWinD && !(pos.flags & SWP_NOACTIVATE))
+                    pos.hwndInsertAfter = HWND_BOTTOM;
+                return 0;
+            }
+            return ::DefWindowProcW(hwnd, msg, wp, lp);
+        };
+        auto boxProc = [](HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) -> LRESULT {
+            auto* h = reinterpret_cast<Harness*>(::GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+            if (msg == WM_NCCREATE) {
+                ::SetWindowLongPtrW(hwnd, GWLP_USERDATA,
+                    reinterpret_cast<LONG_PTR>(reinterpret_cast<const CREATESTRUCTW*>(lp)->lpCreateParams));
+                return TRUE;
+            }
+            if (!h)
+                return ::DefWindowProcW(hwnd, msg, wp, lp);
+            if (msg == kRestoreMsg) {
+                std::erase(h->pending, hwnd);
+                if (!h->reconciling) {
+                    h->reconciling = true;
+                    positionAboveDesktop(hwnd, h->desktop);
+                    keepBoxesAboveDesktop(h->boxes, h->pending, h->desktop);
+                    h->reconciling = false;
+                }
+                return 0;
+            }
+            if (msg == WM_WINDOWPOSCHANGING) {
+                auto& pos = *reinterpret_cast<WINDOWPOS*>(lp);
+                if (handleBoxWindowPosChanging(hwnd, pos, false, kRestoreMsg))
+                    h->pending.push_back(hwnd);
+                return 0;
+            }
+            if (msg == WM_WINDOWPOSCHANGED) {
+                const auto& pos = *reinterpret_cast<const WINDOWPOS*>(lp);
+                if (!h->reconciling) {
+                    h->reconciling = true;
+                    handleBoxWindowPosChanged(hwnd, pos, false, h->boxes, h->pending, h->desktop);
+                    h->reconciling = false;
+                }
+            }
+            return ::DefWindowProcW(hwnd, msg, wp, lp);
+        };
+
+        const HINSTANCE inst = ::GetModuleHandleW(nullptr);
+        WNDCLASSW deskWc {};
+        deskWc.lpfnWndProc = deskProc;
+        deskWc.hInstance = inst;
+        deskWc.lpszClassName = L"WinShunTestDesk894";
+        ::RegisterClassW(&deskWc);
+        WNDCLASSW boxWc {};
+        boxWc.lpfnWndProc = boxProc;
+        boxWc.hInstance = inst;
+        boxWc.lpszClassName = L"WinShunTestBox894";
+        ::RegisterClassW(&boxWc);
+
+        auto makeOffscreen = [&](LPCWSTR cls) {
+            return ::CreateWindowExW(WS_EX_TOOLWINDOW, cls, L"", WS_POPUP,
+                -30000, -30000, 40, 40, nullptr, nullptr, inst, &harness);
+        };
+        HWND desktop = makeOffscreen(deskWc.lpszClassName);
+        HWND boxA = makeOffscreen(boxWc.lpszClassName);
+        HWND boxB = makeOffscreen(boxWc.lpszClassName);
+        HWND boxC = makeOffscreen(boxWc.lpszClassName);
+        HWND app = ::CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP,
+            -30000, -30000, 40, 40, nullptr, nullptr, inst, nullptr);
+        harness.desktop = desktop;
+        harness.boxes = {boxA, boxB, boxC};
+        const auto cleanup = qScopeGuard([&] {
+            ::DestroyWindow(app);
+            ::DestroyWindow(boxC);
+            ::DestroyWindow(boxB);
+            ::DestroyWindow(boxA);
+            ::DestroyWindow(desktop);
+            ::UnregisterClassW(boxWc.lpszClassName, inst);
+            ::UnregisterClassW(deskWc.lpszClassName, inst);
+        });
+        QVERIFY(desktop && boxA && boxB && boxC && app);
+
+        auto pump = [] {
+            MSG msg {};
+            while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                ::TranslateMessage(&msg);
+                ::DispatchMessageW(&msg);
+            }
+        };
+        auto zOrderAbove = [](HWND upper, HWND lower) {
+            for (HWND cur = ::GetWindow(upper, GW_HWNDNEXT); cur; cur = ::GetWindow(cur, GW_HWNDNEXT)) {
+                if (cur == lower)
+                    return true;
+            }
+            return false;
+        };
+
+        ::ShowWindow(desktop, SW_SHOWNOACTIVATE);
+        ::ShowWindow(app, SW_SHOWNOACTIVATE);
+        constexpr UINT placeFlags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+        QVERIFY(::SetWindowPos(desktop, app, 0, 0, 0, 0, placeFlags));
+        harness.reconciling = true;
+        for (HWND box : harness.boxes) {
+            positionAboveDesktop(box, desktop);
+            ::SetWindowPos(box, nullptr, 0, 0, 0, 0,
+                SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+        }
+        harness.reconciling = false;
+        ::SetActiveWindow(app);
+        pump();
+
+        // Popup/dialog ownership must detach from desktop-owned boxes, but keep detached Peek boxes.
+        QCOMPARE(detachedPopupOwner(boxA), HWND(nullptr));
+        QCOMPARE(detachedPopupOwner(app), app);
+
+        // 1. Clicking the desktop must NOT lift any box above the application.
+        ::SetActiveWindow(desktop);
+        pump();
+        for (HWND box : harness.boxes) {
+            QVERIFY2(zOrderAbove(app, box), "box jumped above app after clicking desktop");
+            QVERIFY2(zOrderAbove(box, desktop), "box fell behind desktop");
+            QCOMPARE(::GetWindow(box, GW_OWNER), desktop);
+        }
+        // Relative order of sibling boxes is preserved.
+        QVERIFY(zOrderAbove(boxA, boxB));
+        QVERIFY(zOrderAbove(boxB, boxC));
+
+        // 2. Clicking one box ("随手记") right after clicking desktop must keep ALL boxes below app.
+        ::SetActiveWindow(boxC);
+        pump();
+        for (HWND box : harness.boxes) {
+            QVERIFY2(zOrderAbove(app, box), "box jumped above app after clicking box");
+            QVERIFY2(zOrderAbove(box, desktop), "box fell behind desktop after clicking box");
+            QCOMPARE(::GetWindow(box, GW_OWNER), desktop);
+        }
+
+        // 3. Win+D raises desktop and all boxes above the app together.
+        harness.inWinD = true;
+        QVERIFY(::SetWindowPos(desktop, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE));
+        harness.inWinD = false;
+        pump();
+        QVERIFY(zOrderAbove(desktop, app));
+        for (HWND box : harness.boxes)
+            QVERIFY2(zOrderAbove(box, desktop), "box fell behind desktop on Win+D");
+
+        // 4. Clicking a box during Win+D keeps it above the raised desktop without becoming its last active popup.
+        ::SetActiveWindow(boxC);
+        pump();
+        QCOMPARE(::GetLastActivePopup(desktop), desktop);
+        for (HWND box : harness.boxes) {
+            QVERIFY(zOrderAbove(box, desktop));
+            QCOMPARE(::GetWindow(box, GW_OWNER), desktop);
+        }
+
+        // 5. Lowering desktop back (even with SWP_NOOWNERZORDER) + foreground reconciliation returns all boxes below app.
+        QVERIFY(::SetWindowPos(desktop, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER));
+        pump();
+        harness.reconcile();
+        for (HWND box : harness.boxes) {
+            QVERIFY2(zOrderAbove(app, box), "box stayed above app after desktop lowered");
+            QVERIFY(zOrderAbove(box, desktop));
+        }
+    }
+
     void systemMenuOpenLeavesThePluginJob()
     {
         // Never invoke a real file association in a regression test. An
@@ -1307,6 +1525,30 @@ private slots:
         QVERIFY(!menu->invoked);
         QCOMPARE(request.invoke(menu.Get(), 9, 0), DesktopMenu::State::Invoked);
         QVERIFY(menu->invoked);
+    }
+
+    void folderMenuDistinguishesExternalOpenFromEnter()
+    {
+        RenderState state;
+        state.box.tabs.push_back(Tab {.kind = BoxKind::Folder});
+        const FileEntry folder {.isFolder = true};
+        const auto entries = ItemMenu::entries(Lang::Zh, state, folder);
+        QCOMPARE(entries.front().id, int(ItemMenu::kOpen));
+        QVERIFY(entries.front().shortcut.empty());
+        QCOMPARE(entries.front().text, std::wstring(L"在文件管理器中打开"));
+        const auto hasEnter = [&](const FileEntry& entry) {
+            return ItemMenu::entries(Lang::En, state, entry).front().shortcut == L"Enter";
+        };
+        QVERIFY(hasEnter(FileEntry {}));
+        state.externalFolders = true;
+        QVERIFY(hasEnter(folder));
+        QCOMPARE(ItemMenu::entries(Lang::Zh, state, folder).front().text, std::wstring(L"在文件管理器中打开"));
+        state.externalFolders = false;
+        state.desktopIcon = true;
+        QVERIFY(hasEnter(folder));
+        state.desktopIcon = false;
+        state.box.tabs.front().kind = BoxKind::Smart;
+        QVERIFY(hasEnter(folder));
     }
 
     void desktopMenuDismissal()
@@ -1704,7 +1946,9 @@ private slots:
         ManagerState ui;
         const auto win = buildManagerWindow(layout, ui, {}, {}, Lang::Zh);
         QCOMPARE(win["id"].toString(), std::string("main"));
-        QCOMPARE(win["scrollable"].toBool(), false);
+        // Manager window stays scrollable from open so small screens and inline
+        // forms (like Add Organize Rule) always scroll even on older WinShun hosts.
+        QCOMPARE(win["scrollable"].toBool(), true);
         QVERIFY(win["body"].isArray());
         QVERIFY(!win["body"].toArray().empty());
 
@@ -1734,11 +1978,25 @@ private slots:
         // Manager includes live opacity & frosted blur sliders in the Display & Backups tab.
         QCOMPARE(win["values"]["box_opacity"].toInt(-1), 72);
         QCOMPARE(win["values"]["box_blur"].toInt(-1), 60);
+        QVERIFY(win["values"]["external_folders"].isBool());
+        QVERIFY(!win["values"]["external_folders"].toBool());
 
-        // Form panels switch scrollable=true so tall forms never clip at minHeight.
+        // Form panels keep scrollable=true and preserve drafts on validation errors.
         ui.panel = "add_smart";
         const auto formWin = buildManagerWindow(layout, ui, {}, {}, Lang::Zh);
         QCOMPARE(formWin["scrollable"].toBool(), true);
+
+        ui.activeTab = "organize";
+        ui.panel = "add_rule";
+        ui.ruleDraft = RuleDraft {.name = "发票", .source = "D:\\Desktop", .target = "发票归档", .exts = "pdf", .pattern = "*发票*"};
+        const auto ruleWin = buildManagerWindow(layout, ui, {}, {}, Lang::Zh);
+        QCOMPARE(ruleWin["scrollable"].toBool(), true);
+        QCOMPARE(ruleWin["values"]["rule_name"].toString(), std::string("发票"));
+        QCOMPARE(ruleWin["values"]["rule_source"].toString(), std::string("D:\\Desktop"));
+        QCOMPARE(ruleWin["values"]["rule_target"].toString(), std::string("发票归档"));
+        QCOMPARE(ruleWin["values"]["rule_exts"].toString(), std::string("pdf"));
+        QCOMPARE(ruleWin["values"]["rule_pattern"].toString(), std::string("*发票*"));
+        ui.ruleDraft.reset();
         ui.panel = "none";
 
         ui.activeTab = "backups";
@@ -2174,6 +2432,7 @@ private slots:
         QTest::addColumn<bool>("category");
         QTest::addColumn<QString>("extension");
         QTest::newRow("mapped") << false << u"lnk"_s;
+        QTest::newRow("subfolder") << false << u"folder"_s;
         QTest::newRow("custom-storage") << true << u"lnk"_s;
         for (const auto* ext : {"docx", "xlsx", "exe", "url"})
             QTest::newRow(ext) << true << QString::fromLatin1(ext);
@@ -2191,7 +2450,9 @@ private slots:
         const auto path = files / (L"Sample App." + extension.toStdWString());
         Microsoft::WRL::ComPtr<IShellLinkW> link;
         Microsoft::WRL::ComPtr<IPersistFile> persist;
-        if (extension == u"lnk") {
+        if (extension == u"folder") {
+            QVERIFY(writeBytes(path / L"inside.txt", {}));
+        } else if (extension == u"lnk") {
             QVERIFY(SUCCEEDED(::CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link))));
             QVERIFY(SUCCEEDED(link->SetPath(QString::fromUtf8(WINSHUN_DESKBOX_EXE).toStdWString().c_str())));
             QVERIFY(SUCCEEDED(link->SetArguments((L"--preview \"" + (root / L"images").wstring() + L"\"").c_str())));
@@ -2223,9 +2484,9 @@ private slots:
             {u"dataDir"_s, temp.path()}, {u"pluginDir"_s, temp.path()},
             {u"settings"_s, QJsonObject {{u"boxBlur"_s, 0}}},
         }).contains(u"result"_s));
-        const auto findBox = [&]() -> HWND {
+        const auto findWindow = [&](const wchar_t* cls = L"WinShunDeskBoxWindow") -> HWND {
             HWND h = nullptr;
-            while ((h = ::FindWindowExW(nullptr, h, L"WinShunDeskBoxWindow", nullptr))) {
+            while ((h = ::FindWindowExW(nullptr, h, cls, nullptr))) {
                 DWORD pid = 0;
                 ::GetWindowThreadProcessId(h, &pid);
                 if (pid == static_cast<DWORD>(proc.processId()) && ::IsWindowVisible(h))
@@ -2233,10 +2494,8 @@ private slots:
             }
             return nullptr;
         };
-        QTRY_VERIFY(findBox());
-        HWND hwnd = findBox();
-        ::SendMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 0);
-        ::SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 0);
+        QTRY_VERIFY(findWindow());
+        HWND hwnd = findWindow();
         const auto expected = QDir::toNativeSeparators(QString::fromStdWString(path.wstring()));
         const auto expectOpen = [&](const QString& target) {
             QJsonObject open;
@@ -2254,12 +2513,52 @@ private slots:
             proc.write(QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n');
             proc.waitForBytesWritten();
         };
-        expectOpen(expected);
         const auto doubleClick = [&] {
             const int dpi = ::GetDpiForWindow(hwnd);
             ::SendMessageW(hwnd, WM_LBUTTONDBLCLK, MK_LBUTTON,
                 MAKELPARAM(::MulDiv(40, dpi, 96), ::MulDiv(70, dpi, 96)));
         };
+        if (extension == u"folder") {
+            // The menu opens this folder externally and leaves the box at its root.
+            const int dpi = ::GetDpiForWindow(hwnd);
+            QVERIFY(::PostMessageW(hwnd, WM_RBUTTONUP, 0, MAKELPARAM(::MulDiv(40, dpi, 96), ::MulDiv(70, dpi, 96))));
+            HWND menu = nullptr;
+            QTRY_VERIFY((menu = findWindow(L"WinShunDeskBoxMenu")) != nullptr);
+            const int menuDpi = ::GetDpiForWindow(menu);
+            QVERIFY(::PostMessageW(menu, WM_LBUTTONUP, 0, MAKELPARAM(::MulDiv(55, menuDpi, 96), ::MulDiv(28, menuDpi, 96))));
+            expectOpen(expected);
+            // #908: opt in through the manager. Both activation paths leave
+            // the box at its root, and switching back restores browsing.
+            const auto setExternal = [&](bool enabled, int seq) {
+                const QJsonObject event {{u"windowId"_s, u"main"_s}, {u"type"_s, u"change"_s},
+                    {u"id"_s, u"external_folders"_s}, {u"value"_s, enabled}};
+                proc.write(QJsonDocument(QJsonObject {{u"jsonrpc"_s, u"2.0"_s}, {u"method"_s, u"ui/event"_s},
+                    {u"params"_s, event}}).toJson(QJsonDocument::Compact) + '\n');
+                QVERIFY(rpcCall(proc, seq, u"trayMenu"_s, {}).contains(u"result"_s));
+                const auto saved = loadLayoutFile(root / L"layout.json");
+                QVERIFY(saved);
+                const auto spec = buildManagerWindow(*saved, ManagerState {.activeTab = "backups"}, {}, {}, Lang::En);
+                QCOMPARE(spec["values"]["external_folders"].toBool(!enabled), enabled);
+            };
+            setExternal(true, 3);
+            if (QTest::currentTestFailed())
+                return;
+            doubleClick();
+            expectOpen(expected);
+            ::SendMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 0);
+            ::SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 0);
+            expectOpen(expected);
+            setExternal(false, 4);
+            // Double-click still browses in place. Enter now opens the file inside.
+            doubleClick();
+            ::SendMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 0);
+            ::SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 0);
+            expectOpen(expected + u"\\inside.txt"_s);
+            return;
+        }
+        ::SendMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 0);
+        ::SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 0);
+        expectOpen(expected);
         if (!link) {
             doubleClick();
             expectOpen(expected);
@@ -2584,6 +2883,87 @@ private slots:
         qInfo("Matcher filterAndSort (500 items, Pinyin 'bg', %zu hits): %.3f ms", matched, avgMatchMs);
         QCOMPARE(matched, 100u);
         QVERIFY2(avgMatchMs < 10.0, "Pinyin filterAndSort exceeded 10 ms budget");
+    }
+
+    void visibleIconsSurviveIdleAndOtherBoxes()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        BoxRenderer renderer;
+        QVERIFY(renderer.init());
+        Surface surface;
+        QVERIFY(surface.ensure(1200, 1200));
+        const Look look = lookOf({}, "dark", "zh", 88);
+        std::vector<HitZone> hits;
+        std::atomic<int> ready = 0;
+        IconCache cache([&] { ++ready; });
+        int missing = 0;
+        std::size_t bytes = 0;
+        std::weak_ptr<const IconBitmap> first;
+        const std::filesystem::path root(QDir::toNativeSeparators(temp.path()).toStdWString());
+        RenderState boxes[2];
+        for (auto& box : boxes) {
+            box.box.tabs.push_back(Tab {.id = "files", .kind = BoxKind::Folder});
+            box.iconProvider = [&](const FileEntry& entry, int size) {
+                auto icon = cache.getOrRequest(entry, size);
+                if (!icon) {
+                    ++missing;
+                } else {
+                    bytes += icon->pixels.size();
+                    if (entry.name == L"0.txt")
+                        first = icon;
+                }
+                return icon;
+            };
+            const int base = ready.load();
+            for (int i = base; i < base + 80; ++i) {
+                const auto name = std::to_wstring(i) + L".txt";
+                const auto path = root / name;
+                QVERIFY(writeBytes(path, {}));
+                box.visibleItems.push_back(FileEntry {name, path.wstring(), L"txt"});
+            }
+            QVERIFY(renderer.render(surface, look, 144, box, hits));
+            QCOMPARE(missing, 80);
+            QTRY_COMPARE_WITH_TIMEOUT(ready.load(), base + 80, 5000);
+            missing = 0;
+            bytes = 0;
+            QVERIFY(renderer.render(surface, look, 144, box, hits));
+            QCOMPARE(missing, 0);
+            qInfo("80 visible icons at 150%%: %zu bitmap bytes", bytes);
+
+            // The host discards all D2D resources and trims the shared Shell cache
+            // after 15 seconds. The first repaint must not show generic icons.
+            renderer.trimIdle();
+            cache.trimIdle();
+            for (auto& visible : boxes) {
+                if (visible.visibleItems.empty())
+                    continue;
+                missing = 0;
+                QVERIFY(renderer.render(surface, look, 144, visible, hits));
+                QCOMPARE(missing, 0);
+            }
+        }
+        // A single edit must not reload neighboring icons.
+        auto& changed = boxes[1].visibleItems.front();
+        QVERIFY(writeBytes(changed.fullPath, "new"));
+        changed.sizeBytes = 3;
+        QVERIFY(renderer.render(surface, look, 144, boxes[1], hits));
+        QCOMPARE(missing, 1);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.load(), 161, 5000);
+        boxes[0].box.collapsed = true;
+        QVERIFY(renderer.render(surface, look, 144, boxes[0], hits));
+        cache.trimIdle(0);
+        QVERIFY(first.expired());
+
+        QImage picture(512, 400, QImage::Format_RGB32);
+        picture.fill(Qt::blue);
+        const auto png = root / L"thumbnail.png";
+        QVERIFY(picture.save(QString::fromStdWString(png.wstring())));
+        const FileEntry image {L"thumbnail.png", png.wstring(), L"png"};
+        QVERIFY(!cache.getOrRequest(image, 52));
+        QTRY_COMPARE_WITH_TIMEOUT(ready.load(), 162, 5000);
+        const auto thumbnail = cache.getOrRequest(image, 52);
+        QVERIFY(thumbnail && thumbnail->width <= 52 && thumbnail->height <= 52);
     }
 
     void idleMemoryReclamationAndWatcher()

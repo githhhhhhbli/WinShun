@@ -884,6 +884,8 @@ void Host::setPluginSettings(const QString& id, const QJsonObject& settings)
     const auto it = m_plugins.find(id);
     if (it != m_plugins.end() && it->second->phase == Plugin::Phase::Ready && it->second->session)
         it->second->session->notify(u"settingsChanged"_s, {{u"settings"_s, pluginSettings(id)}});
+    if (const Entry* e = entry(id); e && e->manifest && e->manifest->searchPlaceholder)
+        emit placeholderSettingsChanged(id);
 }
 
 QString Host::dataDir(const QString& id) const
@@ -1260,6 +1262,7 @@ void Host::onRefresh(const QString& id)
 std::optional<Host::Report> Host::reportFrom(const QJsonObject& params)
 {
     Report report;
+    report.badge = std::clamp(params.value(u"badge"_s).toInt(), 0, 99);
     report.text = params.value(u"text"_s).toString().simplified().left(kReportText);
     if (report.text.isEmpty())
         return std::nullopt;
@@ -1455,7 +1458,8 @@ Runner::Spec Host::specFor(Plugin& p, const Entry& e, RunKind kind, const Pendin
             spec.env.push_back({u"TMP"_s, temp});
         }
     }
-    spec.env.push_back({u"WS_COMPONENTS_DIR"_s, QDir::toNativeSeparators(QDir(m_options.dataRoot).absoluteFilePath(u"../components"_s))});
+    spec.env.push_back({u"WS_COMPONENTS_DIR"_s, QDir::toNativeSeparators(m_options.profileDir.isEmpty()
+        ? QDir(m_options.dataRoot).absoluteFilePath(u"../components"_s) : QDir(m_options.profileDir).filePath(u"components"_s))});
     spec.env.push_back({u"WS_APP_DIR"_s, appDir});
     spec.env.push_back({u"WS_LOCALE"_s, m_options.locale});
     spec.env.push_back({u"WS_THEME"_s, m_options.theme});
