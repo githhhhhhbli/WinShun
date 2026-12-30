@@ -164,6 +164,7 @@ winshun_app_test(tst_contentpane 120 --preview-results --content-pane --renderer
 winshun_app_test(tst_spreadsheetpreview 60 --preview-results --spreadsheet-preview --renderer d3d11 --russian --size roomy --width 580)
 winshun_app_test(tst_hexpreviewui 60 --preview-results --hex-preview --renderer d3d11)
 winshun_app_test(tst_hexpreviewnarrow 60 --preview-results --hex-preview --renderer d3d11 --narrow --russian --size roomy)
+winshun_app_test(tst_previewvolume 45 --preview-results --audio-preview --volume-controls --renderer d3d11 --narrow)
 
 # ws plugin (GitHub #251), end to end: the real ws.exe against the real App,
 # isolated (--probe-runtime) and on a pipe of the probe's own, through the
@@ -176,6 +177,7 @@ winshun_app_test(tst_clipboardclear 90 --preview-results --clipboard-clear --ren
 winshun_app_test(tst_clipboardpaste 90 --preview-results --clipboard-hold-pick --renderer d3d11)
 winshun_app_test(tst_dialogjumprecorder 60 --preview-settings --dialog-jump-recorder --width 760 --renderer d3d11)
 winshun_app_test(tst_entryrecorder 90 --preview-settings --entry-recorder --width 760 --english --renderer d3d11)
+winshun_app_test(tst_contentformats 60 --preview-settings --content-formats --width 760 --renderer d3d11)
 
 winshun_test(tst_querysyntax LIBRARIES wscore)
 winshun_app_test(tst_namefilters 45 --preview-results --navigation-workflows --name-filters --narrow --renderer d3d11)
@@ -234,6 +236,7 @@ winshun_app_test(tst_keywordscope 90 --preview-results --keyword-scope --rendere
 # folder's window (a terminal opens there, GitHub #430). Nothing is opened in
 # the shell.
 winshun_app_test(tst_launcherfilters 90 --preview-results --file-type-folder --renderer d3d11)
+winshun_app_test(tst_emptyfooter 60 --preview-results --empty-footer --renderer d3d11)
 
 # First-run gating and draft/commit behavior in the real App and QML, with
 # temporary profiles and process-local HKCU redirection. No clipboard writes.
@@ -559,7 +562,7 @@ set_tests_properties(tst_appearance PROPERTIES ENVIRONMENT
 
 winshun_test(tst_contentmerge LIBRARIES wscore)
 winshun_test(tst_foldersearch LIBRARIES wscore)
-winshun_test(tst_core LIBRARIES wscore wsextract miniz)
+winshun_test(tst_core LIBRARIES wscore wsextract miniz DEPENDS WinShunExtract)
 # The file grew past the object-file format's 65 536 sections (a Debug compile
 # has no /GL to pack them): C1128 stopped the whole Debug build.
 target_compile_options(tst_core PRIVATE /bigobj)

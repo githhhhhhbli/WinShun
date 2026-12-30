@@ -4,6 +4,10 @@
 <context>
     <name>AnnotateLayer</name>
     <message>
+        <source>点数字选字号 · 点箭头看更多 · 滚轮微调</source>
+        <translation>Выберите размер. Стрелка открывает список, колесо меняет размер.</translation>
+    </message>
+    <message>
         <source>再按一次关掉 · 滚轮或 [ ] 改粗细 · H 隐藏工具条</source>
         <translation>Нажмите клавишу снова, чтобы выключить · колесо или [ ] — толщина · H скрывает панель инструментов</translation>
     </message>
@@ -127,6 +131,10 @@
     <message>
         <source>字号 %1</source>
         <translation>Размер шрифта %1</translation>
+    </message>
+    <message>
+        <source>更多字号，滚轮微调</source>
+        <translation>Другие размеры шрифта. Колесо мыши для точной настройки.</translation>
     </message>
     <message>
         <source>粗体</source>
@@ -812,10 +820,6 @@
         <translation>Чтение текста: откройте окно результатов</translation>
     </message>
     <message>
-        <source>识别文字：打开识别结果窗口（按 Shift+C 直接识别并复制）</source>
-        <translation>Чтение текста: открыть окно результатов (Shift+C — сразу скопировать)</translation>
-    </message>
-    <message>
         <source>识别表格</source>
         <translation>Чтение таблицы</translation>
     </message>
@@ -965,6 +969,10 @@
 </context>
 <context>
     <name>CaptureCodeMarks</name>
+    <message>
+        <source>Ctrl + 单击直接打开</source>
+        <translation>Ctrl + щелчок, чтобы открыть сразу</translation>
+    </message>
     <message>
         <source>二维码里的链接：%1</source>
         <translation>Ссылка в QR-коде: %1</translation>
@@ -1597,8 +1605,8 @@
         <translation>Восстанавливает полный экран, выделение и разметку прошлых снимков; выключение не затрагивает поиск по истории скриншотов</translation>
     </message>
     <message>
-        <source>复位：恢复原大小；收起：缩成小方块，单击再展开。贴图快捷键见“按键”分类</source>
-        <translation>Сброс: исходный размер. Свернуть: уменьшает до плитки (клик разворачивает). Клавиши см. во вкладке «Клавиши»</translation>
+        <source>复位会恢复原大小，收起会缩成小块。开启下方的自动识别后，“不做”变为“选整行”，双击文字以外的地方仍无动作</source>
+        <translation>Сброс возвращает исходный размер, а «Свернуть» уменьшает картинку до плитки. При автораспознавании вместо «Ничего» появится «Выделить строку». Двойной щелчок вне текста по-прежнему ничего не делает.</translation>
     </message>
     <message>
         <source>可在贴图上直接拖选复制文字，拖空白处或按住 Alt 仍可移动；关闭后可按选取文字键或右键开启</source>
@@ -1793,8 +1801,8 @@
         <translation>Сначала щёлкните по закреплённому снимку. После сброса действие останется в его контекстном меню</translation>
     </message>
     <message>
-        <source>打开图片编辑时。贴图按“编辑”就在贴图上编辑：Enter 完成，Esc 关闭编辑、贴图保持原样。撤销、打码等和截图时一样</source>
-        <translation>При открытии изображения для редактирования. Редактирование на закрепленном редактирует его прямо на закрепленном: Enter завершает, Esc останавливает редактирование и оставляет закрепленное как есть. Отмена, маскировка и подобное работают так же, как при захвате</translation>
+        <source>贴图上右键选“编辑与裁剪”，拖动图片的边或角就能裁剪。Enter 完成，Esc 退出编辑。撤销、打码等和截图时一样</source>
+        <translation>Щёлкните правой кнопкой по закреплённой картинке и выберите «Правка и обрезка». Для обрезки потяните за край или угол. Enter применяет изменения, Esc выходит из редактора. Отмена и маскировка работают как при захвате.</translation>
     </message>
     <message>
         <source>贴图窗口里的其他按键</source>
@@ -2153,6 +2161,10 @@
     <message>
         <source>不做</source>
         <translation>Ничего</translation>
+    </message>
+    <message>
+        <source>选整行</source>
+        <translation>Выделить строку</translation>
     </message>
     <message>
         <source>保留原位置、大小、分组和标注；贴图图片存放在本机插件数据里，关闭贴图后立即删除</source>
@@ -2704,8 +2716,8 @@ Esc — отмена</translation>
         <translation>Коллаж</translation>
     </message>
     <message>
-        <source>%1 张，拖动调整顺序</source>
-        <translation>Картинок: %1; перетащите, чтобы изменить порядок</translation>
+        <source>%1 张，拖动缩略图排序</source>
+        <translation>Порядок снимков (%1) меняется перетаскиванием миниатюр</translation>
     </message>
     <message>
         <source>图片</source>
@@ -4283,8 +4295,8 @@ Esc — отмена</translation>
         <translation>Закрыть закреплённый</translation>
     </message>
     <message>
-        <source>编辑</source>
-        <translation>Редактировать</translation>
+        <source>编辑与裁剪</source>
+        <translation>Правка и обрезка</translation>
     </message>
     <message>
         <source>识别文字</source>
@@ -4591,6 +4603,18 @@ Esc — отмена</translation>
 </context>
 <context>
     <name>ws::capture::PictureWrite</name>
+    <message>
+        <source>画质</source>
+        <translation>Качество</translation>
+    </message>
+    <message>
+        <source>自动</source>
+        <translation>Авто</translation>
+    </message>
+    <message>
+        <source>文件大小</source>
+        <translation>Размер файла</translation>
+    </message>
     <message>
         <source>PNG 图片</source>
         <translation>PNG-картинка</translation>
@@ -5017,8 +5041,8 @@ Esc — отмена</translation>
         <translation>Сохранить как PDF</translation>
     </message>
     <message>
-        <source>编辑</source>
-        <translation>Редактировать</translation>
+        <source>编辑与裁剪</source>
+        <translation>Правка и обрезка</translation>
     </message>
     <message>
         <source>识别文字（安装增强识别…）</source>
@@ -5131,8 +5155,8 @@ Esc — отмена</translation>
         <translation>Текст скопирован · Esc для выхода</translation>
     </message>
     <message>
-        <source>拖选文字 · Esc 退出</source>
-        <translation>Перетащить текст · Esc для выхода</translation>
+        <source>拖选复制 · 双击复制整行 · Esc 退出</source>
+        <translation>Копировать выделением · Двойной щелчок копирует строку · Esc для выхода</translation>
     </message>
     <message>
         <source>识别文字中…</source>

@@ -64,14 +64,14 @@
 | | 功能 | 一句话说明 |
 |:-:|---|---|
 | 🔍 | [搜文件](docs/使用说明.md#搜文件) | 按名字、拼音、首字母找；本机磁盘、U 盘、NAS 和共享文件夹、WSL 都能搜 |
-| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | 搜 Word、Excel、PPT、PDF、WPS、RTF、epub 电子书、文本和代码，显示命中的行。表格预览按列对齐，智能固定表头，支持连表头一起无损复制。正则搜索也能高亮单元格中匹配的文字。用 `*.docx`、`ext:py` 指定文件类型 |
+| 📄 | [搜文件里的字](docs/使用说明.md#搜文件里的文字) | 搜 Word、Excel、PPT、PDF、WPS、RTF、epub 电子书、文本和代码，显示命中的行。每份 Excel 工作簿最多搜索 64 MiB 提取文字。表格预览按列对齐，智能固定表头，支持连表头一起无损复制。正则搜索也能高亮单元格中匹配的文字。可按扩展名选择要索引的文档格式，搜索时用 `*.docx`、`ext:py` 筛选 |
 | 🗂️ | [搜索面板](docs/使用说明.md#搜索面板筛选和排序) | `Ctrl+E` 展开（`F11` 铺满工作区或还原，也可设为默认打开搜索面板或全屏面板）：按类型、时间、大小、位置、名称筛选，搜正文时也能指定文件名包含哪些字，支持左右/上下分栏与专注预览，常用条件可存成一点就用的快捷筛选，按列排序，大图浏览 |
-| 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器、Directory Opus、桌面和标准“打开/另存为”对话框里选中文件按**空格**，不打开就能看图片、文档、Markdown（带左侧标题目录与代码块语法高亮）、文件夹目录树（本地目录先显示最多 6 张图片缩略图）、PDF（内置逐页渲染，带左侧缩略图与右侧滑块，不用另装阅读器）、`.bin` 等二进制文件的只读十六进制布局（读前 256 KB 且不锁文件，其他二进制文件也可一键切换）、视频和压缩包里的照片，听音乐和录音，还能固定在旁边当预览窗格；Excel 和 WPS 文件可切到**表格**复制单元格、行或列。WPS 表格预览组件未注册且没有可用的备用组件时，自动显示内置表格。PPT 用 Office 或 WPS 显示原排版，打开和移动预览窗时省去多余的重排。组件缺失时会提示修复，能提取文字时先显示文字。搜索框里按 `Alt+P`，拖动或放大预览窗时，重叠部分显示在搜索框前面 |
+| 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器、Directory Opus、桌面和标准“打开/另存为”对话框里选中文件按**空格**，不打开就能看图片、文档、Markdown（带左侧标题目录与代码块语法高亮）、文件夹目录树（本地目录先显示最多 6 张图片缩略图）、PDF（内置逐页渲染，带左侧缩略图与右侧滑块，不用另装阅读器）、`.bin` 等二进制文件的只读十六进制布局（读前 256 KB 且不锁文件，其他二进制文件也可一键切换）、视频和压缩包里的照片，听音乐和录音，还能固定在旁边当预览窗格。音量调到零后，点喇叭就能恢复声音。Excel 和 WPS 文件可切到**表格**复制单元格、行或列。WPS 表格预览组件未注册且没有可用的备用组件时，自动显示内置表格。PPT 用 Office 或 WPS 显示原排版，打开和移动预览窗时省去多余的重排。组件缺失时会提示修复，能提取文字时先显示文字。搜索框里按 `Alt+P`，拖动或放大预览窗时，重叠部分显示在搜索框前面 |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；便携软件也能添加，应用可起别名。开启“应用”标签，从“全部”按 `Shift+Tab` 就能只搜应用、切换窗口 |
-| 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持拖动归组、分组查找、按类型筛选、长文本和图片文字的拼音搜索、悬停预览、单条全局或面板字母快捷键、特殊粘贴与自定义面板快捷键；能从 CopyQ、Ditto 搬过来 |
+| 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持拖动归组、分组查找、按类型筛选、长文本和图片文字的拼音搜索、悬停预览、单条全局或面板字母快捷键、特殊粘贴与自定义面板快捷键。禁用粘贴时可逐字输入；能从 CopyQ、Ditto 搬过来 |
 | 📂 | [“打开”“另存为”对话框](docs/使用说明.md#打开另存为对话框) ² | 对话框旁多一个搜索框，在文件列表里直接打字就搜，支持预览确认文件（`Alt+P` / 中键 / 空框按空格）；`Ctrl+G` 转到文件管理器正开着的文件夹，也支持 Tessoa 0.33.1 及以上版本接管的对话框 |
 | 🖱️ | [在资源管理器里](docs/使用说明.md#在资源管理器里) ² | 双击空白处弹出常用文件夹，可一层层走进子文件夹；在文件列表里直接打字就搜，在“当前文件夹优先”模式下输入完整的收藏文件夹关键词可直接打开 |
-| ⭐ | [收藏夹](docs/使用说明.md#收藏夹) | 给文件、文件夹和应用设关键词，或用文件夹菜单快捷键直接打开收藏；点列头按名称、日期、类型、大小排好；还能自定义命令（也可放进文件的右键菜单）、收藏快捷键和插件的功能 |
+| ⭐ | [收藏夹](docs/使用说明.md#收藏夹) | 给文件、文件夹和应用设关键词，或用文件夹菜单快捷键直接打开收藏。点搜索框的星标（`Alt+B`）可添加或管理收藏，点列头按名称、日期、类型、大小排好。还能自定义命令（也可放进文件的右键菜单）、收藏快捷键和插件的功能 |
 | 🔎 | [任务栏搜索框](docs/使用说明.md#任务栏搜索框) ² | 在 Windows 10 / 11 任务栏上放一个 Win顺 的搜索框 |
 | 🤖 | [AI 助手和命令行](docs/使用说明.md#给-ai-助手用mcp) ² | 让 Claude、Cursor 等 AI 搜你的文件（默认只读）；终端里用 `ws` 命令搜 |
 | 🎨 | [外观和备份](docs/使用说明.md#外观设置和备份) | 四种界面风格（含液态玻璃），自选字体与界面大小；设置自动备份，换电脑一键迁移，几台电脑的设置和收藏可以自动同步，也可以用云备份插件传到 WebDAV 或 GitHub 私有仓库 |
@@ -89,7 +89,7 @@
 | 小工具 | `= 1+2*3` 计算（只打 `=` 列出算过的账），`12 inch to cm` 换算，`#ff8800` 颜色，还有时间戳、UUID、Base64、哈希 | 随包 |
 | 结束进程 | `kill 进程名` | 随包 |
 | [系统开关](docs/使用说明.md#系统开关) | 深色模式、蓝牙、WLAN、音量等一键切换：`关蓝牙`、`静音`、`音量 30`、`保持唤醒 1小时`；还有 `关机`、`重启`、`锁屏`（关机、重启要先确认，可单独关掉） | 随包，默认关 |
-| [截图与录屏](docs/使用说明.md#截图) | 截图、标注、打码、聚光灯、横向和竖向长截图（点“编辑”后拖动图片边缘裁剪）、拼图（滚轮浏览、拖动缩略图排序）、贴图（拖选文字后可复制、加高亮、下划线或波浪线，分组、用滚轮浏览历史贴图、删除单条记录、可屏蔽文字或仅找回历史贴图）、原位截图翻译（本机识字，沿用翻译插件的服务，工具条跟随界面语言，可拖选部分译文后右键复制）、自动保存、拖动选区内的空心圆调整截图圆角（默认直角）、设置默认圆角、窄屏自适应标注栏、录屏和 GIF、演示白板。首次截图或打开白板时跳过隐藏标题栏的字体查找，2K/4K 大截图截完即拷减少粘贴等待，取不到画面时给出提示并可立即重试 | 随安装包附带，插件库更新 |
+| [截图与录屏](docs/使用说明.md#截图) | 截图、从“识别文字”菜单直接复制文字（`Shift+C`）、`Ctrl` + 单击二维码旁的按钮打开网页、标注（文字和序号可选字号）、打码、聚光灯、横向和竖向长截图（点“编辑”后拖动图片边缘裁剪）、拼图（滚轮浏览、拖动缩略图排序）、贴图（按 `E` 后拖边裁剪、可设双击选整行、拖选文字后可复制或加高亮、下划线、波浪线，分组、用滚轮浏览历史贴图、删除单条记录、可屏蔽文字或仅找回历史贴图）、识别结果和译文可选段复制，原位截图翻译（本机识字，沿用翻译插件的服务，工具条跟随界面语言，可拖选部分译文后右键复制）、自动保存、另存为时预览文件大小并调节 JPEG 和 WebP 画质、拖动选区内的空心圆调整截图圆角（默认直角）、设置默认圆角、窄屏自适应标注栏、录屏和 GIF、演示白板。首次截图或打开白板时跳过隐藏标题栏的字体查找，2K/4K 大截图截完即拷减少粘贴等待，取不到画面时给出提示并可立即重试 | 随安装包附带，插件库更新 |
 | [图片文字搜索](docs/使用说明.md#图片文字搜索) | 搜图片和扫描件里的字，或 `ocr 关键词` | 插件库 |
 | [按意思找](docs/使用说明.md#ai-与模型) | `? 去年报销的规定`，不记得原词也能按意思找到文档 | 插件库 |
 | [翻译](docs/使用说明.md#ai-与模型) | `tr 句子` 翻译，`dict 单词` 查离线英汉词典，`dict ねこ` 查离线日英词典，`aidict 单词` 用 AI 解释；支持智谱 GLM 等免费模型、百度翻译 / DeepL / 微软机器翻译和本地离线模型，截图翻译也用它 | 插件库 |
@@ -159,6 +159,8 @@
 
 点搜索框底栏的圆形 i 按钮，选择“搜索语法”，可以点选例子直接填入搜索框。更多写法见 [搜索语法](docs/使用说明.md#搜索语法)。
 
+在 **设置 › 结果列表 › 显示与预览 › 键盘提示** 里可以隐藏 i 按钮和按键提示。底栏没有其他内容时会自动收起。
+
 ### 下载安装
 
 到[官网下载页](https://lcstp.com/projects/winshun#downloads)（走国内加速线路）、[CNB 镜像](https://cnb.cool/lcstp/WinShun/-/releases)（腾讯云，国内快）或 [GitHub Releases](https://github.com/LingCore/WinShun/releases/latest)（三处是同一份文件）下载。系统要求：Windows 10 或 11，64 位。
@@ -168,7 +170,7 @@
 | **安装版** `WinShun-版本号-x64-setup.exe` | 大多数人。选“为所有用户安装”（管理员账户默认就是它，一个人用的电脑也一样）：带索引服务，最快；“只为我安装”给没有管理员权限的账户，只索引你选的文件夹 |
 | **便携版** `WinShun-版本号-x64-portable.zip` | 不想安装。解压后运行 `WinShun.exe`，设置和索引都在旁边的 `data` 文件夹，可以整个带走；不要了就在设置 › 常规里点“清理并退出”，再删文件夹 |
 | **离线安装版** `WinShun-版本号-x64-offline-setup.exe` | 没网的电脑（内网）。自带增强文字识别组件，和除“本地模型”和“媒体预览增强”外的官方插件：插件库连不上时，设置 › 插件 › 插件库就列出安装包自带的这一份 |
-| **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`，再 `scoop install winshun` |
+| **Scoop** | 不用克隆源码仓库，直接运行 `scoop install https://raw.githubusercontent.com/LingCore/WinShun/main/bucket/winshun.json` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
 **更新**：右键托盘图标选“检查更新”可重新查询最新版，不必逐版安装。有新版本时托盘图标和搜索框底部会标出来（想弹通知可在设置里打开），点“下载并安装”，Win顺 自己下载、核对 SHA-256 后装好并重新打开，设置和索引都保留。替换程序文件时，快捷键会短暂失效，Win顺 重新启动后就能用。卸载在 Windows 的“设置 → 应用”里。
@@ -180,7 +182,9 @@ AI 工具（Claude Code、Cursor 等）正连着 Win顺 时，安装程序会先
 
 不想安装的话，下载 `WinShun-版本号-x64-portable.zip`，解压到任意文件夹，运行里面的 `WinShun.exe` 就行。设置、记录、剪贴板历史和索引都存在它旁边的 `data` 文件夹里，整个文件夹可以拷到 U 盘或别的电脑；第一次启动时，这台电脑上原来的设置和数据（`%APPDATA%\WinShun`、`%LOCALAPPDATA%\WinShun`）会复制过来，原处的不动。升级时把新版解压到同一个位置覆盖，`data` 留着。删掉 `data` 文件夹（先退出 Win顺），就和安装版一样存在原来的地方。
 
-用 [Scoop](https://scoop.sh) 管理软件的话，两行命令装好：
+上表的 [Scoop](https://scoop.sh) 命令直接读取清单，以后更新也从同一网址读取。已经通过 `winshun` bucket 安装的，保留它就能照常更新。
+
+如果访问不了 `raw.githubusercontent.com`，可以用下面两行安装。添加 bucket 时会克隆整个 Win顺 仓库。
 
 ```powershell
 scoop bucket add winshun https://github.com/LingCore/WinShun
@@ -218,6 +222,14 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.35**
+
+- 截图另存为时能看到文件大小，选 JPEG 或 WebP 还能调画质。把鼠标停在「识别文字」上就能选「识别文字并复制」。
+- 内容搜索可以只收录指定的文档格式。单个 Excel 工作簿的可搜索正文上限从 16 MiB 提高到 64 MiB。
+- 预览音量拖到零后，点喇叭即可恢复。剪贴板逐字输入时，按 Esc 或切换窗口即可停下。
+
+详见 [0.99.35 发布说明](docs/release-notes/v0.99.35.md)。
+
 **0.99.34**
 
 - **只搜应用**。在设置里搜“只搜应用”，开启“应用”标签，从“全部”按 Shift+Tab 切换。快捷方式和已有应用合并后，仍能搜到快捷方式的名字。
@@ -239,14 +251,7 @@ winget install LingCore.WinShun
 - **二进制文件只读十六进制预览**（#895）：按空格或 `Alt+P` 预览 `.bin`、`.rom`、`.fw` 等文件时默认直接显示前 256 KB 十六进制与 ASCII 布局，读完即释句柄不锁编译与烧录，支持窄窗 8 字节自适应与复制；其他本地二进制文件也可在标题栏一键切换。
 - **汇编/文本预览主题统一与滚轮顺滑**（#896）：跳过白底系统文本预览组件，使 `.asm` 等纯文本统一跟随 Win顺 深浅色主题；为文本、目录树与表格预览统一接入平滑滚轮消除过大惯性；修复运行状况页内存分布条与任务进度条溢出边界。
 
-详见 [0.99.32 发布说明](docs/release-notes/v0.99.32.md)。
-
-**0.99.31**
-
-- **一言插件 1.1.0、插件存储位置迁移与文件夹图片预览**：新上架官方插件「一言」，可在空搜索框显示日期、时间、星期或短句，支持导入 TXT 句库与定时轮换；设置 › 常规支持将插件与下载的模型整体移到其他磁盘；预览本地文件夹时在目录树上方显示最多六张图片缩略图，快捷键支持直接录制 `Copilot` 键。
-- **大截图快拷与重点修复**（#893、#894，截图与录屏 1.10.2、桌面盒子 1.15.4、两步验证码 1.0.4）：2K/4K 大截图先写位图并行压缩消除粘贴等待，修复首次截图/白板/全屏面板遍历字体卡顿与桌面盒子 `Win+D`/点击后的窗口层级错乱，插件原生管理窗口小屏支持滚轮下拉。
-
-详见 [0.99.31 发布说明](docs/release-notes/v0.99.31.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
+详见 [0.99.32 发布说明](docs/release-notes/v0.99.32.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 
 
@@ -374,14 +379,14 @@ No installer, or Scoop and WinGet? See [Download and install](#download-and-inst
 | | Feature | In one line |
 |:-:|---|---|
 | 🔍 | [File search](docs/features.en.md#file-search) | By name, pinyin or initials; local drives, USB drives, NAS and network shares, WSL |
-| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Search Word, Excel, PowerPoint, PDF, WPS, RTF, EPUB, text and code. Results show matching lines and highlight regular expression matches in table cells. Table previews align columns and support smart sticky headers and lossless TSV copy. Use `*.docx` or `ext:py` to choose file types |
+| 📄 | [Text inside files](docs/features.en.md#full-text-search) | Search Word, Excel, PowerPoint, PDF, WPS, RTF, EPUB, text and code. Search up to 64 MiB of extracted text per Excel workbook. Results show matching lines and highlight regular expression matches in table cells. Table previews align columns and support smart sticky headers and lossless TSV copy. Choose which document formats to index by extension. Filter a search with `*.docx` or `ext:py` |
 | 🗂️ | [Search panel](docs/features.en.md#file-search) | `Ctrl+E` expands it (`F11` fills the work area or restores the panel, and either size can be the default): filter by kind, date, size, folder and name (including words in a filename during content search), right/bottom split and focus preview, quick filters, sort by column, large icons |
-| 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer, Directory Opus, on the desktop, or in a standard Open / Save dialog and press **Space** to see pictures, folder trees with up to six local image thumbnails, documents, PDFs (built-in page renderer with left page thumbnails and a right scrollbar, no reader needed), read-only hex dumps for `.bin` and other binary files (first 256 KB without locking the file, with one-click Hex/Info switching), videos and the photos inside an archive, or hear music and recordings, without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box. Switch to **Table** to copy cells, rows or columns in Excel and WPS spreadsheets. If the WPS preview handler is unregistered and no other handler works, the grid opens automatically. Office or WPS renders presentations. WinShun skips redundant layout changes when opening or moving the preview. If the handler is missing, WinShun shows repair instructions and any text it can extract. A preview dragged or resized over the search box stays in front |
+| 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer, Directory Opus, on the desktop, or in a standard Open / Save dialog and press **Space** to see pictures, folder trees with up to six local image thumbnails, documents, PDFs (built-in page renderer with left page thumbnails and a right scrollbar, no reader needed), read-only hex dumps for `.bin` and other binary files (first 256 KB without locking the file, with one-click Hex/Info switching), videos and the photos inside an archive, or hear music and recordings, without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box. Click the speaker to restore sound after lowering the volume to zero. Switch to **Table** to copy cells, rows or columns in Excel and WPS spreadsheets. If the WPS preview handler is unregistered and no other handler works, the grid opens automatically. Office or WPS renders presentations. WinShun skips redundant layout changes when opening or moving the preview. If the handler is missing, WinShun shows repair instructions and any text it can extract. A preview dragged or resized over the search box stays in front |
 | 🚀 | [Apps and settings](docs/features.en.md#apps-and-settings) | Find Start menu apps, portable programs, shortcuts, and about 1,200 Windows settings pages. Give apps aliases or enable the Apps tab and press `Shift+Tab` from All to search apps only or switch windows |
-| 📋 | [Clipboard history](docs/features.en.md#clipboard-history) ¹ | Replaces `Win+V` with text, pictures and files, drag-to-group, group search, type filters, pinyin search in long entries and text from pictures, hover previews, global shortcuts or panel-only letters for saved entries, Paste special and customizable panel shortcuts; imports from CopyQ and Ditto |
+| 📋 | [Clipboard history](docs/features.en.md#clipboard-history) ¹ | Replaces `Win+V` with text, pictures and files, drag-to-group, group search, type filters, pinyin search in long entries and text from pictures, hover previews, global shortcuts or panel-only letters for saved entries, Paste special and customizable panel shortcuts. Type text one character at a time where paste is blocked. Imports from CopyQ and Ditto |
 | 📂 | [Open / Save dialogs](docs/features.en.md#open-and-save-dialogs) ² | A search bar beside the dialog, and typing in its file list searches; `Ctrl+G` jumps to the folder open in your file manager. This also works in Tessoa's replacement dialogs (0.33.1+) |
 | 🖱️ | [In File Explorer](docs/features.en.md#in-file-explorer) ² | Double-click empty space for your folders and the folders inside them; type in a file list to search. With the current folder first, type a favorite folder’s full keyword and press `Enter` to open it |
-| ⭐ | [Favorites](docs/features.en.md#favorites) | Open files, folders and apps by keyword or from the folder menu with a global shortcut. Sort favorites by name, date, type or size. Add your own commands (also available when you right-click files), key combinations and plugin actions |
+| ⭐ | [Favorites](docs/features.en.md#favorites) | Open files, folders and apps by keyword or from the folder menu with a global shortcut. Use the star menu (`Alt+B`) to add or manage favorites. Sort favorites by name, date, type or size. Add your own commands (also available when you right-click files), key combinations and plugin actions |
 | 🔎 | [Taskbar search box](docs/features.en.md#taskbar-search-box) ² | A WinShun search box on the Windows 10 / 11 taskbar |
 | 🤖 | [AI assistants and the command line](docs/features.en.md#ai-assistants-mcp) ² | Let Claude, Cursor and others search your files (read-only by default); `ws` searches from a terminal |
 | 🎨 | [Looks and backup](docs/features.en.md#looks-and-settings) | Four interface styles (including Liquid Glass), your font and interface size; settings backups and migration, settings and favorites kept the same across computers, to WebDAV or a private GitHub repository with the Cloud Backup plugin |
@@ -399,7 +404,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | Tools | `= 1+2*3` calculator (`=` alone lists past sums), `12 inch to cm`, `#ff8800` colors, timestamps, UUID, Base64, hashes | Bundled |
 | Kill | `kill process` | Bundled |
 | System switches | Dark mode, Bluetooth, WLAN, volume and more in one step: `bluetooth off`, `mute`, `volume 30`, `awake 1h`; also `shutdown`, `restart` and `lock` (shut down and restart ask first; can be turned off alone) | Bundled, off by default |
-| [Screenshot and recording](docs/features.en.md#screenshots-and-recording) | Capture, mark up, redact, spotlight, horizontal and vertical scrolling screenshots (click Edit and drag an edge to crop), collages with scrollable thumbnails and drag sorting, pins with text selection, highlighting, straight and wavy underlines, groups and scrollable pin history, in-place translation with local OCR and the Translate plugin (with localized toolbar and drag selection to copy part of a translation), auto-save, round the image by dragging an inner corner handle or set a default radius, annotation controls that fit narrow screens, MP4 and GIF recording, presenter and whiteboard. The first capture or whiteboard skips a font scan, 2K/4K captures copy without waiting for PNG encoding, and empty frames can be retried immediately | Comes with the setup; updated from the plugin library |
+| [Screenshot and recording](docs/features.en.md#screenshots-and-recording) | Capture, copy text from the Read text menu (`Shift+C`), Ctrl-click the button beside a QR code to open its web link, mark up (choose a font size for text and numbers), redact, spotlight, horizontal and vertical scrolling screenshots (click Edit and drag an edge to crop), collages with scrollable thumbnails and drag sorting, pins with in-place cropping, line and range selection, highlighting, straight and wavy underlines, groups and scrollable pin history, copying selected text from OCR results and translations, in-place translation with local OCR and the Translate plugin (with localized toolbar and drag selection to copy part of a translation), auto-save, preview file size and adjust JPEG or WebP quality in Save As, round the image by dragging an inner corner handle or set a default radius, annotation controls that fit narrow screens, MP4 and GIF recording, presenter and whiteboard. The first capture or whiteboard skips a font scan, 2K/4K captures copy without waiting for PNG encoding, and empty frames can be retried immediately | Comes with the setup; updated from the plugin library |
 | Image text search | Search the words in pictures and scans, or `ocr words` | Plugin library |
 | Search by meaning | `? last year's expense rules` | Plugin library |
 | Translate | `tr sentence` to translate, `dict word`, `dict 银行` and `dict ねこ` for offline English, Chinese and Japanese dictionaries, `aidict word` for AI explanations; supports free models such as Zhipu GLM, Baidu / DeepL / Microsoft machine translation, and local offline models; screenshot translation uses it too | Plugin library |
@@ -469,6 +474,8 @@ To run a script on the current window, press Ctrl twice in that window, find the
 
 Click the round i button at the bottom of the search box, choose *Search syntax* and click an example to insert it. See [Query syntax](docs/features.en.md#file-search) for more.
 
+Hide the i button and key hints under **Settings › Result list › Display and preview › Keyboard hints**. The footer collapses when there's nothing else to show.
+
 ### Download and install
 
 Get it from the [Releases page](https://github.com/LingCore/WinShun/releases/latest), or, faster from mainland China, from the [official site](https://lcstp.com/projects/winshun#downloads) or the [CNB mirror](https://cnb.cool/lcstp/WinShun/-/releases) (the same files). Requires Windows 10 or 11, 64-bit.
@@ -478,7 +485,7 @@ Get it from the [Releases page](https://github.com/LingCore/WinShun/releases/lat
 | **Setup** `WinShun-<version>-x64-setup.exe` | Most people. Take “for all users” (the default for an administrator account, also on a computer only you use): it comes with the index service, the fastest; “for me only” is for accounts without administrator rights and indexes only the folders you choose |
 | **Portable** `WinShun-<version>-x64-portable.zip` | No installer. Unzip and run `WinShun.exe`; settings and index live in the `data` folder beside it, so the whole folder can travel |
 | **Offline setup** `WinShun-<version>-x64-offline-setup.exe` | PCs without internet (an intranet). Includes enhanced text recognition and the official plugins except Local models and Media preview: when the plugin library cannot be reached, Settings › Plugins › Plugin library lists the setup's own copy |
-| **Scoop** | `scoop bucket add winshun https://github.com/LingCore/WinShun`, then `scoop install winshun` |
+| **Scoop** | Install without cloning the repository using `scoop install https://raw.githubusercontent.com/LingCore/WinShun/main/bucket/winshun.json` |
 | **WinGet** | `winget install LingCore.WinShun` |
 
 **Updates**: Choose “Check for updates” from the tray menu to check again. You can go straight to the latest release. “Download and install” downloads it, checks its SHA-256, installs it and starts again, keeping your settings and index. Hotkeys pause while program files are replaced and work again when WinShun restarts. Uninstall from Windows Settings → Apps.
@@ -490,7 +497,9 @@ If an AI tool (Claude Code, Cursor …) is connected to WinShun, Setup asks firs
 
 To skip the installer, download `WinShun-<version>-x64-portable.zip`, unzip it anywhere and run `WinShun.exe` in it. Settings, history, clipboard and index are kept in the `data` folder beside it, so the whole folder can go on a USB stick or another PC; on the first start, what this PC already has (`%APPDATA%\WinShun`, `%LOCALAPPDATA%\WinShun`) is copied in, the originals left in place. To upgrade, unzip the newer one over it and keep `data`. Without the `data` folder (quit WinShun first), it keeps them where the installed copy does.
 
-With [Scoop](https://scoop.sh), two commands do it:
+The [Scoop](https://scoop.sh) command in the table reads the manifest directly and uses the same URL for updates. If you installed from the `winshun` bucket, keep it for updates.
+
+If you can’t reach `raw.githubusercontent.com`, use the two commands below. Adding the bucket clones the full WinShun repository.
 
 ```powershell
 scoop bucket add winshun https://github.com/LingCore/WinShun
@@ -528,6 +537,14 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.35**
+
+- Save As shows the estimated screenshot size and lets you adjust JPEG or WebP quality. Hover over Recognize text to copy the text directly.
+- Choose individual document formats for content search. Excel workbooks now support up to 64 MiB of searchable text, up from 16 MiB.
+- Click the speaker to restore preview volume from zero. Press Esc or switch windows to stop typing clipboard text.
+
+See the [0.99.35 release notes](docs/release-notes/v0.99.35.md).
+
 **0.99.34**
 
 - **Search apps only**. Search Settings for “apps only” and enable the Apps tab. Press Shift+Tab from All. Shortcuts keep their searchable names when merged with existing apps.
@@ -549,14 +566,7 @@ See the [0.99.33 release notes](docs/release-notes/v0.99.33.md).
 - **Read-only hexadecimal preview for binary files** (#895): `.bin`, `.rom`, `.fw` and other binary files open directly in a read-only hex and ASCII view of the first 256 KB without locking file handles, with 16/8-byte adaptive width and copy support; other local binaries offer a one-click Hex toggle in the header.
 - **Themed `.asm`/text preview, smooth wheel scroll & Health bar fix** (#896): skips Windows' white-background TXT previewer so `.asm` and plain-text files follow WinShun's light and dark themes; adds smooth wheel scrolling to text, tree and table previews; fixes memory bar and progress bar overflow on the Health page.
 
-See the [0.99.32 release notes](docs/release-notes/v0.99.32.md).
-
-**0.99.31**
-
-- **One line 1.1.0, plugin storage migration and folder image thumbnails.** New official plugin One line puts dates, clocks or quotes in the empty search box with TXT import and timed rotation; Settings › General can move plugins and downloaded models to another drive; local folder previews show up to six image thumbnails above the tree, and the `Copilot` key can be recorded directly.
-- **Faster 2K/4K screenshot copy & key fixes** (#893, #894; Screenshot and recording 1.10.2, Desktop Boxes 1.15.4, Two-step codes 1.0.4). Writes DIB immediately while encoding PNG in parallel to eliminate paste waits, skips font scans on first capture/whiteboard/full-screen panels, fixes Desktop Boxes z-order after clicks and `Win+D`, and fixes scrolling in host-rendered plugin windows on small screens.
-
-See the [0.99.31 release notes](docs/release-notes/v0.99.31.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
+See the [0.99.32 release notes](docs/release-notes/v0.99.32.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 
 

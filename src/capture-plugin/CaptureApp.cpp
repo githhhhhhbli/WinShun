@@ -961,6 +961,15 @@ void CaptureApp::apply()
             if (!editor || !editor->openImage(picture))
                 notify(tr("长截图"), tr("没能打开编辑窗口。"));
         };
+        callbacks.openQrLink = [this](const QString& url, const QRect& where) {
+            // Keep the text available to copy if the host rejects the request.
+            m_protocol.tool(u"open_url"_s, {{u"url"_s, url}}, [this, url, where](const QJsonValue&, const QString& error) {
+                if (!error.isEmpty()) {
+                    const QStringList codes {url};
+                    showCaptureOcr(QImage(), 1.0, where, &codes);
+                }
+            });
+        };
         callbacks.qr = [this](const QStringList& codes, const QRect& where) { showCaptureOcr(QImage(), 1.0, where, &codes); };
         callbacks.colorFormatChanged = [this](const QString& name) {
             if (name != m_settings.options().colorFormat)
@@ -1583,8 +1592,7 @@ capture::CaptureOcr& CaptureApp::captureOcr()
         });
         connect(m_captureOcr.get(), &capture::CaptureOcr::closeRequested, this, [this] { closeCaptureOcr(); });
         connect(m_captureOcr.get(), &capture::CaptureOcr::openLinkRequested, this, [this](const QString& url) {
-            // Only ever from a click on 打开链接; opened by Win顺 (no programs started
-            // here). open_item takes files and folders only (GitHub #225).
+            // As for Ctrl+click, Win顺 opens it. open_item takes files and folders only (#225).
             m_protocol.tool(u"open_url"_s, {{u"url"_s, url}});
         });
         connect(m_captureOcr.get(), &capture::CaptureOcr::modelUnloaded, this, [this] { reclaimMemory(); });
@@ -2019,13 +2027,13 @@ void CaptureApp::pasteIntoCollage()
 void CaptureApp::saveCollage(const QImage& whole, bool ask)
 {
     const CaptureOptions& o = m_settings.options();
-    QString path;
+    capture::PictureTarget target;
     if (ask) {
-        path = capture::chooseScreenshotSavePath(m_collageWindow, o.savePrefs().format, {}, o.saveNameFormat, whole.size());
-        if (path.isEmpty())
+        target = capture::chooseScreenshotSavePath(m_collageWindow, o.savePrefs().format, {}, o.saveNameFormat, whole);
+        if (target.path.isEmpty())
             return;
     }
-    capture::saveImage(m_pinSaver, this, whole, path,
+    capture::saveImage(m_pinSaver, this, whole, target,
         [this, whole](const QString& saved, const QString& error) {
             notifySaved(saved, error);
             if (error.isEmpty())
@@ -2748,7 +2756,7 @@ void CaptureApp::saveToSource(capture::PinWindow* pin, const QImage& image, cons
         return;
     QPointer<CaptureApp> self(this);
     capture::saveImage(
-        m_pinSaver, this, image, path,
+        m_pinSaver, this, image, {path},
         [self, pin](const QString& saved, const QString& error) {
             if (!self)
                 return;
@@ -2774,8 +2782,8 @@ capture::PinManager& CaptureApp::pins()
                     notify(tr("没能复制为文件"), tr("图片没能写到磁盘，或剪贴板正被别的程序占用"), {}, {});
             });
         };
-        callbacks.save = [this](const QImage& image, const QString& path) {
-            capture::saveImage(m_pinSaver, this, image, path,
+        callbacks.save = [this](const QImage& image, const capture::PictureTarget& target) {
+            capture::saveImage(m_pinSaver, this, image, target,
                 [this](const QString& saved, const QString& error) {
                     notifySaved(saved, error);
                     if (m_idleTrim)
@@ -3002,11 +3010,11 @@ void CaptureApp::applyLine()
         callbacks.ocr = [this](const QImage& image, double dpr, const QRect& where) { ocrPressed(image, dpr, where); };
         callbacks.collage = [this](const QImage& image, const QRect& where) { addToCollage(image, where); };
         callbacks.saveAs = [this](const QImage& image) {
-            const QString path = capture::chooseScreenshotSavePath(
-                nullptr, m_settings.options().savePrefs().format, {}, m_settings.options().saveNameFormat, image.size());
-            if (path.isEmpty())
+            const auto target = capture::chooseScreenshotSavePath(
+                nullptr, m_settings.options().savePrefs().format, {}, m_settings.options().saveNameFormat, image);
+            if (target.path.isEmpty())
                 return;
-            capture::saveImage(m_pinSaver, this, image, path,
+            capture::saveImage(m_pinSaver, this, image, target,
                 [this](const QString& saved, const QString& error) {
                     notifySaved(saved, error);
                     if (m_idleTrim)
@@ -3015,11 +3023,11 @@ void CaptureApp::applyLine()
                 m_settings.options().savePrefs());
         };
         callbacks.savePdf = [this](const QImage& image) {
-            const QString path = capture::chooseScreenshotSavePath(
-                nullptr, capture::SaveFormat::Pdf, {}, m_settings.options().saveNameFormat, image.size());
-            if (path.isEmpty())
+            const auto target = capture::chooseScreenshotSavePath(
+                nullptr, capture::SaveFormat::Pdf, {}, m_settings.options().saveNameFormat, image);
+            if (target.path.isEmpty())
                 return;
-            capture::saveImage(m_pinSaver, this, image, path,
+            capture::saveImage(m_pinSaver, this, image, target,
                 [this](const QString& saved, const QString& error) {
                     notifySaved(saved, error);
                     if (m_idleTrim)
@@ -3129,8 +3137,8 @@ capture::CaptureEditor* CaptureApp::editor()
         hangByUser(image, project);
     };
     hooks.collage = [this](const QImage& image, const QRect& where) { addToCollage(image, where); };
-    hooks.save = [this](const QImage& image, const QString& path) {
-        capture::saveImage(m_pinSaver, this, image, path,
+    hooks.save = [this](const QImage& image, const capture::PictureTarget& target) {
+        capture::saveImage(m_pinSaver, this, image, target,
             [this](const QString& saved, const QString& error) {
                 notifySaved(saved, error);
                 if (m_idleTrim)
@@ -3139,11 +3147,11 @@ capture::CaptureEditor* CaptureApp::editor()
             m_settings.options().savePrefs());
     };
     hooks.saveSource = [this](const QImage& image, const QString& path) { saveToSource(nullptr, image, path); };
-    hooks.chooseSavePath = [this](QQuickWindow* owner, QSize picture) {
+    hooks.chooseSavePath = [this](QQuickWindow* owner, const QImage& picture) {
         const capture::SavePrefs prefs = m_settings.options().savePrefs();
         return capture::chooseScreenshotSavePath(owner, prefs.format, {}, prefs.nameFormat, picture);
     };
-    hooks.chooseSavePdfPath = [this](QQuickWindow* owner, const QString& base, QSize picture) {
+    hooks.chooseSavePdfPath = [this](QQuickWindow* owner, const QString& base, const QImage& picture) {
         return capture::chooseScreenshotSavePath(owner, capture::SaveFormat::Pdf, base, m_settings.options().saveNameFormat, picture);
     };
     hooks.pin = [this](const QImage& image, const QByteArray& project, QPoint origin) {

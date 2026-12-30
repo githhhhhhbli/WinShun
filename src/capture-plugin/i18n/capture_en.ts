@@ -4,6 +4,10 @@
 <context>
     <name>AnnotateLayer</name>
     <message>
+        <source>点数字选字号 · 点箭头看更多 · 滚轮微调</source>
+        <translation>Click a size or the arrow for more. Scroll to fine-tune.</translation>
+    </message>
+    <message>
         <source>再按一次关掉 · 滚轮或 [ ] 改粗细 · H 隐藏工具条</source>
         <translation>Press the key again to turn it off · wheel or [ ] changes the size · H hides the toolbar</translation>
     </message>
@@ -127,6 +131,10 @@
     <message>
         <source>字号 %1</source>
         <translation>Font size %1</translation>
+    </message>
+    <message>
+        <source>更多字号，滚轮微调</source>
+        <translation>More font sizes. Scroll to fine-tune.</translation>
     </message>
     <message>
         <source>粗体</source>
@@ -812,10 +820,6 @@
         <translation>Read text: open the result window</translation>
     </message>
     <message>
-        <source>识别文字：打开识别结果窗口（按 Shift+C 直接识别并复制）</source>
-        <translation>Read text: open the result window (Shift+C copies directly)</translation>
-    </message>
-    <message>
         <source>识别表格</source>
         <translation>Read table</translation>
     </message>
@@ -965,6 +969,10 @@
 </context>
 <context>
     <name>CaptureCodeMarks</name>
+    <message>
+        <source>Ctrl + 单击直接打开</source>
+        <translation>Ctrl + click to open directly</translation>
+    </message>
     <message>
         <source>二维码里的链接：%1</source>
         <translation>Link in the QR code: %1</translation>
@@ -1597,8 +1605,8 @@
         <translation>Restores the full screen, selection, and annotations from previous captures; turning off does not affect keyword screenshot history</translation>
     </message>
     <message>
-        <source>复位：恢复原大小；收起：缩成小方块，单击再展开。贴图快捷键见“按键”分类</source>
-        <translation>Reset: restores original size. Collapse: shrinks to a small tile (click to expand). See Keys for pin shortcuts</translation>
+        <source>复位会恢复原大小，收起会缩成小块。开启下方的自动识别后，“不做”变为“选整行”，双击文字以外的地方仍无动作</source>
+        <translation>Reset restores the original size. Collapse shrinks the pin to a tile. With automatic text recognition on, Nothing becomes Select line. Double-clicking outside the text still does nothing.</translation>
     </message>
     <message>
         <source>可在贴图上直接拖选复制文字，拖空白处或按住 Alt 仍可移动；关闭后可按选取文字键或右键开启</source>
@@ -1793,8 +1801,8 @@
         <translation>Click a pin, then press. Cleared, its right-click menu still has the action</translation>
     </message>
     <message>
-        <source>打开图片编辑时。贴图按“编辑”就在贴图上编辑：Enter 完成，Esc 关闭编辑、贴图保持原样。撤销、打码等和截图时一样</source>
-        <translation>When a picture is opened for editing. Edit on a pin edits it right on the pin: Enter is Done, Esc stops editing and leaves the pin as it was. Undo, redact and the like work as while capturing</translation>
+        <source>贴图上右键选“编辑与裁剪”，拖动图片的边或角就能裁剪。Enter 完成，Esc 退出编辑。撤销、打码等和截图时一样</source>
+        <translation>Right-click a pin and choose Edit and crop. Drag an edge or corner to crop. Press Enter to apply or Esc to exit. Undo and redaction work as they do during capture.</translation>
     </message>
     <message>
         <source>贴图窗口里的其他按键</source>
@@ -2153,6 +2161,10 @@
     <message>
         <source>不做</source>
         <translation>Nothing</translation>
+    </message>
+    <message>
+        <source>选整行</source>
+        <translation>Select line</translation>
     </message>
     <message>
         <source>保留原位置、大小、分组和标注；贴图图片存放在本机插件数据里，关闭贴图后立即删除</source>
@@ -2704,8 +2716,8 @@ Esc to cancel</translation>
         <translation>Collage</translation>
     </message>
     <message>
-        <source>%1 张，拖动调整顺序</source>
-        <translation>%1 pictures; drag to reorder</translation>
+        <source>%1 张，拖动缩略图排序</source>
+        <translation>Drag thumbnails to reorder (%1)</translation>
     </message>
     <message>
         <source>图片</source>
@@ -4283,8 +4295,8 @@ The unfinished recording is kept at: %1</translation>
         <translation>Close the pin</translation>
     </message>
     <message>
-        <source>编辑</source>
-        <translation>Edit</translation>
+        <source>编辑与裁剪</source>
+        <translation>Edit and crop</translation>
     </message>
     <message>
         <source>识别文字</source>
@@ -4591,6 +4603,18 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
 </context>
 <context>
     <name>ws::capture::PictureWrite</name>
+    <message>
+        <source>画质</source>
+        <translation>Quality</translation>
+    </message>
+    <message>
+        <source>自动</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>文件大小</source>
+        <translation>File size</translation>
+    </message>
     <message>
         <source>PNG 图片</source>
         <translation>PNG image</translation>
@@ -5017,8 +5041,8 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
         <translation>Save as PDF</translation>
     </message>
     <message>
-        <source>编辑</source>
-        <translation>Edit</translation>
+        <source>编辑与裁剪</source>
+        <translation>Edit and crop</translation>
     </message>
     <message>
         <source>识别文字（安装增强识别…）</source>
@@ -5131,8 +5155,8 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
         <translation>Text copied · Esc to leave</translation>
     </message>
     <message>
-        <source>拖选文字 · Esc 退出</source>
-        <translation>Drag to pick text · Esc to leave</translation>
+        <source>拖选复制 · 双击复制整行 · Esc 退出</source>
+        <translation>Drag to copy · Double-click to copy a line · Esc to exit</translation>
     </message>
     <message>
         <source>识别文字中…</source>

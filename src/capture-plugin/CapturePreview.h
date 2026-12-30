@@ -11,6 +11,7 @@
 //     dragged over a made-up screen (--interactive: on the screen, for a
 //     real mouse). --shift-aside: the toolbar and the size box out of the way
 //     of an element to add with Shift (GitHub #776).
+//     --code-button <QR image> [--narrow]: hover and click the code mark with and without Ctrl.
 //     --frame: the window outline, a drag and the selection on a narrow screen.
 //     --corners: the radius slider with the toolbar above and below the selection.
 //     --brush: real overlay mouse routing, stabilized traces and pixel equality
@@ -46,7 +47,7 @@
 //     empty, with three pictures down and across, each background, a notice, at its narrowest
 //     and too long to make (collage-*.png); its footer's words whole and its buttons inside it.
 //     --pin-marks [--traditional|--english|--russian] [--dark]: selected text on a small pin,
-//     its menu and the three mark commands (pin.png, menu.png, marks.png).
+//     its menu, the three mark commands and the text-pick hint (pin.png, menu.png, marks.png, pick.png).
 //     --pin-history [--english|--russian] [--dark] [--style ...] --app-dir <dir>: the 历史贴图
 //     window (#868) off the screen across populated, narrowest, notice, empty and disabled states
 //     (pin-history-*.png); checks header/footer layout with zero truncation or overlap.
@@ -54,6 +55,7 @@
 //     Real settings QML at minimum width; checks the full-screen toggle,
 //     binding and persistence in a temporary profile. Registers no hotkeys.
 //     --pin-image scrolls the real pin shortcut row into view and checks its bounds.
+//     --pin-actions checks the pin double-click choice and shows its editable shortcuts.
 //
 //   WinShunCapture.exe --preview-recording <folder> --renderer d3d11 [--scale 1.5] --auto
 //     A real Capture -> selection -> Recorder -> WGC -> MP4 run over a
@@ -98,6 +100,7 @@
 //     a following long copy cannot inherit its clipboard identity. No system clipboard writes.
 //
 // --preview-ocr <folder> checks the missing-component panel and installation signal.
+//     --selection checks the copy button at both ends of a multiline selection in the text and translation.
 // --preview-formula <folder> [--components <dir>]: 公式识别's window in its states,
 // and with the model a real reading, each copy format and an edit that cannot be drawn.
 //

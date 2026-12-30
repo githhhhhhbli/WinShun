@@ -1351,8 +1351,8 @@
         <translation>Search documents</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>Search these text file types</translation>
+        <source>搜索这些文件类型</source>
+        <translation>File types to search</translation>
     </message>
     <message>
         <source>也搜索系统和程序文件夹</source>
@@ -4958,6 +4958,14 @@
     <message>
         <source>正在搜索文件内容…</source>
         <translation>Searching file contents…</translation>
+    </message>
+    <message>
+        <source>还没选择要搜索的文件类型</source>
+        <translation>No file types selected for content search</translation>
+    </message>
+    <message>
+        <source>请到“设置 › 搜索范围 › 文件内容”选择类型</source>
+        <translation>Choose types in Settings › Search scope › File contents</translation>
     </message>
     <message>
         <source>没有 %1包含“%2”</source>
@@ -9943,8 +9951,12 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Press Tab in the search box to switch to “Content” and find text inside files.</translation>
     </message>
     <message>
-        <source>还没有选择任何类型，内容搜索将找不到结果</source>
-        <translation>No file types chosen, so content search finds nothing</translation>
+        <source>只搜部分文档格式时，关闭“搜索文档”，在这里添加需要的扩展名，如 docx、xlsx。</source>
+        <translation>To search only certain document formats, turn off “Search documents” and add their extensions here, such as docx and xlsx.</translation>
+    </message>
+    <message>
+        <source>请添加要搜索的文件扩展名</source>
+        <translation>Add the file extensions you want to search.</translation>
     </message>
     <message>
         <source>例如 md, log</source>
@@ -11839,8 +11851,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Search documents</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>Search these text file types</translation>
+        <source>搜索这些文件类型</source>
+        <translation>File types to search</translation>
     </message>
     <message>
         <source>更改</source>
@@ -19972,6 +19984,10 @@ Run it with normal rights to preview this file</translation>
         <translation>, </translation>
     </message>
     <message>
+        <source>文档</source>
+        <translation>documents</translation>
+    </message>
+    <message>
         <source>文档和 %1 等文件</source>
         <translation>documents, %1 files and more</translation>
     </message>
@@ -24030,6 +24046,14 @@ Run it with normal rights to preview this file</translation>
 </context>
 <context>
     <name>ws::VideoView</name>
+    <message>
+        <source>Windows 未识别 %1 音轨。请在「设置 › 插件」中安装或启用「媒体预览增强」。</source>
+        <translation>Windows skipped the %1 audio track. Install or enable Media preview in Settings › Plugins.</translation>
+    </message>
+    <message>
+        <source>请重装「媒体预览增强」（%1）。若仍无声，请导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>Reinstall Media preview (%1). If audio is still missing, export WinShun-diagnostics.zip and send it to the developer.</translation>
+    </message>
     <message>
         <source>系统解码器不支持这个视频（%1）。在「设置 › 插件 › 插件库」安装「媒体预览增强」插件即可预览。</source>
         <translation>Windows cannot decode this video (%1). Install the Media preview plugin from Settings › Plugins › Library to preview it.</translation>

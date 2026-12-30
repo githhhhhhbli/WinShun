@@ -8,6 +8,7 @@
 #include "AnnotationModel.h"
 #include "Capture.h"
 #include "CaptureSession.h"
+#include "QrCode.h"
 #include "CaptureCollage.h"
 #include "CaptureFormula.h"
 #include "Collage.h"
@@ -302,6 +303,46 @@ int runSettings(const QStringList& args)
     window->resize(560, 640);
     showOffScreen(window);
     settle(window);
+    if (args.contains(u"--pin-actions"_s)) {
+        auto* options = visualItem(window->contentItem(), u"captureOptions"_s);
+        auto* page = visualItem(window->contentItem(), u"captureSettingsFlick"_s);
+        if (!options || !page)
+            return finish(window, false);
+        options->setProperty("currentGroup", 4);
+        settle(window);
+        auto* tabs = visualItem(options, u"capturePinClickTabs"_s);
+        if (!tabs || !QMetaObject::invokeMethod(tabs, "activated", Q_ARG(int, 3)))
+            return finish(window, false);
+        settle(window);
+        bool ok = true;
+        for (const bool automatic : {true, false}) {
+            editor.setCapturePinAutoOcr(automatic);
+            settle(window);
+            const auto stored = CaptureOptions::load(temporary.filePath(u"capture.ini"_s));
+            ok &= stored.pinAutoOcr == automatic && stored.pinDoubleClick == u"none" && tabs->property("current").toInt() == 3;
+            ok &= saveGrab(window, out.filePath(automatic ? u"pin-actions.png"_s : u"pin-manual.png"_s));
+        }
+        QQuickItem* badge = nullptr;
+        for (auto* item = tabs->parentItem(); item && !badge; item = item->parentItem())
+            badge = item->property("tipBadge").value<QQuickItem*>();
+        if (!badge)
+            return finish(window, false);
+        const QPointF at = badge->mapToScene(badge->boundingRect().center());
+        qt_handleMouseEvent(window, at, window->mapToGlobal(at), Qt::NoButton, Qt::NoButton, QEvent::MouseMove, {}, 100);
+        settle(window);
+        ok &= saveGrab(window, out.filePath(u"pin-action-tip.png"_s));
+        options->setProperty("currentGroup", 1);
+        settle(window);
+        for (const auto& name : {u"captureKeyPinEdit"_s, u"captureEditKeys"_s}) {
+            auto* item = visualItem(options, name);
+            if (!item)
+                return finish(window, false);
+            page->setProperty("contentY", page->property("contentY").toReal() + item->mapToScene(QPointF()).y() - 240);
+            settle(window);
+            ok &= saveGrab(window, out.filePath(name + u".png"_s));
+        }
+        return finish(window, ok);
+    }
     if (args.contains(u"--corners"_s)) {
         auto* options = visualItem(window->contentItem(), u"captureOptions"_s);
         auto* page = visualItem(window->contentItem(), u"captureSettingsFlick"_s);
@@ -2328,6 +2369,51 @@ int runKeyHints(const QStringList& args)
     return finish(window, ok);
 }
 
+// --edit-window --quick-tools [--pin]: the small pin bar needs its own popup
+// window. In the ordinary editor the picker must stay in the editor instead.
+bool checkEditorSizes(QQuickWindow* bar, capture::CaptureEditor& editor, const QDir& out)
+{
+    editor.model()->setTool(int(capture::annot::Kind::Text));
+    settle(bar);
+    if (!editor.pinMode())
+        bar->resize(bar->minimumWidth(), bar->height());
+    settle(bar);
+    int time = 0;
+    const auto click = [&](QQuickItem* item) {
+        auto* host = item->window();
+        const QPointF at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+        qt_handleMouseEvent(host, at, host->mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress, {}, time += 500);
+        qt_handleMouseEvent(host, at, host->mapToGlobal(at), Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease, {}, time += 16);
+        settle(bar);
+    };
+    auto* arrow = visualItem(bar->contentItem(), u"captureFontSizes"_s);
+    if (!arrow || !arrow->isVisible()) {
+        say(u"size picker: no arrow on the editing bar"_s);
+        return false;
+    }
+    click(arrow);
+    for (auto* candidate : QGuiApplication::allWindows()) {
+        auto* menu = qobject_cast<QQuickWindow*>(candidate);
+        if (!menu || !menu->isVisible())
+            continue;
+        auto* value = visualItem(menu->contentItem(), u"captureFontSize120"_s);
+        if (!value || !value->isVisible())
+            continue;
+        const QPointF at = arrow->mapToGlobal(arrow->boundingRect().center());
+        const bool fits = (menu != bar) == editor.pinMode()
+            && QRectF(QPointF(), QSizeF(menu->size())).contains(value->mapRectToScene(value->boundingRect()))
+            && (menu == bar || (!menu->geometry().intersects(bar->geometry()) && qAbs(menu->geometry().center().x() - at.x()) < 3));
+        say(u"size picker at %1,%2 over button %3,%4: %5"_s.arg(menu->x()).arg(menu->y()).arg(at.x()).arg(at.y())
+            .arg(fits ? u"ok"_s : u"FAIL"_s));
+        const bool saved = saveGrab(menu, out.filePath(u"sizes.png"_s));
+        click(value);
+        return fits && saved && editor.model()->panel().value(u"size"_s).toInt() == 120
+            && saveGrab(bar, out.filePath(u"chosen.png"_s));
+    }
+    say(u"size picker: last choice missing"_s);
+    return false;
+}
+
 // --preview-capture-tools <dir> --edit-window [--english|--russian] [--tool <kind>] [--line]:
 // the editing window (EditWindow, 编辑 on a pin or a picture) over a plain
 // picture, off the screen, in the 界面风格 asked for: its title bar, toolbar
@@ -2351,6 +2437,8 @@ int runEditWindow(const QStringList& args)
     if (english && translator.load(u":/i18n/capture_en.qm"_s))
         QCoreApplication::installTranslator(&translator);
     else if (russian && translator.load(u":/i18n/capture_ru.qm"_s))
+        QCoreApplication::installTranslator(&translator);
+    else if (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s))
         QCoreApplication::installTranslator(&translator);
     QQmlApplicationEngine engine;
     CaptureEditor editor;
@@ -2404,6 +2492,11 @@ int runEditWindow(const QStringList& args)
         say(u"edit window: the picture did not open"_s);
     if (!window->isVisible())
         showOffScreen(window);
+    if (args.contains(u"--quick-tools"_s)) {
+        ok = checkEditorSizes(window, editor, out) && ok;
+        editor.close();
+        return finish(window, ok);
+    }
     const auto setTool = [&editor](annot::Kind kind) {
         for (qsizetype i = 0; i < annot::tools().size(); ++i) {
             if (annot::tools()[i].kind == kind)
@@ -2585,6 +2678,18 @@ int runEditWindow(const QStringList& args)
 int runEditPin(const QStringList& args)
 {
     using namespace capture;
+    const bool quickTools = args.contains(u"--quick-tools"_s);
+    if (quickTools) {
+        // Exercise the detached popup with an active canvas and an on-screen
+        // toolbar, only on testscope's own hidden desktop.
+        wchar_t desktop[256] {};
+        DWORD bytes = 0;
+        if (!::GetUserObjectInformationW(::GetThreadDesktop(::GetCurrentThreadId()), UOI_NAME, desktop, sizeof desktop, &bytes)
+            || !QString::fromWCharArray(desktop).startsWith(u"WinShun-preview-")) {
+            say(u"--pin --quick-tools needs a WinShun-preview- desktop"_s);
+            return 2;
+        }
+    }
     const QDir out(valueAfter(args, kCaptureToolsFlag));
     QDir().mkpath(out.path());
     QTranslator translator;
@@ -2593,6 +2698,8 @@ int runEditPin(const QStringList& args)
     if (english && translator.load(u":/i18n/capture_en.qm"_s))
         QCoreApplication::installTranslator(&translator);
     else if (russian && translator.load(u":/i18n/capture_ru.qm"_s))
+        QCoreApplication::installTranslator(&translator);
+    else if (quickTools && args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s))
         QCoreApplication::installTranslator(&translator);
     QQmlApplicationEngine engine;
     CaptureEditor editor;
@@ -2699,6 +2806,24 @@ int runEditPin(const QStringList& args)
         return saved;
     };
     bool ok = true;
+    if (quickTools) {
+        CaptureEditor::PinTarget target;
+        target.image = picture(QSize(300, 200));
+        target.picture = QRect(work.center(), target.image.size());
+        target.alive = [] { return true; };
+        target.setShown = [](bool) {};
+        target.replace = [](const QImage&, const QByteArray&) {};
+        ok = editor.openPin(std::move(target));
+        window->setFlags(Qt::Tool | Qt::FramelessWindowHint);
+        window->setPosition(200, 410);
+        window->show();
+        window->requestActivate();
+        barWin->setPosition(175, 300);
+        ok = ok && checkEditorSizes(barWin, editor, out);
+        editor.close();
+        delete barWin;
+        return finish(window, ok);
+    }
     const auto shot = [&](const QString& name, const QRect& where, bool below, bool withTool = true, double zoomAfter = 0.0) {
         CaptureEditor::PinTarget target;
         target.image = picture(where.size());
@@ -2867,10 +2992,15 @@ int runPinMarks(const QStringList& args)
         if (pin->revision() == revision)
             return 4;
     }
+    pin->setRecognizedLines(lines);
+    pin->beginTextPick();
+    const PinPill::Look look {SystemTheme::nativeColor("accentFill", SystemTheme::accentColor()),
+        SystemTheme::nativeReal("controlRadius", 4)};
+    ok &= PinPill::picture(pin->textPillText(), scale, look).save(out.filePath(u"pick.png"_s));
     return ok && pin->image().save(out.filePath(u"pin.png"_s)) ? 0 : 5;
 }
 
-// --preview-capture-tools <dir> --pin-keys [--english|--russian] [--scrollable]: a pin's key card (GitHub #343,
+// --preview-capture-tools <dir> --pin-keys [--english|--russian|--traditional] [--scrollable]: a pin's key card (GitHub #343,
 // PinKeyCard) in the 界面风格 asked for, with the default keys and text
 // recognition there, over a plain desktop (pin-keys.png): the very pixels
 // its layered window shows, shadow and all.
@@ -2883,6 +3013,8 @@ int runPinKeys(const QStringList& args)
     if (args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
         QCoreApplication::installTranslator(&translator);
     else if (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        QCoreApplication::installTranslator(&translator);
+    else if (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s))
         QCoreApplication::installTranslator(&translator);
     QQmlEngine engine;
     const QObject* theme = engine.singletonInstance<QObject*>(u"WinShun"_s, u"Theme"_s);
@@ -2994,13 +3126,22 @@ int runCodeButton(const QStringList& args)
     using namespace capture;
     const QDir out(valueAfter(args, kCaptureToolsFlag));
     QDir().mkpath(out.path());
+    QTranslator translator;
+    if ((args.contains(u"--english"_s) && translator.load(u":/i18n/capture_en.qm"_s))
+        || (args.contains(u"--russian"_s) && translator.load(u":/i18n/capture_ru.qm"_s))
+        || (args.contains(u"--traditional"_s) && translator.load(u":/i18n/capture_zh_TW.qm"_s)))
+        QCoreApplication::installTranslator(&translator);
     const QImage code(valueAfter(args, u"--code-button"));
     if (code.isNull()) {
         say(u"--code-button needs a picture of a QR code"_s);
         return 2;
     }
     const qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
-    const QSize logical(1120, 720);
+    const bool narrow = args.contains(u"--narrow"_s);
+    const QSize logical = narrow ? QSize(760, 640) : QSize(1120, 720);
+    const QPointF topLeft(narrow ? 20 : 170, 110);
+    const QPointF beforeCode(narrow ? 440 : 600, 430);
+    const QPointF pastCode(logical.width() - topLeft.x(), 430);
     const QSize pixels(qRound(logical.width() * dpr), qRound(logical.height() * dpr));
     QImage image(pixels, QImage::Format_RGB32);
     {
@@ -3011,9 +3152,10 @@ int runCodeButton(const QStringList& args)
         painter.fillRect(image.rect(), sky);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.scale(dpr, dpr);
+        painter.translate(topLeft.x() - 170, 0);
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(252, 251, 248));
-        painter.drawRoundedRect(QRectF(150, 90, 820, 360), 14, 14);
+        painter.drawRoundedRect(QRectF(150, 90, pastCode.x() - topLeft.x() + 40, 360), 14, 14);
         const auto words = [&](const QRectF& at, int px, const QString& text, QColor ink) {
             QFont font(QGuiApplication::font().family());
             font.setPixelSize(px);
@@ -3025,11 +3167,13 @@ int runCodeButton(const QStringList& args)
         words({200, 190, 380, 30}, 18, u"12 月 26 日  10:00 – 18:00"_s, QColor(110, 98, 86));
         words({200, 226, 380, 30}, 18, u"河滨公园东门，凭码入场"_s, QColor(110, 98, 86));
         words({200, 380, 380, 30}, 16, u"扫右边的码看摊位地图"_s, QColor(150, 136, 122));
-        painter.drawImage(QRectF(690, 140, 240, 240), code);
+        painter.drawImage(QRectF(pastCode.x() - topLeft.x() - 90, 140, 240, 240), code);
     }
     CaptureScreen screen(0);
     screen.setGeometry(QRect(QPoint(), pixels), dpr, logical);
     screen.setImage(image);
+    using Action = CaptureSession::Action;
+    QList<Action> actions;
     CaptureSession session;
     session.begin({&screen}, {{QRect(QPoint(), pixels)}, [](std::size_t) { return std::vector<QRect>(); }});
     QQmlApplicationEngine engine;
@@ -3047,10 +3191,10 @@ int runCodeButton(const QStringList& args)
         ok = ok && condition;
     };
     int timestamp = 0;
-    const auto mouse = [&](QEvent::Type type, QPointF at, Qt::MouseButtons held) {
+    const auto mouse = [&](QEvent::Type type, QPointF at, Qt::MouseButtons held, Qt::KeyboardModifiers modifiers = {}) {
         timestamp += type == QEvent::MouseButtonRelease ? 1000 : 16;
         qt_handleMouseEvent(window, at, window->mapToGlobal(at), held, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
-            type, Qt::NoModifier, timestamp);
+            type, modifiers, timestamp);
         QCoreApplication::processEvents();
     };
     const auto select = [&](QPointF from, QPointF to) {
@@ -3076,12 +3220,12 @@ int runCodeButton(const QStringList& args)
         return clock.elapsed();
     };
 
-    select({170, 110}, {600, 430});
+    select(topLeft, beforeCode);
     rest(CodeMarks::kSettleMs + 600);
     check(!button() && !mark(), u"no code in the selection: no 二维码 on the toolbar"_s);
     grab(u"code-none"_s);
 
-    select({170, 110}, {950, 430});
+    select(topLeft, pastCode);
     check(!button(), u"nor before the selection has been read"_s);
     const qint64 took = found();
     settle(window);
@@ -3091,7 +3235,7 @@ int runCodeButton(const QStringList& args)
         mouse(QEvent::MouseMove, middle(by), Qt::NoButton);
         rest(3000);
         grab(u"code-tip"_s);
-        mouse(QEvent::MouseMove, {560, 300}, Qt::NoButton);
+        mouse(QEvent::MouseMove, {logical.width() / 2.0, 300}, Qt::NoButton);
         settle(window);
     }
     QQuickItem* tableButton = part(u"captureToolbarTable"_s); // one that stands elsewhere without 二维码
@@ -3099,23 +3243,42 @@ int runCodeButton(const QStringList& args)
         return finish(window, false);
     const QPointF table = middle(tableButton);
 
-    select({170, 110}, {600, 430});
+    select(topLeft, beforeCode);
     rest(CodeMarks::kSettleMs + 600);
     check(!button(), u"another selection without one: gone again"_s);
 
-    select({170, 110}, {950, 430});
+    select(topLeft, pastCode);
     mouse(QEvent::MouseMove, table, Qt::NoButton); // on the toolbar before the code is found
     const QPointer<QQuickItem> under = part(u"captureToolbarTable"_s);
     found();
     settle(window);
     check(mark() && !button() && under && middle(under) != table, u"the pointer on the toolbar: no button comes or goes under it"_s);
-    mouse(QEvent::MouseMove, {560, 300}, Qt::NoButton);
+    mouse(QEvent::MouseMove, {logical.width() / 2.0, 300}, Qt::NoButton);
     settle(window);
     check(button(), u"it has left: 二维码 is there"_s);
 
     session.setButtonFamilies(true);
     settle(window);
     check(session.toolbarRows().join(u',').contains(u"ocr+table+formula+qr"), u"同类按钮合在一起: in the reading ones' list"_s);
+
+    QQuickItem* by = part(u"captureCodeMark"_s);
+    if (!by)
+        return finish(window, false);
+    QObject::connect(&session, &CaptureSession::finished, &session, [&](Action action) { actions.append(action); });
+    const QPointF at = middle(by);
+    const auto click = [&](Qt::KeyboardModifiers mods) {
+        mouse(QEvent::MouseButtonPress, at, Qt::LeftButton, mods);
+        mouse(QEvent::MouseButtonRelease, at, Qt::NoButton, mods);
+    };
+    click({});
+    check(actions == QList<Action>{Action::Qr}, u"plain click reads the code"_s);
+    const QString picked = session.takePickedCode();
+    actions.clear();
+    click(Qt::ControlModifier);
+    const QString link = qrLink(picked);
+    check(!picked.isEmpty() && actions == QList<Action>{link.isEmpty() ? Action::Qr : Action::OpenQrLink}
+            && session.takePickedCode() == (link.isEmpty() ? picked : link),
+        u"Ctrl+click bypasses the panel only for a web link"_s);
     return finish(window, ok);
 }
 int runCaptureTools(const QStringList& args)
@@ -3151,7 +3314,7 @@ int runCaptureTools(const QStringList& args)
         return runToolbarDrag(args);
     if (args.contains(u"--shift-aside"_s))
         return runShiftAside(args);
-    if (args.contains(u"--families"_s) || args.contains(u"--corners"_s) || args.contains(u"--frame"_s))
+    if (args.contains(u"--families"_s) || args.contains(u"--corners"_s) || args.contains(u"--frame"_s) || args.contains(u"--quick-tools"_s))
         return runToolbarPopups(args, QDir(valueAfter(args, kCaptureToolsFlag)));
     if (args.contains(u"--code-button"_s))
         return runCodeButton(args);

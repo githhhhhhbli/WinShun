@@ -8846,6 +8846,51 @@ private slots:
         QCOMPARE(names, (std::vector<std::string> {"NEW.txt", "x.txt"}));
     }
 
+    void crawlerChildMapBoundary()
+    {
+        const Crawler crawler({});
+        // The same reconciliation with a linear scan and with a sorted range.
+        for (const int count : {16, 17}) {
+            for (const bool wsl : {false, true}) {
+                FileIndex index;
+                const EntryId root = index.addRoot(wsl ? "\\\\wsl.localhost\\Ubuntu" : "C:");
+                const EntryId unrelated = index.add(root, "miss.txt", 0);
+                const EntryId older = index.add(root, "Dupe.txt", 0);
+                const EntryId newer = index.add(root, "DUPE.TXT", 0);
+                const EntryId folder = index.add(root, "swap", EntryFlag::Directory);
+                const EntryId stable = index.add(root, "keep", 0);
+                std::vector<EntryId> expected {unrelated, newer, folder};
+                if (wsl)
+                    expected.push_back(older);
+                for (int i = 5; i < count; ++i)
+                    expected.push_back(index.add(root, "gone-" + std::to_string(i), 0));
+
+                const Crawler::Lister list = [&](const Crawler::Root& dir, DirListing& out) {
+                    out.clear();
+                    for (const auto name : {"dupe.txt", "swap", "keep"})
+                        crawler.addToListing(out, dir, name, {}, 0, false, 0, 0);
+                    return true;
+                };
+                const std::wstring path = wsl ? L"\\\\wsl.localhost\\Ubuntu" : L"C:";
+                std::vector<EntryId> gone;
+                QVERIFY(crawler.sync(index, {{root, path, 0}}, 1, false, {}, list, &gone, nullptr));
+                QVERIFY(std::ranges::is_permutation(gone, expected));
+                QVERIFY(index.scan(folder).isDir());
+                for (const EntryId id : gone)
+                    index.remove(id);
+
+                QCOMPARE(index.liveCount(), std::size_t {4});
+                QCOMPARE(index.findPath(path + L"\\keep"), stable);
+                const EntryId file = index.findPath(path + L"\\swap");
+                QVERIFY(file != kNoEntry && file != folder && !index.scan(file).isDir());
+                const EntryId renamed = index.findPath(path + L"\\dupe.txt");
+                QVERIFY(renamed != kNoEntry);
+                QCOMPARE(index.name(renamed), std::string_view("dupe.txt"));
+                QCOMPARE(renamed == older, !wsl); // WSL adds a distinct name, Windows reuses the oldest match.
+            }
+        }
+    }
+
     void uncPaths()
     {
         QCOMPARE(unc::normalize(L"\\\\Host\\Share\\"), std::wstring(L"\\\\Host\\Share"));
@@ -17143,6 +17188,54 @@ private slots:
         service.shutdown();
     }
 
+    // #916: the document switch adds a set of extensions to the explicit
+    // list. A listed Office file still needs document extraction without it.
+    void explicitDocumentExtensions()
+    {
+        using namespace std::chrono_literals;
+        QTemporaryDir tree;
+        QTemporaryDir store;
+        QVERIFY(tree.isValid() && store.isValid());
+        const auto write = [&](const QString& name, const QByteArray& bytes) {
+            QFile file(tree.filePath(name));
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        QVERIFY(write(u"note.DOCX"_s, makeZip({{"[Content_Types].xml", "<Types/>"},
+            {"_rels/.rels", "<Relationships><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/"
+                            "officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>"},
+            {"word/document.xml", "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">"
+                                  "<w:body><w:p><w:r><w:t>invoice</w:t></w:r></w:p></w:body></w:document>"}})));
+        QVERIFY(write(u"book.pdf"_s, makePdf({{"library"}})));
+        QVERIFY(write(u"book.epub"_s, makeZip({{"mimetype", "application/epub+zip"},
+            {"META-INF/container.xml", "<container><rootfiles><rootfile full-path=\"book.opf\"/></rootfiles></container>"},
+            {"book.opf", "<package><manifest><item id=\"c\" href=\"c.xhtml\" media-type=\"application/xhtml+xml\"/>"
+                         "</manifest><spine><itemref idref=\"c\"/></spine></package>"},
+            {"c.xhtml", "<html><body><p>library</p></body></html>"}})));
+        auto options = walkedOptions(std::vector {QDir::toNativeSeparators(tree.path()).toStdWString()});
+        options.content.enabled = true;
+        options.content.includeLowPriority = true;
+        options.content.extensions = {u"docx"_s};
+        options.content.documents = false;
+        options.contentTiming = {0ms, 0ms, 1h, 0ms};
+        IndexService service(store.path(), options);
+        service.start();
+        const auto content = service.contentIndex();
+        QTRY_COMPARE_WITH_TIMEOUT(content->stats().documents, std::size_t(1), 15'000);
+        QCOMPARE(matchesOf(*content, u"invoice"_s).size(), std::size_t(1));
+        options.content.documents = true;
+        service.setOptions(options);
+        QTRY_COMPARE_WITH_TIMEOUT(matchesOf(*content, u"library"_s).size(), std::size_t(2), 15'000);
+        options.content.documents = false;
+        service.setOptions(options);
+        QTRY_COMPARE_WITH_TIMEOUT(content->stats().documents, std::size_t(1), 15'000);
+        QVERIFY(matchesOf(*content, u"library"_s).empty());
+        QCOMPARE(matchesOf(*content, u"invoice"_s).size(), std::size_t(1));
+        const auto index = service.index();
+        const auto lock = index->readLock();
+        for (const auto& name : {u"book.pdf"_s, u"book.epub"_s})
+            QVERIFY(index->findPath(QDir::toNativeSeparators(tree.filePath(name)).toStdWString()) != kNoEntry);
+    }
+
     void localContentFolders()
     {
         QTemporaryDir tree;
@@ -18385,6 +18478,68 @@ private slots:
         QCOMPARE(restored.stats().distinctTexts, std::size_t {1});
         QCOMPARE(restored.stats().textBytes, once);
         QVERIFY(restored.textOf(5) == a);
+    }
+
+    void largeWorkbookSearch()
+    {
+        // A tiny zip can hold much more than 16 MiB of searchable text. Use
+        // repeated references to one string, as Excel does in a dense table.
+        std::string sheet = "<worksheet><sheetData>";
+        for (int i = 0; i < 2654; ++i)
+            sheet += R"(<row><c t="s"><v>0</v></c></row>)";
+        sheet += R"(<row r="38417"><c t="s"><v>1</v></c></row></sheetData></worksheet>)";
+        const QByteArray bytes = makeZip({
+            {"_rels/.rels", R"(<Relationships><Relationship Id="r" Type="x/officeDocument" Target="xl/workbook.xml"/></Relationships>)"},
+            {"xl/workbook.xml", R"(<workbook xmlns:r="r"><sheets><sheet name="明细" r:id="a"/><sheet name="汇总" r:id="b"/></sheets></workbook>)"},
+            {"xl/_rels/workbook.xml.rels", R"(<Relationships><Relationship Id="a" Type="x/worksheet" Target="a.xml"/>)"
+                R"(<Relationship Id="b" Type="x/worksheet" Target="b.xml"/><Relationship Id="s" Type="x/sharedStrings" Target="s.xml"/></Relationships>)"},
+            {"xl/s.xml", "<sst><si><t>" + std::string(16384, 'x') + "</t></si><si><t>尾部合同</t></si></sst>"},
+            {"xl/a.xml", sheet},
+            {"xl/b.xml", R"(<worksheet><sheetData><row r="2"><c t="inlineStr"><is><t>末表金额</t></is></c></row></sheetData></worksheet>)"}});
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile file(dir.filePath(u"明细.xlsx"_s));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(bytes), bytes.size());
+        file.close();
+        DocExtractor extractor(1, DocExtractor::Priority::Background, 16u << 20);
+        const auto read = ContentIndexer::readFile(QDir::toNativeSeparators(file.fileName()).toStdWString(),
+            1 << 20, [] { return false; }, &extractor);
+        QCOMPARE(read.outcome, ContentIndexer::Outcome::Indexed);
+        QVERIFY(read.document);
+        QVERIFY(!read.document->truncated);
+        ContentIndex content(dir.path());
+        QVERIFY(content.add(1, read.keys, false, read.stamp, 0, read.text));
+        QCOMPARE(matchesOf(content, u"尾部合同"_s), std::vector<EntryId> {1});
+        QCOMPARE(matchesOf(content, u"末表金额"_s), std::vector<EntryId> {1});
+        const auto cached = content.textOf(1);
+        QVERIFY(cached && cached->text.ends_with("尾部合同\n末表金额\n"));
+        QCOMPARE(doctext::locate(*cached, 2655).number, 38417u);
+        QCOMPARE(doctext::locate(*cached, 2656).sheet, std::string("汇总"));
+    }
+
+    void workbookIndexUpgrade()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        FileIndex index;
+        const EntryId root = index.addRoot("C:");
+        const EntryId book = index.add(root, "book.XLSX", 0);
+        const EntryId doc = index.add(root, "other.docx", 0);
+        const EntryId large = index.add(root, "oversize.xlsx", 0);
+        ContentIndex content(dir.path());
+        QVERIFY(content.add(book, gramsOf(u"明细"_s), false, 1, 0));
+        QVERIFY(content.add(doc, gramsOf(u"其他"_s), false, 2, 0));
+        QVERIFY(content.add(large, {}, true, 3, 0, {}, true));
+        std::vector<std::uint64_t> files;
+        auto state = content.serialize({root, book, doc, large}, files);
+        ContentIndex restored(dir.path());
+        QVERIFY(restored.restore(state, index.slotCount(), &index));
+        QVERIFY(restored.dueEntries().empty());
+        state[0] = 9; // the last version that cut workbooks off at 16 MiB
+        QVERIFY(restored.restore(state, index.slotCount(), &index));
+        QCOMPARE(restored.dueEntries(), std::vector<EntryId> {book});
+        QVERIFY(restored.takeChanged());
     }
 
     void docExtractorSandbox()

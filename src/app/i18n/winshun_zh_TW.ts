@@ -1351,8 +1351,8 @@
         <translation>搜尋文件</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>搜尋這些類型的文字檔案</translation>
+        <source>搜索这些文件类型</source>
+        <translation>搜尋這些檔案類型</translation>
     </message>
     <message>
         <source>也搜索系统和程序文件夹</source>
@@ -4943,6 +4943,14 @@
     <message>
         <source>正在搜索文件内容…</source>
         <translation>正在搜尋檔案內容…</translation>
+    </message>
+    <message>
+        <source>还没选择要搜索的文件类型</source>
+        <translation>還沒選擇要搜尋的檔案類型</translation>
+    </message>
+    <message>
+        <source>请到“设置 › 搜索范围 › 文件内容”选择类型</source>
+        <translation>請到「設定 › 搜尋範圍 › 檔案內容」選擇類型</translation>
     </message>
     <message>
         <source>没有 %1包含“%2”</source>
@@ -9914,8 +9922,12 @@
         <translation>在搜尋框按 Tab 切換到「內容」，可以查詢檔案裡的文字。</translation>
     </message>
     <message>
-        <source>还没有选择任何类型，内容搜索将找不到结果</source>
-        <translation>還沒有選擇任何類型，內容搜尋將找不到結果</translation>
+        <source>只搜部分文档格式时，关闭“搜索文档”，在这里添加需要的扩展名，如 docx、xlsx。</source>
+        <translation>若只想搜尋部分文件格式，請關閉「搜尋文件」，在這裡新增需要的副檔名，例如 docx、xlsx。</translation>
+    </message>
+    <message>
+        <source>请添加要搜索的文件扩展名</source>
+        <translation>請新增要搜尋的副檔名。</translation>
     </message>
     <message>
         <source>例如 md, log</source>
@@ -11809,8 +11821,8 @@
         <translation>搜尋文件</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>搜尋這些類型的文字檔案</translation>
+        <source>搜索这些文件类型</source>
+        <translation>搜尋這些檔案類型</translation>
     </message>
     <message>
         <source>更改</source>
@@ -19856,6 +19868,10 @@
         <translation>、</translation>
     </message>
     <message>
+        <source>文档</source>
+        <translation>文件</translation>
+    </message>
+    <message>
         <source>文档和 %1 等文件</source>
         <translation>文件和 %1 等檔案</translation>
     </message>
@@ -23856,6 +23872,14 @@
 </context>
 <context>
     <name>ws::VideoView</name>
+    <message>
+        <source>Windows 未识别 %1 音轨。请在「设置 › 插件」中安装或启用「媒体预览增强」。</source>
+        <translation>Windows 未辨識出 %1 音軌。請在「設定 › 外掛」安裝或啟用「媒體預覽增強」。</translation>
+    </message>
+    <message>
+        <source>请重装「媒体预览增强」（%1）。若仍无声，请导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>請重新安裝「媒體預覽增強」（%1）。若仍沒有聲音，請匯出 WinShun-diagnostics.zip 傳給開發人員。</translation>
+    </message>
     <message>
         <source>系统解码器不支持这个视频（%1）。在「设置 › 插件 › 插件库」安装「媒体预览增强」插件即可预览。</source>
         <translation>系統解碼器不支援這個影片（%1）。在「設定 › 外掛 › 外掛庫」安裝「媒體預覽增強」外掛即可預覽。</translation>

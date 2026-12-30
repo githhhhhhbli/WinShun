@@ -1351,8 +1351,8 @@
         <translation>Поиск документов</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>Искать в текстовых файлах этих типов</translation>
+        <source>搜索这些文件类型</source>
+        <translation>Типы файлов для поиска</translation>
     </message>
     <message>
         <source>也搜索系统和程序文件夹</source>
@@ -4973,6 +4973,14 @@
     <message>
         <source>正在搜索文件内容…</source>
         <translation>Поиск содержимого файлов…</translation>
+    </message>
+    <message>
+        <source>还没选择要搜索的文件类型</source>
+        <translation>Не выбраны типы файлов для поиска по содержимому</translation>
+    </message>
+    <message>
+        <source>请到“设置 › 搜索范围 › 文件内容”选择类型</source>
+        <translation>Выберите их в «Настройки › Область поиска › Содержимое файлов»</translation>
     </message>
     <message>
         <source>没有 %1包含“%2”</source>
@@ -9972,8 +9980,12 @@
         <translation>Нажмите Tab в поле поиска, чтобы переключиться на «Содержимое» и найти текст внутри файлов.</translation>
     </message>
     <message>
-        <source>还没有选择任何类型，内容搜索将找不到结果</source>
-        <translation>Типы файлов не выбраны, поэтому поиск по содержимому ничего не найдет</translation>
+        <source>只搜部分文档格式时，关闭“搜索文档”，在这里添加需要的扩展名，如 docx、xlsx。</source>
+        <translation>Чтобы выбрать форматы, отключите «Поиск документов» и добавьте нужные расширения, например docx и xlsx.</translation>
+    </message>
+    <message>
+        <source>请添加要搜索的文件扩展名</source>
+        <translation>Добавьте расширения файлов для поиска.</translation>
     </message>
     <message>
         <source>例如 md, log</source>
@@ -11869,8 +11881,8 @@
         <translation>Поиск документов</translation>
     </message>
     <message>
-        <source>搜索这些类型的文本文件</source>
-        <translation>Поиск этих типов текстовых файлов</translation>
+        <source>搜索这些文件类型</source>
+        <translation>Типы файлов для поиска</translation>
     </message>
     <message>
         <source>更改</source>
@@ -20088,6 +20100,10 @@
         <translation>,</translation>
     </message>
     <message>
+        <source>文档</source>
+        <translation>документах</translation>
+    </message>
+    <message>
         <source>文档和 %1 等文件</source>
         <translation>документы, файлы %1 и другое</translation>
     </message>
@@ -24204,6 +24220,14 @@
 </context>
 <context>
     <name>ws::VideoView</name>
+    <message>
+        <source>Windows 未识别 %1 音轨。请在「设置 › 插件」中安装或启用「媒体预览增强」。</source>
+        <translation>Нет звука %1. Установите или включите «Улучшенный предпросмотр медиа» в настройках плагинов.</translation>
+    </message>
+    <message>
+        <source>请重装「媒体预览增强」（%1）。若仍无声，请导出 WinShun-diagnostics.zip 发给开发者。</source>
+        <translation>Переустановите медиаплагин (%1). Если звука нет, отправьте разработчику WinShun-diagnostics.zip.</translation>
+    </message>
     <message>
         <source>系统解码器不支持这个视频（%1）。在「设置 › 插件 › 插件库」安装「媒体预览增强」插件即可预览。</source>
         <translation>Windows не может декодировать это видео (%1). Установите плагин «Улучшенный предпросмотр медиа» в разделе Настройки › Плагины › Библиотека.</translation>
