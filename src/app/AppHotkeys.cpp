@@ -159,6 +159,12 @@ void App::applyKeyListener(bool force)
                         m_typing->checkSpace(front, time);
                 }, Qt::QueuedConnection);
             };
+            callbacks.capsLockReleased = [this](DWORD time) {
+                QMetaObject::invokeMethod(this, [this, time] {
+                    if (m_typing)
+                        m_typing->capsLockReleased(time);
+                }, Qt::QueuedConnection);
+            };
             if (doubleTap)
                 callbacks.doubleCtrl = [this](const KeyListener::Tap& tap) {
                     // A program made the taps: which keys came, for "it opens by itself".
@@ -1962,7 +1968,8 @@ void App::adminDialogFront(HWND dialog)
         || !m_dialogJump || m_dialogJump->dialog() != dialog)
         return;
     Facts f;
-    f.following = m_settings.dialogJump || m_settings.dialogBar || m_settings.dialogAutoJump;
+    f.following = m_settings.dialogJump || m_settings.dialogBar || m_settings.dialogAutoJump
+        || m_settings.dialogRememberFolder;
     const ServiceDialogNav::Reach reach = m_serviceNav ? m_serviceNav->reach() : ServiceDialogNav::Reach::NoService;
     f.reach = reach == ServiceDialogNav::Reach::Available ? Reach::Service
         : reach == ServiceDialogNav::Reach::OtherCopy     ? Reach::OtherCopy
@@ -2032,7 +2039,7 @@ void App::tessoaPickerFront(HWND dialog)
 {
     const HWND owner = ::GetWindow(dialog, GW_OWNER);
     const QString program = owner ? foreground::programOf(owner) : QString(); // "Weixin.exe"
-    const bool following = m_settings.dialogJump || m_settings.dialogAutoJump;
+    const bool following = m_settings.dialogJump || m_settings.dialogAutoJump || m_settings.dialogRememberFolder;
     const auto barSays = [this, dialog] {
         return m_settings.dialogBar
             && !m_settings.dialogBarExcludedApps.contains(foreground::programOf(dialog), Qt::CaseInsensitive);

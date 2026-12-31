@@ -3,6 +3,7 @@
 // AppPlugins.cpp, AppAi.cpp and AppTray.cpp.
 #include "App.h"
 #include "AppParts.h"
+#include "DialogMemory.h"
 #include "DialogRuleStore.h"
 #include "platform/PluginHotkeys.h"
 #include "platform/PointerWatch.h"
@@ -450,6 +451,7 @@ App::~App()
     FilePreview::setDiagnosticsExporter({});
     VideoView::setFallbackDecoder({});
     VideoView::setPluginOpener({});
+    VideoView::setSoundPersistence(1.0, false, {});
     // Hidden first, while everything it reaches is still there: its reset
     // (SettingsWindow.resetForReopen) then, never from inside its destructor.
     if (m_settingsWindow)
@@ -975,6 +977,14 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         [](bool on) { ini::Store::of(statePath()).setValue(u"Preview/PdfThumbnails"_s, on); });
     FilePreview::setMarkdownOutline(ini::Store::of(statePath()).value(u"Preview/MarkdownOutline"_s, true).toBool(),
         [](bool on) { ini::Store::of(statePath()).setValue(u"Preview/MarkdownOutline"_s, on); });
+    // Audio/video preview volume and muting across restarts (GitHub #923).
+    VideoView::setSoundPersistence(
+        ini::Store::of(statePath()).value(u"Preview/MediaVolume"_s, 1.0).toDouble(),
+        ini::Store::of(statePath()).value(u"Preview/MediaMuted"_s, false).toBool(),
+        [state = statePath()](double volume, bool muted) {
+            ini::Store::of(state).setValue(u"Preview/MediaVolume"_s, volume);
+            ini::Store::of(state).setValue(u"Preview/MediaMuted"_s, muted);
+        });
     m_preview = std::make_unique<FilePreview>();
     m_preview->setWindowFactory([this] { return createPreviewWindow(); });
     m_launcher->setPreview(m_preview.get());
@@ -1101,6 +1111,8 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
         m_settings.save();
     });
     connect(m_launcher.get(), &Launcher::shortcutSettingsRequested, this, &App::showShortcutSettings);
+    connect(m_launcher.get(), &Launcher::guideRequested, this,
+        [this] { showSettingsAt(winshunuri::parse(u"winshun:settings/guide"_s)); });
     connect(m_launcher.get(), &Launcher::uiSizeStepRequested, this, [this](int delta) { stepUiSize(delta, false); });
     // Only the chosen folders are indexed (GitHub #52): the notes under the results.
     connect(m_launcher.get(), &Launcher::folderSettingsRequested, this, [this] { showSettingsFor(u"Index/Folders"_s); });
@@ -1149,6 +1161,7 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     });
     connect(m_launcher.get(), &Launcher::webSettingsRequested, this, &App::showWebSettings);
     connect(m_launcher.get(), &Launcher::fileTypeSettingsRequested, this, &App::showFileTypeSettings);
+    connect(m_launcher.get(), &Launcher::userAppsSettingsRequested, this, &App::showUserAppsSettings);
     // A chip of the strip dragged to another place: the order of the kinds (and 文件夹) in the settings.
     connect(m_launcher.get(), &Launcher::fileChipMoveRequested, this, [this](int from, int to) {
         Settings settings = m_settings;
@@ -1355,6 +1368,14 @@ bool App::startRuntime(const StartOptions& options, bool firstRun, bool clipboar
     connect(m_clipboard.get(), &Clipboard::pinRequested, this,
         [this](qint64 id, const QString& file, int slot) { pictureAction(u"pin"_s, id, file, false, slot); });
     connect(m_clipboard.get(), &Clipboard::pinTextRequested, this, &App::pinText);
+    connect(m_clipboard.get(), &Clipboard::translateTextRequested, this, [this](const QString& text) {
+        const QString keyword = translatorKeyword();
+        if (keyword.isEmpty() || text.isEmpty())
+            return;
+        if (m_launcher && m_launcher->panel())
+            setPanel(false);
+        openCommand(keyword + u' ', text);
+    });
     connect(m_clipboard.get(), &Clipboard::editRequested, this,
         [this](qint64 id, const QString& file) { pictureAction(u"edit"_s, id, file, false); });
     connect(m_clipboard.get(), &Clipboard::syncRequested, this, [this](const QString& text, const QStringList& files) {
@@ -2859,7 +2880,7 @@ void App::applySettings(bool initial)
             : m_settings.homeApps == u"none"                    ? Launcher::NoHome
                                                                 : Launcher::FrequentHome);
     m_launcher->setHomeAppsHidden(m_settings.homeAppsHidden);
-    m_launcher->setFavoriteTiles(m_settings.favoriteTiles);
+    m_launcher->setFavoriteTiles(m_settings.favoriteTiles(), m_settings.favoriteIconsOnly());
     m_launcher->setFavoriteTileLines(m_settings.favoriteTileLines);
     m_preview->setBuiltInOnly(m_settings.previewWith == u"builtin");
     if (m_dialogPreview)

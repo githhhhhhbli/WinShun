@@ -530,6 +530,7 @@ void Launcher::setPluginHost(plugin::Host* host)
     m_merge->setMoreText(tr("（%1 查看全部）"));
     m_merge->setHintText(tr("按空格进入；Enter 或 Tab 也行"));
     m_merge->setPrefixHintText(tr("按 Tab 补全；Enter 直接进入"));
+    m_merge->setSuggestText(tr("Enter 执行 · 关键词 %1"));
     connect(&host->catalog(), &plugin::Catalog::changed, this, &Launcher::updatePlaceholderProvider);
     connect(host, &plugin::Host::placeholderSettingsChanged, this, [this](const QString& id) {
         if (id == m_placeholderProvider)
@@ -982,6 +983,9 @@ void Launcher::setSwitches(Switches* switches, const QString& stateFile)
         m_favoriteGroup = ini::Store::of(stateFile).value(u"Search/FavoriteGroup"_s).toString();
         normalizeFavoriteGroup();
         emit favoriteGroupChanged();
+        m_appFavoriteGroup = ini::Store::of(stateFile).value(u"Search/AppFavoriteGroup"_s).toString();
+        normalizeAppFavoriteGroup();
+        emit appFavoriteGroupChanged();
     }
     m_contentPane->loadPreferences(stateFile);
     m_switchPageTold = !stateFile.isEmpty() && ini::Store::of(stateFile).value(u"Hints/SwitchPage"_s).toBool();
@@ -1325,13 +1329,16 @@ void Launcher::setFavoriteTileLines(int lines)
     emit resultOptionsChanged();
 }
 
-void Launcher::setFavoriteTiles(bool on)
+void Launcher::setFavoriteTiles(bool on, bool iconsOnly)
 {
-    if (m_favoriteTilesOn == on)
+    const bool compact = on && iconsOnly;
+    const bool tilesChanged = m_favoriteTilesOn != on;
+    if (!tilesChanged && m_favoriteIconsOnly == compact)
         return;
     m_favoriteTilesOn = on;
+    m_favoriteIconsOnly = compact;
     emit resultOptionsChanged();
-    if (searchText().isEmpty()) {
+    if (tilesChanged && searchText().isEmpty()) {
         if (m_window && m_window->isVisible())
             search();
         else
@@ -1339,16 +1346,35 @@ void Launcher::setFavoriteTiles(bool on)
     }
 }
 
-void Launcher::moveFavoriteTile(int from, int to)
+bool Launcher::moveFavoriteTile(int from, int to)
 {
     const SearchResult* a = m_tiles.at(from);
     const SearchResult* b = m_tiles.at(to);
     if (!m_favorites || !a || !b)
-        return;
+        return false;
     const qsizetype at = m_favorites->indexOf(a->path);
     const qsizetype there = m_favorites->indexOf(b->path);
     if (at >= 0 && there >= 0 && at != there)
-        m_favorites->move(at, there); // saved; the tiles come again in the new order (setFavorites)
+        return m_favorites->move(at, there); // saved; the tiles come again in the new order (setFavorites)
+    return false;
+}
+
+bool Launcher::moveAppFavorite(int from, int to)
+{
+    if (m_scope != Apps || m_appsView != FavoriteApps || !searchText().trimmed().isEmpty())
+        return false;
+    const SearchResult* a = m_appTiles.at(from);
+    const SearchResult* b = m_appTiles.at(to);
+    if (!m_favorites || !a || !b)
+        return false;
+    const qsizetype at = m_favorites->indexOf(a->path);
+    const qsizetype there = m_favorites->indexOf(b->path);
+    if (at >= 0 && there >= 0 && at != there && m_favorites->move(at, there)) {
+        if (m_window && m_window->isVisible())
+            showApps();
+        return true;
+    }
+    return false;
 }
 
 void Launcher::setStartOptions(int recentItems, bool favorites)
@@ -1535,6 +1561,7 @@ void Launcher::retranslate()
         m_merge->setMoreText(tr("（%1 查看全部）"));
         m_merge->setHintText(tr("按空格进入；Enter 或 Tab 也行"));
         m_merge->setPrefixHintText(tr("按 Tab 补全；Enter 直接进入"));
+        m_merge->setSuggestText(tr("Enter 执行 · 关键词 %1"));
     }
     emit scopeChanged(); // placeholder, contentFilesLabel
     refreshStatus();

@@ -205,8 +205,9 @@ Item {
         const fitsBelow = below + popup.height <= area.y + area.height
         const fitsAbove = above >= area.y
         const y = opensDown ? (fitsBelow || !fitsAbove ? below : above) : (fitsAbove || !fitsBelow ? above : below)
-        popup.x = Math.round(Math.max(area.x, Math.min(at.x - popup.width, area.x + area.width - popup.width)))
-        popup.y = Math.round(Math.max(area.y, Math.min(y, area.y + area.height - popup.height)))
+        const x = Math.round(Math.max(area.x, Math.min(at.x - popup.width, area.x + area.width - popup.width)))
+        const top = Math.round(Math.max(area.y, Math.min(y, area.y + area.height - popup.height)))
+        popup.setGeometry(x, top, popup.width, popup.height)
     }
 
     function shows(id) { return hidden.indexOf(id) < 0 }
@@ -655,6 +656,7 @@ Item {
             objectName: "captureToolbarHang"
             glyph: bar.buttons.glyphs.hang
             name: bar.fromLine ? qsTr("更新回晾衣绳") : qsTr("挂到晾衣绳")
+            current: bar.fromLine
             acceptsRightClick: bar.fromLine
             tipText: bar.fromLine
                 ? qsTr("更新回晾衣绳：替换绳上原图，保留位置、固定状态和标注；右键另挂一张，不改剪贴板")
@@ -1063,6 +1065,7 @@ Item {
         property string tipKeys
         property bool primary: false
         property bool checked: false // on, as a tool in hand is
+        property bool current: false // active target (e.g. updating the card back onto the clothesline)
         property bool acceptsRightClick: false
         readonly property alias hovered: actionArea.containsMouse
         signal clicked()
@@ -1081,6 +1084,7 @@ Item {
             pressed: actionArea.pressed
             highlighted: action.primary
             checked: action.checked
+            current: action.current
             flat: !action.primary // the primary one is a filled key at rest
         }
         Glyph {
@@ -1090,7 +1094,8 @@ Item {
             height: bar.iconSize
             glyph: action.glyph
             size: bar.iconSize
-            color: actionFace.out("foreground", action.primary || action.checked ? Theme.accentText : Theme.text)
+            color: actionFace.out("foreground", action.primary || action.checked ? Theme.accentText
+                                                : action.current ? Theme.accent : Theme.text)
         }
 
         MouseArea {

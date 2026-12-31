@@ -6,6 +6,7 @@
 #include "Phosphor.h"
 #include "RenameCheck.h"
 #include "Wsl.h"
+#include "ClipStore.h"
 #include "CommandLaunch.h"
 #include "Details.h"
 #include "WebFavorites.h"
@@ -39,6 +40,7 @@
 
 #include <QDateTime>
 #include <QFileInfo>
+#include <QClipboard>
 #include <QGuiApplication>
 #include <QHash>
 #include <QPointer>
@@ -524,6 +526,14 @@ void Launcher::perform(const SearchResult& result, Action action, bool fileCheck
                 flash(tr("无法切换到此窗口，请从任务栏打开"));
                 break;
             }
+        } else if (action == CloseWindow) {
+            if (windowsearch::closeWindow(r)) {
+                flash(tr("已请求关闭“%1”").arg(r.name));
+                if (m_scope == Apps && m_appsView == RunningApps)
+                    QTimer::singleShot(180, this, &Launcher::runningTicked);
+            } else {
+                flash(tr("窗口已关闭或内容已改变，请重新搜索"));
+            }
         } else if (action == CopyItem || action == CopyName || action == CopyPath) {
             copyText(r.name);
             flash(tr("已复制名称"));
@@ -777,6 +787,9 @@ void Launcher::perform(const SearchResult& result, Action action, bool fileCheck
     case Rename:
     case SetAlias:
     case SetHotkey:
+    case ExcludeFolder:
+    case HideFrequentApp:
+    case CloseWindow:
         break; // not for a file, or done above (SystemMenu: trigger; Rename, SetAlias, SetHotkey: Main.qml's box)
     }
 }
@@ -839,6 +852,14 @@ void Launcher::performApp(const SearchResult& app, Action action, bool fromSearc
     case ForgetRecent:
         forgetRecent({app.path});
         break;
+    case HideFrequentApp: {
+        QStringList hidden = m_homeHidden;
+        hidden.append(app.path);
+        setHomeAppsHidden(hidden);
+        flash(tr("常用应用里不再显示“%1”，可在设置里恢复").arg(app.name));
+        break;
+    }
+    case CloseWindow:
     case Recycle: // apps are uninstalled in Windows Settings
     case EditWebShortcuts:
     case AddFavorite:
@@ -1311,6 +1332,11 @@ void Launcher::performMany(const SearchResults& items, Action action, const Serv
     switch (action) {
     case Open:
     case RunAsAdmin: {
+        constexpr qsizetype kMaxBulkOpen = 20;
+        if (items.size() > kMaxBulkOpen) {
+            flash(tr("一次最多打开 %1 项，请减少选中数量").arg(kMaxBulkOpen));
+            return;
+        }
         const bool admin = action == RunAsAdmin;
         int started = 0;
         for (const SearchResult& r : items) {
@@ -1599,6 +1625,13 @@ bool Launcher::clipboardHasText() const
     // Clipboard change signals are blocked app-wide. Ask Windows on demand
     // without opening the clipboard or making its owner render the text.
     return ::IsClipboardFormatAvailable(CF_UNICODETEXT) != FALSE;
+}
+
+QString Launcher::clipboardPasteText() const
+{
+    if (!clipboardHasText())
+        return {};
+    return normalizePastedQuery(QGuiApplication::clipboard()->text());
 }
 
 } // namespace ws

@@ -38,6 +38,7 @@ constexpr UINT_PTR kTimerScroll = 3;
 constexpr UINT_PTR kTimerTooltip = 4;
 constexpr UINT_PTR kTimerDesktopMenu = 6;
 constexpr UINT_PTR kTimerTabScroll = 7;
+constexpr UINT_PTR kTimerEdgeExpand = 8;
 constexpr UINT kDesktopMenuTimeoutMs = 2500;
 constexpr UINT_PTR kTimerCaret = 5;
 constexpr UINT_PTR kTimerHostIconFlush = 1;
@@ -221,6 +222,17 @@ struct ScopedDepth {
     ScopedDepth& operator=(const ScopedDepth&) = delete;
 };
 
+template <class Fn>
+struct ScopedExit {
+    Fn fn;
+    explicit ScopedExit(Fn f) : fn(std::move(f)) {}
+    ~ScopedExit() { fn(); }
+    ScopedExit(const ScopedExit&) = delete;
+    ScopedExit& operator=(const ScopedExit&) = delete;
+};
+template <class Fn>
+ScopedExit(Fn) -> ScopedExit<Fn>;
+
 bool isDesktopToken(const std::string& raw)
 {
     std::string s = winshun::trim(raw);
@@ -329,6 +341,7 @@ struct BoxHost::BoxWindow {
     int dragHoverTab = -1;
     ULONGLONG dragHoverStartTick = 0;
     bool edgeExpanded = false;
+    bool edgeExpandPending = false;
     bool pendingOwnerRestore = false;
 
     void stopWheel()
@@ -579,6 +592,15 @@ void BoxHost::uiThreadMain()
             }
             if (m_hostHwnd && ::IsWindow(m_hostHwnd))
                 ::PostMessageW(m_hostHwnd, kMsgFolderChanged, 0, 0);
+        });
+
+        m_rename.setOnClosed([this](HWND owner) {
+            for (auto& [id, bw] : m_windows) {
+                if (bw->hwnd == owner) {
+                    scheduleEdgeTuckIfOutside(*bw);
+                    break;
+                }
+            }
         });
 
         processSync();
@@ -1117,6 +1139,56 @@ void BoxHost::syncAnimationTimerResolution()
     }
 }
 
+bool BoxHost::canEdgeTuck(const BoxWindow& bw) const
+{
+    return bw.state.box.edgeDock && bw.edgeExpanded && !bw.state.capsuleMode
+        && !m_menuOpen && !m_dragActive && !m_peekActive.load()
+        && bw.dragMode == DragMode::None
+        && !bw.state.searchActive && bw.state.filterQuery.empty()
+        && !bw.state.dropActive
+        && m_rename.owner() != bw.hwnd;
+}
+
+int BoxHost::edgeExpandDelayMs()
+{
+    const std::lock_guard lock(m_mutex);
+    return std::clamp(m_settings.edgeExpandDelayMs, 0, 2000);
+}
+
+int BoxHost::edgeCollapseDelayMs()
+{
+    const std::lock_guard lock(m_mutex);
+    return std::clamp(m_settings.edgeCollapseDelayMs, 0, 3000);
+}
+
+void BoxHost::cancelEdgeExpand(BoxWindow& bw)
+{
+    if (bw.hwnd)
+        ::KillTimer(bw.hwnd, kTimerEdgeExpand);
+    bw.edgeExpandPending = false;
+}
+
+void BoxHost::scheduleEdgeTuckIfOutside(BoxWindow& bw)
+{
+    if (!bw.hwnd || !::IsWindow(bw.hwnd) || !canEdgeTuck(bw))
+        return;
+    POINT cur {};
+    RECT rc {};
+    if (::GetCursorPos(&cur) && ::GetWindowRect(bw.hwnd, &rc) && ::PtInRect(&rc, cur))
+        return;
+    const int delayMs = edgeCollapseDelayMs();
+    if (delayMs <= 0)
+        setEdgeCapsuleState(bw, true);
+    else
+        ::SetTimer(bw.hwnd, kTimerEdgeTuck, static_cast<UINT>(delayMs), nullptr);
+}
+
+void BoxHost::scheduleEdgeTuckForId(const std::string& boxId)
+{
+    if (auto it = m_windows.find(boxId); it != m_windows.end())
+        scheduleEdgeTuckIfOutside(*it->second);
+}
+
 void BoxHost::setEdgeCapsuleState(BoxWindow& bw, bool capsule)
 {
     if (!bw.hwnd || !::IsWindow(bw.hwnd))
@@ -1135,6 +1207,7 @@ void BoxHost::setEdgeCapsuleState(BoxWindow& bw, bool capsule)
     if (bw.state.box.dockEdge == "top")
         bw.state.box.y = expanded.top;
 
+    cancelEdgeExpand(bw);
     if (capsule) {
         ::KillTimer(bw.hwnd, kTimerEdgeTuck);
         bw.state.capsuleMode = true;
@@ -1263,6 +1336,8 @@ void BoxHost::showTabOverflowMenu(BoxWindow& bw, const RECT& anchorClientRect)
     ::ClientToScreen(bw.hwnd, &br);
     const RECT anchorScreen {tl.x, tl.y, br.x, br.y};
     const POINT pt {tl.x, br.y};
+    const std::string boxId = bw.id;
+    const ScopedExit tuckCheck {[this, boxId] { scheduleEdgeTuckForId(boxId); }};
     int cmd = 0;
     {
         const ScopedFlag guard {m_menuOpen};
@@ -1362,6 +1437,7 @@ void BoxHost::dragItems(BoxWindow& bw, const FilePaths& paths)
         return;
     const HWND owner = bw.hwnd;
     const std::string id = bw.id;
+    const ScopedExit tuckCheck {[this, id] { scheduleEdgeTuckForId(id); }};
     const bool desktop = bw.state.desktopIcon || bw.desktopRoot();
     bool hideNative = false;
     {
@@ -1728,8 +1804,13 @@ void BoxHost::rebuildWindows()
                         rawBw->state.dropCopyMode = copyMode;
                         paintBox(*rawBw);
                     }
+                    if (!active)
+                        scheduleEdgeTuckIfOutside(*rawBw);
                 },
                 .onDropFiles = [this, rawBw](const FilePaths& files, bool copyMode, POINT screenPt) {
+                    const ScopedExit tuckCheck {[this, boxId = rawBw->id] { scheduleEdgeTuckForId(boxId); }};
+                    if (rawBw->hwnd)
+                        ::KillTimer(rawBw->hwnd, kTimerEdgeTuck);
                     rawBw->dragHoverTab = -1;
                     if (sameDragView(*rawBw)) {
                         m_reorderSlot = rawBw->insertionSlot(screenPt).slot;
@@ -1779,6 +1860,8 @@ void BoxHost::rebuildWindows()
             }
             it->second->state.box = b;
             if (!b.edgeDock) {
+                cancelEdgeExpand(*it->second);
+                ::KillTimer(it->second->hwnd, kTimerEdgeTuck);
                 it->second->state.capsuleMode = false;
                 it->second->edgeExpanded = false;
             }
@@ -2388,12 +2471,21 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
             paintBox(bw);
             return 0;
         }
+        if (wp == kTimerEdgeExpand) {
+            cancelEdgeExpand(bw);
+            if (!bw.state.box.edgeDock || !bw.state.capsuleMode || m_menuOpen)
+                return 0;
+            POINT cur {};
+            RECT rc {};
+            if (!::GetCursorPos(&cur) || !::GetWindowRect(bw.hwnd, &rc) || !::PtInRect(&rc, cur))
+                return 0;
+            setEdgeCapsuleState(bw, false);
+            return 0;
+        }
         if (wp == kTimerEdgeTuck) {
             ::KillTimer(bw.hwnd, kTimerEdgeTuck);
-            if (!bw.state.box.edgeDock || !bw.edgeExpanded || m_menuOpen || m_peekActive.load()
-                || bw.dragMode != DragMode::None || bw.state.searchActive || !bw.state.filterQuery.empty() || bw.state.dropActive) {
+            if (!canEdgeTuck(bw))
                 return 0;
-            }
             POINT cur {};
             RECT rc {};
             if (::GetCursorPos(&cur) && ::GetWindowRect(bw.hwnd, &rc) && ::PtInRect(&rc, cur))
@@ -2414,7 +2506,13 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
         if (bw.state.box.edgeDock) {
             ::KillTimer(bw.hwnd, kTimerEdgeTuck);
             if (bw.state.capsuleMode) {
-                setEdgeCapsuleState(bw, false);
+                const int delayMs = edgeExpandDelayMs();
+                if (delayMs <= 0) {
+                    setEdgeCapsuleState(bw, false);
+                } else if (!bw.edgeExpandPending) {
+                    bw.edgeExpandPending = true;
+                    ::SetTimer(bw.hwnd, kTimerEdgeExpand, static_cast<UINT>(delayMs), nullptr);
+                }
                 return 0;
             }
         }
@@ -2604,6 +2702,7 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_MOUSELEAVE: {
         bw.trackingMouse = false;
+        cancelEdgeExpand(bw);
         ::KillTimer(bw.hwnd, kTimerTooltip);
         m_tooltip.hide();
         if (bw.state.hoverIndex != -1 || bw.state.hoverTab != -1 || bw.state.hoverButton != HitKind::None) {
@@ -2612,16 +2711,17 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
             bw.state.hoverButton = HitKind::None;
             paintBox(bw);
         }
-        if (bw.state.box.edgeDock && bw.edgeExpanded && !m_menuOpen && !m_peekActive.load()
-            && bw.dragMode == DragMode::None && !bw.state.searchActive && bw.state.filterQuery.empty() && !bw.state.dropActive) {
-            ::SetTimer(bw.hwnd, kTimerEdgeTuck, 360, nullptr);
-        }
+        scheduleEdgeTuckIfOutside(bw);
         return 0;
     }
     case WM_LBUTTONDOWN: {
         ::KillTimer(bw.hwnd, kTimerTooltip);
         m_tooltip.hide();
         ::SetFocus(bw.hwnd);
+        if (bw.state.box.edgeDock && bw.state.capsuleMode) {
+            setEdgeCapsuleState(bw, false);
+            return 0;
+        }
         const int x = GET_X_LPARAM(lp);
         const int y = GET_Y_LPARAM(lp);
         const HitZone z = BoxRenderer::hitTest(bw.hits, x, y);
@@ -2790,10 +2890,12 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
                 clearTabDropHighlights();
             if (wasSnapActive || wasTabPress)
                 paintBox(bw);
+            scheduleEdgeTuckIfOutside(bw);
         }
         break;
     case WM_LBUTTONUP: {
         if (bw.dragMode != DragMode::None) {
+            const ScopedExit tuckCheck {[this, boxId = bw.id] { scheduleEdgeTuckForId(boxId); }};
             const DragMode finished = bw.dragMode;
             int tabSlot = -1;
             bool validTab = false;
@@ -2971,6 +3073,7 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_RBUTTONUP: {
+        cancelEdgeExpand(bw);
         ::KillTimer(bw.hwnd, kTimerTooltip);
         m_tooltip.hide();
         const int x = GET_X_LPARAM(lp);
@@ -3064,15 +3167,19 @@ LRESULT BoxHost::handleBoxMessage(BoxWindow& bw, UINT msg, WPARAM wp, LPARAM lp)
             needRepaint = true;
         }
         bw.state.searchCaretVisible = false;
+        bool closedSearch = false;
         if (bw.state.searchActive && bw.state.filterQuery.empty()) {
             bw.state.searchActive = false;
             bw.state.otherTabMatchIndex = -1;
             bw.state.otherTabMatchCount = 0;
             bw.state.otherTabMatchTitle.clear();
             needRepaint = true;
+            closedSearch = true;
         }
         if (needRepaint)
             paintBox(bw);
+        if (closedSearch)
+            scheduleEdgeTuckIfOutside(bw);
         return 0;
     }
     case WM_IME_STARTCOMPOSITION: {
@@ -3429,6 +3536,7 @@ void BoxHost::closeBoxSearch(BoxWindow& bw, bool clearQuery)
     } else if (wasActive) {
         paintBox(bw);
     }
+    scheduleEdgeTuckIfOutside(bw);
 }
 
 void BoxHost::updateOtherTabSearchHint(BoxWindow& bw)
@@ -3686,6 +3794,7 @@ void BoxHost::showBoxHeaderMenu(BoxWindow& bw, POINT screenPt, const RECT* ancho
     entries.push_back(MenuEntry {.id = kManage, .text = zh ? L"\u7ba1\u7406\u684c\u9762\u76d2\u5b50\u4e0e\u89c4\u5219\u2026" : L"Manage Boxes & Rules\u2026", .icon = PhIcon::GearSix});
     entries.push_back(MenuEntry {.id = kRemoveBox, .text = zh ? L"\u79fb\u9664\u6b64\u76d2\u5b50\uff08\u4e0d\u5220\u6587\u4ef6\uff09" : L"Remove This Box (Keep Files)", .danger = true, .icon = PhIcon::Trash});
 
+    const ScopedExit tuckCheck {[this, boxId = bw.id] { scheduleEdgeTuckForId(boxId); }};
     const ScopedFlag guard {m_menuOpen};
     const int cmd = showThemedMenu(bw.hwnd, screenPt, look, entries, anchorRect);
 
@@ -3837,6 +3946,7 @@ void BoxHost::showBoxHeaderMenu(BoxWindow& bw, POINT screenPt, const RECT* ancho
             bw.state.box.dockEdge.clear();
             bw.state.capsuleMode = false;
             bw.edgeExpanded = false;
+            cancelEdgeExpand(bw);
             ::KillTimer(bw.hwnd, kTimerEdgeTuck);
             RECT rc {};
             ::GetWindowRect(bw.hwnd, &rc);
@@ -3982,6 +4092,7 @@ void BoxHost::showTabContextMenu(BoxWindow& bw, int tabIndex, POINT screenPt)
         });
     }
 
+    const ScopedExit tuckCheck {[this, boxId = bw.id] { scheduleEdgeTuckForId(boxId); }};
     int cmd;
     {
         const ScopedFlag guard {m_menuOpen};
@@ -4111,6 +4222,7 @@ void BoxHost::showItemContextMenu(BoxWindow& bw, const FileEntry& entry, POINT s
     using enum ItemMenu::Command;
     const auto entries = ItemMenu::entries(look.lang, bw.state, entry);
 
+    const ScopedExit tuckCheck {[this, boxId = bw.id] { scheduleEdgeTuckForId(boxId); }};
     const ScopedFlag guard {m_menuOpen};
     const int cmd = showThemedMenu(bw.hwnd, screenPt, look, entries);
 

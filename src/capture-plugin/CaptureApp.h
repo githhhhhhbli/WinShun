@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CapturePinHistory.h"
 #include "CaptureSettings.h"
 #include "GameGuard.h"
 #include "HotkeyTiming.h"
@@ -10,6 +11,7 @@
 #include "platform/HotPages.h"
 #include "platform/UiStall.h"
 
+#include <QElapsedTimer>
 #include <QImage>
 #include <QFileSystemWatcher>
 #include <QJsonArray>
@@ -52,7 +54,6 @@ namespace recording { class ClickStream; }
 namespace ws::captureplugin {
 
 class CaptureCollage;
-class CapturePinHistory;
 class LineHost;
 class OcrBubbleWatch;
 class Protocol;
@@ -130,15 +131,16 @@ private:
     void saveCollage(const QImage& whole, bool ask);
     void pinCollage(const QImage& whole);
     void closeCollage(bool destroy = false);
-    // 历史贴图 overview window (#868, CaptureAppPinHistory.cpp).
+    // 截图与贴图历史 overview window (#868, #921, CaptureAppPinHistory.cpp).
     CapturePinHistory& pinHistoryModel();
-    void showPinHistory();
+    void showPinHistory(const QString& initialFilter = {});
     void refreshPinHistoryWindow(bool force = false);
+    void fetchClipScreenshots();
     void closePinHistory(bool destroy = false);
-    void restorePinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId);
-    void copyPinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId);
-    void editPinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId);
-    void removePinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId);
+    void restorePinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId, qint64 clipId, const QString& filePath);
+    void copyPinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId, qint64 clipId, const QString& filePath);
+    void editPinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId, qint64 clipId, const QString& filePath);
+    void removePinHistoryFromPanel(quint64 memoryId, const QString& captureHistoryId, qint64 clipId);
     void clearPinHistoryFromPanel();
     void openScreenshotHistory();
     void openRecordingFolder();
@@ -154,7 +156,7 @@ private:
     void translatePin(capture::PinWindow* pin, bool own, const QString& target = {},
         const std::optional<QList<capture::RedactLine>>& prescanned = std::nullopt);
     void translatePinBlocks(capture::PinWindow* pin, int ticket, int revision, const QImage& image,
-        const QList<capture::TextBlock>& blocks, const QString& target);
+        const QList<capture::TextBlock>& blocks, const QString& target, QElapsedTimer elapsed);
     // Bubble: 识别屏幕文字's, copied and said in the card by the region.
     enum class OcrThen { Search, Web, Bubble };
     void captureOcrThen(const QImage& image, double dpr, const QRect& where, OcrThen then);
@@ -271,6 +273,7 @@ private:
     int m_quickOcrTicket = 0; // the latest quick OCR request
     int m_translateTicket = 0; // monotonic ticket across per-pin translations
     std::unordered_map<const capture::PinWindow*, int> m_pinTranslateTickets;
+    std::map<QString, std::function<void(const QString&)>> m_translationPreviews;
     std::unordered_map<const capture::PinWindow*, std::shared_ptr<std::atomic<bool>>> m_pinTranslateCancels;
     QRect m_quickOcrWhere; // the region read, physical: the card goes by it
     QImage m_quickOcrImage; // held only while OcrBubble is visible so 编辑 opens OcrPanel with the original picture
@@ -298,6 +301,8 @@ private:
     QPointer<QQuickWindow> m_collageWindow;
     QTimer m_collageKeep; // its layout written down once the user has stopped changing it
     std::unique_ptr<CapturePinHistory> m_pinHistoryModel;
+    std::vector<CapturePinHistory::ClipScreenshot> m_clipScreenshots;
+    quint64 m_clipShotFetchGen = 0;
     std::unique_ptr<WindowFrame> m_pinHistoryFrame;
     QPointer<QQuickWindow> m_pinHistoryWindow;
     std::unique_ptr<WindowFrame> m_settingsFrame;

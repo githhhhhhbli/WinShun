@@ -14477,6 +14477,106 @@ private slots:
         QVERIFY(search(u"WinShun"_s).value(0).isSettings());
     }
 
+    void launcherHelpSearch()
+    {
+        // Explicit help prefixes extract the topic; bare help words and regular queries return empty.
+        QCOMPARE(ws::helpSearchQuery(u"帮助 预览"_s), u"预览"_s);
+        QCOMPARE(ws::helpSearchQuery(u"帮助：截图"_s), u"截图"_s);
+        QCOMPARE(ws::helpSearchQuery(u"帮助　桌面盒子"_s), u"桌面盒子"_s);
+        QCOMPARE(ws::helpSearchQuery(u"怎么预览？"_s), u"预览"_s);
+        QCOMPARE(ws::helpSearchQuery(u"怎么改快捷键"_s), u"改快捷键"_s);
+        QCOMPARE(ws::helpSearchQuery(u"怎么用 剪贴板"_s), u"剪贴板"_s);
+        QCOMPARE(ws::helpSearchQuery(u"怎么用剪贴板呢"_s), u"剪贴板"_s);
+        QCOMPARE(ws::helpSearchQuery(u"如何同步？"_s), u"同步"_s);
+        QCOMPARE(ws::helpSearchQuery(u"功能 翻译"_s), u"翻译"_s);
+        QCOMPARE(ws::helpSearchQuery(u"bz 剪贴板"_s), u"剪贴板"_s);
+        QCOMPARE(ws::helpSearchQuery(u"help hotkey"_s), u"hotkey"_s);
+        QCOMPARE(ws::helpSearchQuery(u"How to preview?"_s), u"preview"_s);
+        QCOMPARE(ws::helpSearchQuery(u"guide syntax"_s), u"syntax"_s);
+        for (const QString& nonHelp : {u""_s, u"   "_s, u"帮助"_s, u"怎么用"_s, u"help"_s, u"guide"_s, u"预览"_s, u"截图"_s, u"年度报告"_s})
+            QVERIFY2(ws::helpSearchQuery(nonHelp).isEmpty(), qPrintable(nonHelp));
+
+        QTemporaryDir dir;
+        IndexService service(dir.filePath(u"index"_s), IndexService::Options{});
+        AppCatalog apps;
+        apps.setApps(std::make_shared<const AppList>());
+        SystemCatalog places;
+        PlaceList own;
+        {
+            PlaceInfo help;
+            help.name = u"按空格快速预览文件"_s;
+            help.key = u"winshun/help/space-preview"_s;
+            help.command = u"winshun:settings/option/Launcher/SpacePreview"_s;
+            help.kind = AppKind::Tool;
+            help.origin = u"选中文件按空格预览"_s;
+            help.ownKeywords = {u"空格"_s, u"预览"_s, u"space"_s, u"preview"_s};
+            own.push_back(std::move(help));
+        }
+        {
+            PlaceInfo opt;
+            opt.name = u"快捷键"_s;
+            opt.key = u"winshun/settings/shortcuts"_s;
+            opt.command = u"winshun:settings/shortcuts"_s;
+            opt.kind = AppKind::Tool;
+            opt.origin = u"设置页"_s;
+            opt.ownKeywords = {u"快捷键"_s, u"热键"_s, u"hotkey"_s, u"设置"_s, u"settings"_s};
+            own.push_back(std::move(opt));
+        }
+        {
+            PlaceInfo gallery;
+            gallery.name = u"桌面盒子"_s;
+            gallery.key = u"winshun/settings/plugin/winshun.deskbox"_s;
+            gallery.command = u"winshun:settings/plugin/winshun.deskbox"_s;
+            gallery.kind = AppKind::Tool;
+            gallery.origin = u"插件库 · 整理桌面图标"_s;
+            gallery.ownKeywords = {u"deskbox"_s, u"桌面盒子"_s, u"桌面"_s, u"设置"_s, u"settings"_s};
+            own.push_back(std::move(gallery));
+        }
+        places.setOwnPlaces(std::move(own));
+        QVERIFY(ws::isHelpPlace(places.places()->front()));
+        QVERIFY(ws::isOwnPlace(places.places()->front()));
+
+        SearchEngine engine(&service, &apps, &places);
+        QSignalSpy spy(&engine, &SearchEngine::resultsReady);
+        const auto search = [&](const QString& text, bool ownAllowed = true, Scope scope = Scope::All) {
+            SearchEngine::Request request;
+            request.text = text;
+            request.ownPlaces = ownAllowed;
+            request.scope = scope;
+            request.apps = false;
+            request.places = false;
+            spy.clear();
+            engine.submit(std::move(request));
+            [&] { QTRY_VERIFY_WITH_TIMEOUT(!spy.isEmpty(), 5000); }();
+            return spy.isEmpty() ? SearchResults() : spy.first().at(1).value<SearchResults>();
+        };
+        const auto targets = [](const SearchResults& rows) {
+            QStringList out;
+            for (const SearchResult& r : rows)
+                out.append(r.target);
+            return out;
+        };
+
+        // Explicit help queries find feature guides, settings, and gallery plugins without typing "设置".
+        QCOMPARE(targets(search(u"帮助 预览"_s)), QStringList {u"winshun:settings/option/Launcher/SpacePreview"_s});
+        QCOMPARE(targets(search(u"怎么预览？"_s)), QStringList {u"winshun:settings/option/Launcher/SpacePreview"_s});
+        QCOMPARE(targets(search(u"how to preview"_s)), QStringList {u"winshun:settings/option/Launcher/SpacePreview"_s});
+        // Colloquial Chinese verb prefix falls back to stripping "改".
+        QCOMPARE(targets(search(u"怎么改快捷键"_s)), QStringList {u"winshun:settings/shortcuts"_s});
+        QCOMPARE(targets(search(u"help hotkey"_s)), QStringList {u"winshun:settings/shortcuts"_s});
+        QCOMPARE(targets(search(u"bz 桌面盒子"_s)), QStringList {u"winshun:settings/plugin/winshun.deskbox"_s});
+        // Ordinary queries and settings-only queries never surface help-only entries.
+        for (const QString& ordinary : {u"预览"_s, u"preview"_s, u"快捷键"_s, u"桌面盒子"_s, u"帮助"_s})
+            QVERIFY2(targets(search(ordinary)).isEmpty(), qPrintable(ordinary));
+        QVERIFY(!targets(search(u"预览设置"_s)).contains(u"winshun:settings/option/Launcher/SpacePreview"_s));
+        // Uninstalled gallery plugins are still reachable via "<name>设置".
+        QCOMPARE(targets(search(u"桌面盒子设置"_s)), QStringList {u"winshun:settings/plugin/winshun.deskbox"_s});
+        // Not returned when ownPlaces is off or outside Scope::All.
+        QVERIFY(search(u"帮助 预览"_s, false).isEmpty());
+        for (const auto scope : {Scope::Files, Scope::Folders, Scope::Content})
+            QVERIFY(search(u"帮助 预览"_s, true, scope).isEmpty());
+    }
+
     void switchRowsInSearch()
     {
         QTemporaryDir dir;
@@ -15638,8 +15738,9 @@ private slots:
         QCOMPARE(limits.of(L"D:\\Reports\\Q3.xlsx"), std::int64_t {400});
         QVERIFY(isDocumentPath(L"C:\\a\\Report.DOCX") && isDocumentPath(L"x.et") && !isDocumentPath(L"x.docxx"));
         QVERIFY(!isDocumentPath(L"C:\\a.pdf\\notes") && !isDocumentPath(L"C:\\a\\pdf") && !isDocumentPath(L"a.pdf\u00e9"));
-        QCOMPARE(documentExtensions().size(), qsizetype {30});
-        QVERIFY(isDocumentPath(L"D:\\Books\\三体.EPUB") && ContentSizeLimits::kindOf("epub") == ContentSizeLimits::Document);
+        QCOMPARE(documentExtensions().size(), qsizetype {31});
+        QVERIFY(isDocumentPath(L"D:\\Books\\三体.EPUB") && ContentSizeLimits::kindOf("epub") == ContentSizeLimits::Document
+            && isDocumentPath(L"D:\\Docs\\发票.OFD") && ContentSizeLimits::kindOf("ofd") == ContentSizeLimits::Document);
         QCOMPARE(limits.of(L"C:\\src\\main.CPP"), std::int64_t {20});
         QCOMPARE(limits.of(L"C:\\a.b\\data.json"), std::int64_t {30});
         QCOMPARE(limits.of(L"C:\\a.json\\README"), std::int64_t {100}); // no extension: text
@@ -19669,6 +19770,53 @@ private slots:
         QVERIFY(wantsHook(false, false, false, true)); // foreign window in front + waiting behind (#648) -> keep hook
         QVERIFY(wantsHook(false, false, true, false)); // watched window in front -> keep hook
         QVERIFY(!wantsHook(false, false, false, false)); // nothing watched -> unhook
+        // Caps Lock held as a chord (CapsLock+ / AHK *CapsLock::, GitHub #875):
+        // self-heals on missed key-up without requiring permanent Raw Input.
+        {
+            CapsLockChord chord;
+            QVERIFY(!chord.isHeld(1000, false));
+            // 1. Swallowed by AHK (asyncDown stays false): held during chord,
+            //    refreshed by hardware auto-repeat, cleared on normal release.
+            chord.onKey(true, 1000, false);
+            QVERIFY(chord.isHeld(1200, false));
+            chord.onKey(true, 2500, false); // hardware auto-repeat while held
+            QVERIFY(chord.isHeld(3500, false));
+            chord.onKey(false, 3600, false);
+            QVERIFY(!chord.isHeld(3600, false));
+            // 2. AHK swallowed + missed key-up in the same window: self-heals
+            //    once kStaleMs elapses without a down/repeat.
+            chord.onKey(true, 5000, false);
+            QVERIFY(chord.isHeld(6999, false));
+            QVERIFY(!chord.isHeld(7000, false));
+            // 3. AHK swallowed + missed key-up across foreground switch
+            //    (e.g. elevated window / desktop <-> Opus): clears at once.
+            chord.onKey(true, 8000, false);
+            chord.onForegroundChanged(false);
+            QVERIFY(!chord.isHeld(8050, false));
+            // 4. Not swallowed (system saw asyncDown): clears as soon as
+            //    Windows reports asyncDown == false, even before kStaleMs.
+            chord.onKey(true, 9000, false); // LL hook runs before async state flips
+            QVERIFY(chord.isHeld(9020, true)); // system confirms key is down
+            chord.onForegroundChanged(true); // held across switch -> stays held
+            QVERIFY(chord.isHeld(9100, true));
+            QVERIFY(!chord.isHeld(9150, false)); // released without hook seeing up
+            // 5. Passive Raw Input release: clears a missed release, even on
+            //    the same tick; never clears a newer press after an already-seen
+            //    hook release on that same tick.
+            chord.reset();
+            chord.onKey(true, 10000, false);
+            chord.onRawRelease(10000); // fast tap same tick, hook missed up
+            QVERIFY(!chord.isHeld(10010, false));
+            chord.onKey(true, 11000, false);
+            chord.onKey(false, 11000, false); // hook saw release at 11000
+            chord.onKey(true, 11000, false); // fresh press at 11000
+            chord.onRawRelease(11000); // delayed Raw Input from the prior release
+            QVERIFY(chord.isHeld(11050, false)); // fresh press stays held
+            chord.onRawRelease(10990); // older timestamp never clears
+            QVERIFY(chord.isHeld(11060, false));
+            chord.onRawRelease(11080); // newer release clears
+            QVERIFY(!chord.isHeld(11090, false));
+        }
         // The keys typed again go by first; the ones typed meanwhile wait
         // behind the last of them (GitHub #39: "qz" came out "zq").
         Retyped retyped;
@@ -21608,6 +21756,14 @@ private slots:
             QCOMPARE(shortcutAction(true, true, false, false, seenBy(10'000, 10'000 + kSeenBeforeMs)),
                 ShortcutAction::Hide);
         }
+        // Website feedback cad5f25b: an orphaned visible clipboard window
+        // (neither active, routed nor pinned, and not still revealing) closes on shortcut.
+        QCOMPARE(clipboardToggleAction(false, false, false, false, false), ClipboardToggleAction::Show);
+        QCOMPARE(clipboardToggleAction(true, true, false, false, true), ClipboardToggleAction::Hide);
+        QCOMPARE(clipboardToggleAction(true, false, true, false, true), ClipboardToggleAction::Hide);
+        QCOMPARE(clipboardToggleAction(true, true, false, false, false), ClipboardToggleAction::Show); // too soon
+        QCOMPARE(clipboardToggleAction(true, false, false, true, false), ClipboardToggleAction::Show); // still revealing
+        QCOMPARE(clipboardToggleAction(true, false, false, false, false), ClipboardToggleAction::CloseOrphaned);
         { // A tap of the other Ctrl starts over: the double tap begins at the next tap.
             DoubleTapDetector d;
             d.keyDown(0xA3, 1000, 0, 0);
@@ -23813,6 +23969,25 @@ private slots:
             QVERIFY(curId != kNoEntry);
             QVERIFY(index.folderIcon(curId).empty());
         }
+    }
+
+    void appIndexLetterGroupsChineseAndLatinNames()
+    {
+        QCOMPARE(appIndexLetter(u"AdGuard"_s), QChar(u'A'));
+        QCOMPARE(appIndexLetter(u"bilibili"_s), QChar(u'B'));
+        QCOMPARE(appIndexLetter(u"  Visual Studio Code"_s), QChar(u'V'));
+        QCOMPARE(appIndexLetter(u"爱奇艺"_s), QChar(u'A'));
+        QCOMPARE(appIndexLetter(u"百度网盘"_s), QChar(u'B'));
+        QCOMPARE(appIndexLetter(u"便笺"_s), QChar(u'B'));
+        QCOMPARE(appIndexLetter(u"哔哩哔哩"_s), QChar(u'B'));
+        QCOMPARE(appIndexLetter(u"微信"_s), QChar(u'W'));
+        QCOMPARE(appIndexLetter(u"计算器"_s), QChar(u'J'));
+        QCOMPARE(appIndexLetter(u"Éclair"_s), QChar(u'E'));
+        QCOMPARE(appIndexLetter(u"7-Zip"_s), QChar(u'#'));
+        QCOMPARE(appIndexLetter(u"360安全卫士"_s), QChar(u'#'));
+        QCOMPARE(appIndexLetter(u"_helper"_s), QChar(u'#'));
+        QCOMPARE(appIndexLetter(u""_s), QChar(u'#'));
+        QCOMPARE(appIndexLetter(u"   "_s), QChar(u'#'));
     }
 };
 

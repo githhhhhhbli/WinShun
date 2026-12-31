@@ -141,8 +141,12 @@
         <translation>Жирный</translation>
     </message>
     <message>
-        <source>底框</source>
-        <translation>Контур</translation>
+        <source>底框：已开启，色块改底框颜色；关闭后改文字颜色</source>
+        <translation>Подложка (вкл.): палитра меняет цвет подложки; выключите для цвета текста</translation>
+    </message>
+    <message>
+        <source>底框：给文字加背景框（开启后色块改底框颜色）</source>
+        <translation>Подложка: цветной фон под текстом (палитра меняет цвет подложки)</translation>
     </message>
     <message>
         <source>描边</source>
@@ -2882,6 +2886,14 @@ Esc — отмена</translation>
         <translation>Потяните край или угол, чтобы обрезать изображение</translation>
     </message>
     <message>
+        <source>拖动边或角裁剪 · 按 %1 更新回晾衣绳</source>
+        <translation>Потяните край для обрезки · %1 — обновить на верёвке</translation>
+    </message>
+    <message>
+        <source>拖动边或角裁剪 · 点衣架更新回晾衣绳</source>
+        <translation>Потяните край для обрезки · кнопка вешалки обновит на верёвке</translation>
+    </message>
+    <message>
         <source>编辑图片</source>
         <translation>Редактировать изображение</translation>
     </message>
@@ -3427,12 +3439,36 @@ Esc — отмена</translation>
         <translation>История закреплений</translation>
     </message>
     <message>
+        <source>截图与贴图历史</source>
+        <translation>История снимков и закреплений</translation>
+    </message>
+    <message>
         <source>贴图历史已关闭</source>
         <translation>История отключена</translation>
     </message>
     <message>
         <source>暂无历史贴图</source>
         <translation>История пуста</translation>
+    </message>
+    <message>
+        <source>暂无记录</source>
+        <translation>История пуста</translation>
+    </message>
+    <message>
+        <source>全部</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>仅截图</source>
+        <translation>Снимки</translation>
+    </message>
+    <message>
+        <source>仅贴图</source>
+        <translation>Пины</translation>
+    </message>
+    <message>
+        <source>搜索图中文字或贴图文字…</source>
+        <translation>Поиск текста на снимках и пинах…</translation>
     </message>
     <message>
         <source>仅历史贴图</source>
@@ -3471,6 +3507,10 @@ Esc — отмена</translation>
         <translation>Снимок %1, %2</translation>
     </message>
     <message>
+        <source>截图 %1，%2</source>
+        <translation>Снимок %1, %2</translation>
+    </message>
+    <message>
         <source>显示中</source>
         <translation>На экране</translation>
     </message>
@@ -3485,6 +3525,10 @@ Esc — отмена</translation>
     <message>
         <source>截图</source>
         <translation>Снимок</translation>
+    </message>
+    <message>
+        <source>历史截图</source>
+        <translation>История</translation>
     </message>
     <message>
         <source>磁盘截图</source>
@@ -3515,8 +3559,28 @@ Esc — отмена</translation>
         <translation>Пока нет истории закреплений</translation>
     </message>
     <message>
+        <source>没有找到包含“%1”的记录</source>
+        <translation>Ничего не найдено по «%1»</translation>
+    </message>
+    <message>
+        <source>当前筛选下暂无记录</source>
+        <translation>В этой вкладке пусто</translation>
+    </message>
+    <message>
+        <source>还没有截图或贴图记录</source>
+        <translation>Пока нет снимков и закреплений</translation>
+    </message>
+    <message>
         <source>在“截图设置 › 贴图”里开启保留张数后，关掉的贴图和截图会列在这里，方便直接找回或删除。</source>
         <translation>Включите хранение истории в «Настройки снимков › Закрепления», чтобы просматривать и удалять записи здесь.</translation>
+    </message>
+    <message>
+        <source>换个关键词试试，或切换到“全部”查看所有记录。</source>
+        <translation>Попробуйте другой запрос или переключитесь на «Все».</translation>
+    </message>
+    <message>
+        <source>可以切换到“全部”查看其余截图与贴图。</source>
+        <translation>Переключитесь на «Все», чтобы увидеть остальные записи.</translation>
     </message>
     <message>
         <source>当前为“仅历史贴图”模式，贴到屏幕后再关闭的贴图会列在这里，可点击贴回或单条删除。</source>
@@ -3527,12 +3591,28 @@ Esc — отмена</translation>
         <translation>Снимки и закрытые закрепления показаны в порядке возврата — нажмите на карточку, чтобы вернуть её на экран.</translation>
     </message>
     <message>
+        <source>完成截图或关闭贴图后会列在这里，支持点击贴回、复制、编辑或按图中文字搜索。</source>
+        <translation>Снимки и закрытые закрепления появятся здесь — их можно вернуть на экран, скопировать, изменить или найти по тексту.</translation>
+    </message>
+    <message>
+        <source>清空搜索</source>
+        <translation>Сбросить поиск</translation>
+    </message>
+    <message>
+        <source>查看全部</source>
+        <translation>Показать все</translation>
+    </message>
+    <message>
         <source>前往截图设置</source>
         <translation>Открыть настройки</translation>
     </message>
     <message>
         <source>截图历史</source>
         <translation>Снимки</translation>
+    </message>
+    <message>
+        <source>搜索框查找</source>
+        <translation>В поиске</translation>
     </message>
     <message>
         <source>在搜索框里打开截图历史（支持按图中文字搜索）</source>
@@ -3968,8 +4048,8 @@ Esc — отмена</translation>
         <translation>Остановить и сохранить</translation>
     </message>
     <message>
-        <source>按 Enter 开始；再次按截图快捷键停止。控制条不会录入视频。</source>
-        <translation>Нажмите Enter, чтобы начать; снова нажмите горячую клавишу для остановки. Контроли не будут записываться в видео.</translation>
+        <source>按 Enter 开始；可点此按钮或在托盘“截图 › 停止录屏”结束。控制条不会录入视频。</source>
+        <translation>Нажмите Enter, чтобы начать; нажмите эту кнопку или выберите «Скриншот › Остановить запись» в трее, чтобы завершить. Панель управления не попадает в видео.</translation>
     </message>
     <message>
         <source>再录一段</source>
@@ -4493,6 +4573,10 @@ Esc — отмена</translation>
         <translation>Верёвка для скриншотов выключена; включите её в настройках скриншота, чтобы вешать картинки</translation>
     </message>
     <message>
+        <source>正在录屏，请先结束当前录屏</source>
+        <translation>Запись экрана уже идёт; сначала завершите текущую запись</translation>
+    </message>
+    <message>
         <source>%1 : %2</source>
         <translation>%1 : %2</translation>
     </message>
@@ -4726,12 +4810,28 @@ Esc — отмена</translation>
         <translation>Зум / прозрачность</translation>
     </message>
     <message>
+        <source>中键拖动</source>
+        <translation>СКМ+перетаск.</translation>
+    </message>
+    <message>
+        <source>Shift+拖动</source>
+        <translation>Shift+перетаск.</translation>
+    </message>
+    <message>
+        <source>平移图片</source>
+        <translation>Сдвиг изображения</translation>
+    </message>
+    <message>
         <source>Alt+滚轮</source>
         <translation>Alt+колесо</translation>
     </message>
     <message>
-        <source>滚动浏览</source>
-        <translation>Прокрутка</translation>
+        <source>Shift+滚轮</source>
+        <translation>Shift+колесо</translation>
+    </message>
+    <message>
+        <source>上下 / 左右滚动</source>
+        <translation>Прокрутка (верт. / гориз.)</translation>
     </message>
     <message>
         <source>截图设置里可关闭</source>
@@ -5171,8 +5271,12 @@ Esc — отмена</translation>
         <translation>После редактирования больше не прозрачный фон</translation>
     </message>
     <message>
-        <source>Alt+滚轮 滚动 · PgUp/PgDn 翻页</source>
-        <translation>Alt+колесо: прокрутка · PgUp/PgDn: листание</translation>
+        <source>中键或 Shift+拖动 平移 · Alt+滚轮 滚动</source>
+        <translation>СКМ / Shift+перетаск.: сдвиг · Alt+колесо: прокрутка</translation>
+    </message>
+    <message>
+        <source>%1% · 中键或 Shift+拖动 平移 · Alt+滚轮 滚动</source>
+        <translation>%1% · СКМ / Shift+перетаск.: сдвиг · Alt+колесо</translation>
     </message>
 </context>
 <context>
@@ -5344,6 +5448,14 @@ Esc — отмена</translation>
     <message>
         <source>框选区域录成 MP4 或 GIF</source>
         <translation>Выберите область и запишите её как MP4 или GIF</translation>
+    </message>
+    <message>
+        <source>停止录屏</source>
+        <translation>Остановить запись</translation>
+    </message>
+    <message>
+        <source>结束当前录屏并保存</source>
+        <translation>Остановить и сохранить текущую запись</translation>
     </message>
     <message>
         <source>截下来直接复制</source>
@@ -5967,6 +6079,10 @@ Esc — отмена</translation>
         <translation>Список прошлых снимков в поиске с OCR-поиском и удалением</translation>
     </message>
     <message>
+        <source>直观查看全部截图与贴图，支持按图中文字搜索</source>
+        <translation>Визуальный просмотр всех снимков и закреплений с поиском по тексту</translation>
+    </message>
+    <message>
         <source>打开录屏文件夹</source>
         <translation>Открыть папку записей</translation>
     </message>
@@ -5989,6 +6105,14 @@ Esc — отмена</translation>
     <message>
         <source>没能打开历史贴图窗口。</source>
         <translation>Не удалось открыть окно истории закреплений.</translation>
+    </message>
+    <message>
+        <source>截图与贴图历史</source>
+        <translation>История снимков и закреплений</translation>
+    </message>
+    <message>
+        <source>没能打开截图与贴图历史窗口。</source>
+        <translation>Не удалось открыть окно истории снимков и закреплений.</translation>
     </message>
     <message>
         <source>已定位到屏幕上的贴图</source>

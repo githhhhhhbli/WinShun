@@ -90,6 +90,7 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(bool dialogTyping READ dialogTyping WRITE setDialogTyping NOTIFY changed FINAL)
     Q_PROPERTY(bool dialogAutoJump READ dialogAutoJump WRITE setDialogAutoJump NOTIFY changed FINAL)
     Q_PROPERTY(QString dialogAutoJumpWhen READ dialogAutoJumpWhen WRITE setDialogAutoJumpWhen NOTIFY changed FINAL)
+    Q_PROPERTY(bool dialogRememberFolder READ dialogRememberFolder WRITE setDialogRememberFolder NOTIFY changed FINAL)
     Q_PROPERTY(QStringList dialogBarExcludedApps READ dialogBarExcludedApps NOTIFY changed FINAL)
     // Where folders open (Settings::fileManager), and what there is to choose
     // from: "explorer" and the others installed, looked for again as the
@@ -305,7 +306,9 @@ class SettingsEditor : public QObject {
     Q_PROPERTY(QString logoRightClick READ logoRightClick WRITE setLogoRightClick NOTIFY changed FINAL)
     Q_PROPERTY(bool searchLogo READ searchLogo WRITE setSearchLogo NOTIFY changed FINAL)
     Q_PROPERTY(bool favoritesOnStart READ favoritesOnStart WRITE setFavoritesOnStart NOTIFY changed FINAL)
-    Q_PROPERTY(bool favoriteTiles READ favoriteTiles WRITE setFavoriteTiles NOTIFY changed FINAL)
+    Q_PROPERTY(QString favoriteStyle READ favoriteStyle WRITE setFavoriteStyle NOTIFY changed FINAL) // list | tiles | icons
+    Q_PROPERTY(bool favoriteTiles READ favoriteTiles NOTIFY changed FINAL)
+    Q_PROPERTY(bool favoriteIconsOnly READ favoriteIconsOnly NOTIFY changed FINAL)
     Q_PROPERTY(int favoriteTileLines READ favoriteTileLines WRITE setFavoriteTileLines NOTIFY changed FINAL) // 1..10
     Q_PROPERTY(int clearAfterMinutes READ clearAfterMinutes WRITE setClearAfterMinutes NOTIFY changed FINAL) // -1=never, 0=every open, 1..1440=minutes closed
     Q_PROPERTY(QString openMode READ openMode WRITE setOpenMode NOTIFY changed FINAL) // box | panel | fullscreen
@@ -642,7 +645,9 @@ public:
     bool dialogAutoJump() const { return m_settings.dialogAutoJump; }
     void setDialogAutoJump(bool on);
     QString dialogAutoJumpWhen() const { return m_settings.dialogAutoJumpWhen; }
-    void setDialogAutoJumpWhen(const QString& when); // "open", "back"
+    void setDialogAutoJumpWhen(const QString& when);
+    bool dialogRememberFolder() const { return m_settings.dialogRememberFolder; }
+    void setDialogRememberFolder(bool on); // "open", "back"
     QStringList dialogBarExcludedApps() const { return m_settings.dialogBarExcludedApps; }
     QString fileManager() const { return m_settings.fileManager; }
     void setFileManager(const QString& manager);
@@ -1201,8 +1206,10 @@ public:
     void setMaxRows(int rows);
     bool favoritesOnStart() const { return m_settings.favoritesOnStart; }
     void setFavoritesOnStart(bool on);
-    bool favoriteTiles() const { return m_settings.favoriteTiles; }
-    void setFavoriteTiles(bool on);
+    QString favoriteStyle() const { return m_settings.favoriteStyle; }
+    void setFavoriteStyle(const QString& style);
+    bool favoriteTiles() const { return m_settings.favoriteTiles(); }
+    bool favoriteIconsOnly() const { return m_settings.favoriteIconsOnly(); }
     int favoriteTileLines() const { return m_settings.favoriteTileLines; }
     void setFavoriteTileLines(int lines);
     int clearAfterMinutes() const { return m_settings.clearAfterMinutes; }

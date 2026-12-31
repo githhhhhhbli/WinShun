@@ -346,6 +346,7 @@ public:
     // The status/hint pill's alpha (255 while shown, 0 when hidden) and the
     // floating pills' body rects (physical, virtual desktop; empty when hidden). For tests.
     int hintAlpha() const { return m_hintAlpha; }
+    QString hintText() const { return m_hint; }
     QRect hintPillRect() const { return m_hintPill.rect(); }
     QRect textPillRect() const { return m_textPill.rect(); }
     HWND hintPillHwnd() const { return m_hintPill.hwnd(); }
@@ -367,6 +368,8 @@ private:
     LRESULT handle(UINT message, WPARAM wParam, LPARAM lParam);
     void render(); // the whole window: shadow, border, picture
     void paintBorder(); // the border alone (the focus came or went)
+    QColor borderColor() const;
+    PinFrame::Corners displayedCorners(const QSize& pictureSize, const QSize& content) const;
     void present(); // the DIB onto the screen, at the opacity
     void setZoom(double zoom, QPoint cursor);
     void releasePixels();
@@ -446,6 +449,8 @@ private:
     QImage m_image;
     QImage m_scaled; // the picture at m_zoom when that is not 1
     QSize m_imageSize; // the picture's size, whether or not m_image is there
+    int m_cornerRadius = 0; // detected symmetric rounded-corner radius of m_image (0 for opaque or arbitrary see-through)
+    int m_otherCornerRadius = 0; // m_other's corner radius when swapped across translation
     QPoint m_origin; // the picture's top left, physical (the tile's while collapsed)
     double m_zoom = 1.0;
     double m_fitZoom = 1.0; // the zoom it was pinned at: below 1 for a picture shown fitted (复位 goes back to it)
@@ -457,6 +462,7 @@ private:
     int m_scrollHot = 0; // 0: none, 1: vertical bar, 2: horizontal bar
     int m_scrollDrag = 0; // active scrollbar drag (1: vertical, 2: horizontal)
     int m_scrollGrab = 0; // cursor offset from thumb start when drag began
+    bool m_scrollHintShown = false; // opening or first zoom-into-scroll hint already shown
     bool m_altWheeled = false; // Alt+wheel used: swallow SC_KEYMENU on Alt release
     bool m_scrollResize = false; // corner drag is resizing the viewport rather than zooming
     double m_opacity = 1.0;
@@ -497,7 +503,10 @@ private:
     int m_revision = 0;
     bool m_hintStays = false;
     bool m_dragging = false;
+    bool m_panning = false;
+    bool m_middleDown = false;
     QPoint m_grab; // the cursor less m_origin at the press
+    QPoint m_panStartScroll; // m_scroll at the pan press
     int m_wheel = 0; // wheel delta not yet a whole notch (touchpads)
     // "150%", "透明度 80%", "正在翻译…", "Tab 看原文" in a floating pill beside the picture (#164, #191).
     QString m_hint;

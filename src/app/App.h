@@ -78,6 +78,7 @@ class PluginSettings;
 class ComWorker;
 class DialogBar;
 class DialogJump;
+class DialogMemory;
 class DialogRuleStore;
 class Favorites;
 class FilePreview;
@@ -328,6 +329,7 @@ private:
     // The plugin on and running that does `verb` ("pin", "edit") with
     // pictures; empty: none, and the entries are not offered.
     QString picturePlugin(const QString& verb) const;
+    QString translatorKeyword() const;
     void pluginPicturesChanged(); // which of them are on offer: to the launcher and the clipboard
     // A lent picture's edit is over: its owner hears `pictureEdited` (`saved` false: nothing was written).
     void pictureEdited(const QString& session, const pictureedit::Session& edit, QJsonObject result);
@@ -336,6 +338,7 @@ private:
     // its place among several pinned at once.
     void pictureAction(const QString& verb, qint64 clipId, const QString& path, bool screenshot, int slot = 0);
     void prefetchTrayMenus();
+    void prefetchTrayMenu(const QString& id);
     QJsonObject pluginLook() const; // the look plugin::Host::setAppearance passes on
     void setUpAppTools(); // plugin::Host::setAppTools: what the screenshot plugin asks of Win顺
     // PrtScn taken over by a Win顺 before 0.17 ([Capture] PrintScreenBefore),
@@ -640,6 +643,7 @@ private:
     void showWebSettings(); // ... on its 网页搜索 page (a web row's menu)
     void showQuickFilterSettings(const QString& draft); // ... at the quick filters (the + of the panel's chips), `draft` as a new one's query
     void showFileTypeSettings(); // ... on its 结果列表 page, at the file types (the + of the launcher's strip)
+    void showUserAppsSettings(); // ... on its 搜索范围 › 便携软件与别名 page (the apps strip's settings button)
     void showFavoriteSettings(const QString& path); // ... on its 收藏夹 page, at that favorite (a row's menu)
     void showQuickGridSettings(); // Quick Grid: Settings -> 九宫格
     QQuickWindow* createQuickGridWindow();
@@ -1061,6 +1065,8 @@ private:
     bool m_keptPinned = false; // Settings::keepPinned as last applied (applySettings)
     std::optional<Settings> m_appliedSettings; // last settings snapshot applied by applySettings()
     bool m_appliedPluginHost = false; // whether m_pluginHost existed during the last applySettings()
+    bool m_applyingPlugins = false; // coalesces Catalog::changed while applyPlugins() updates switches in batch
+    bool m_pluginsChangedDuringApply = false;
     QPointer<QQuickItem> m_searchField; // the launcher's (SearchBar.qml): the input method asks it where the caret is
     taskbar::SearchBox::Text m_fieldShown; // what it last reported (mirrorField), for the box
     bool m_deliverTyping = false; // the launcher was asked for by typing in the Start menu or in Explorer
@@ -1173,6 +1179,7 @@ private:
     // the dialogs' following, or when the settings page asks for it.
     std::unique_ptr<DialogRuleStore> m_dialogRules;
     DialogRuleStore& dialogRules();
+    std::unique_ptr<DialogMemory> m_dialogMemory; // per-program remembered folder for file dialogs
     std::unique_ptr<ServiceDialogNav> m_serviceNav; // navigates elevated dialogs via the service (#104)
     QDeadlineTimer m_barFocusDeadline; // gone back to from the clipboard: until then, it takes the keyboard as it shows
     std::unique_ptr<Placement> m_placement; // where the launcher opens; moving it

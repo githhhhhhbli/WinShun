@@ -1198,6 +1198,9 @@ Window {
 
     // The settings, searched: the box above the categories, the options on
     // the right narrowed down to those that fit (SettingRow, SettingsSection).
+    readonly property var gallerySearchMatches: searching && appliedQuery.trim().length > 0
+        && window.editor.plugins.gallery.count >= 0 ? window.editor.plugins.gallery.findPlugins(appliedQuery, 4, Theme.dark) : []
+
     SettingsSearch {
         id: settingsSearch
         query: window.appliedQuery
@@ -1563,6 +1566,7 @@ Window {
     }
     function showWebPage() { showPluginPage("winshun.web") } // App::showWebSettings
     function showShortcutsPage() { showPage(keysPage, keysListTab) } // App::showShortcutSettings: the shortcut panels' last row
+    function showSyntaxPage() { showPage(keysPage, keysSyntaxTab) } // winshun:settings/syntax
     // App::showQuickFilterSettings: the + of the search panel's quick filters, what was typed there as a new one's query
     function showQuickFiltersPage(draft) {
         const section = part(resultsPage, "quickFiltersSection")
@@ -1570,6 +1574,7 @@ Window {
         goTo(section.filtersRow)
     }
     function showFileTypesPage() { goTo(part(resultsPage, "fileTypesSection").typesRow) } // App::showFileTypeSettings: the launcher strip's +
+    function showUserAppsPage() { showPart(scopePage, "userAppsSection") } // App::showUserAppsSettings: the apps strip's settings button
     // Win顺 restarted from here (App::restart, --settings-at): back where it
     // was, "page,tab" (the page by its id; a number too, as older versions
     // wrote it); after 索引方式 changed the rights it runs with, that row.
@@ -1698,12 +1703,15 @@ Window {
             navHistory.updateScroll(flick.contentY)
         })
     }
-    function showPluginLibrary(pluginId) {
+    function openPluginLibrary(pluginId, categoryKey) {
         pageItem(pluginsPage)?.parts.pluginGallerySection?.closeDetail()
-        window.editor.plugins.gallery.updatesOnly = false
-        window.editor.plugins.gallery.filter = pluginId
+        const g = window.editor.plugins.gallery
+        g.updatesOnly = false; g.hiddenOnly = false; g.officialOnly = false
+        g.category = categoryKey ?? ""; g.filter = pluginId ?? ""
         showPage(pluginsPage, 1)
     }
+    function showPluginLibrary(pluginId) { openPluginLibrary(pluginId, "") }
+    function showPluginLibraryCategory(categoryKey) { openPluginLibrary("", categoryKey) }
     function showPluginUpdates() {
         pageItem(pluginsPage)?.parts.pluginGallerySection?.closeDetail()
         window.editor.plugins.gallery.filter = ""
@@ -1734,9 +1742,18 @@ Window {
             }
         }
     }
-    // The capture's card, unfolded at its hotkeys (快捷键 › 打开 Win顺's 截图的快捷键 row); its library entry when it is not installed.
+    // The capture's card on the Plugins page (to enable/retry), or its library entry when not installed.
     function showCaptureCard() {
         showPluginPage("winshun.capture")
+    }
+    // Open the capture plugin's standalone settings window directly when it is ready;
+    // otherwise fall back to its plugin card or library entry.
+    function showCaptureSettings() {
+        if (window.editor.screenshotInstalled && window.editor.screenshotHistory
+            && window.editor.plugins.canShowSettings("winshun.capture"))
+            window.editor.plugins.showSettings("winshun.capture")
+        else
+            showCaptureCard()
     }
     Connections {
         target: window
@@ -2504,6 +2521,8 @@ Window {
                 query: window.appliedQuery
                 editor: window.editor
                 dpr: window.dpr
+                pluginMatches: window.gallerySearchMatches
+                onPluginPicked: (pluginId) => window.showPluginLibrary(pluginId)
             }
 
             PageSlot {
@@ -3638,23 +3657,23 @@ Window {
                     }
                 }
 
-                // The capture's own hotkey is recorded on its card (插件 › 截图);
-                // here so that whoever looks among the hotkeys finds it.
+                // Capture and screen-OCR hotkeys live in the capture plugin's own
+                // settings window; listed here so searching or browsing Hotkeys reaches them directly.
                 SettingRow {
                     objectName: "captureHotkeyRow"
-                    title: qsTr("截图的快捷键")
-                    keywords: qsTr("截图;截屏;快捷键;热键;F1;PrtScn;PixPin;Snipaste;screenshot").split(";")
+                    title: qsTr("截图与识别文字快捷键")
+                    keywords: qsTr("截图;截屏;识别文字;文字识别;识别屏幕文字;OCR;识别表格;截图翻译;贴图;录屏;白板;快捷键;热键;F1;PrtScn;PixPin;Snipaste;screenshot;ocr;text recognition;translate;pin").split(";")
                     values: window.editor.screenshotHotkeys
                     description: !window.editor.screenshotInstalled ? qsTr("需先在插件库安装“截图”插件")
                                : !window.editor.screenshotHistory ? qsTr("截图插件未开启，请先在插件页启用")
-                               : window.editor.screenshotHotkeys.length > 0 ? qsTr("当前为 %1，在插件卡片中修改").arg(window.editor.screenshotHotkeys.join(" / "))
-                               : qsTr("未设置，在插件卡片中录制")
+                               : window.editor.screenshotHotkeys.length > 0 ? qsTr("当前为 %1，可在截图设置里修改截图、识别屏幕文字、翻译和贴图快捷键").arg(window.editor.screenshotHotkeys.join(" / "))
+                               : qsTr("未设置，可在截图设置里录制截图、识别屏幕文字、翻译和贴图快捷键")
 
                     FlatButton {
                         dpr: window.dpr
                         objectName: "captureHotkeyButton"
                         text: window.editor.screenshotInstalled ? qsTr("去设置") : qsTr("去插件库")
-                        onClicked: window.showCaptureCard()
+                        onClicked: window.showCaptureSettings()
                     }
                 }
 
@@ -3794,7 +3813,7 @@ Window {
                                     onClicked: {
                                         const target = shortcutRow.modelData.setting
                                         if (target.capture)
-                                            window.showCaptureCard()
+                                            window.showCaptureSettings()
                                         else if (target.part)
                                             window.showPart(target.page, target.part)
                                         else
@@ -5718,9 +5737,9 @@ Window {
                     sub: true
                     shown: window.editor.contentSearch
                     title: qsTr("搜索文档")
-                    keywords: qsTr("Word;Excel;PowerPoint;PPT;PDF;WPS;RTF;epub;电子书;docx;xlsx").split(";")
+                    keywords: qsTr("Word;Excel;PowerPoint;PPT;PDF;OFD;WPS;RTF;epub;电子书;发票;公文;docx;xlsx").split(";")
                     unlocks: sizeRows.count > 3 ? [sizeRows.itemAt(3)] : []
-                    description: qsTr("Word、Excel、PPT、PDF、WPS、RTF 和 epub（不含图片内文字）")
+                    description: qsTr("Word、Excel、PPT、PDF、OFD、WPS、RTF 和 epub（不含图片内文字）")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -5866,7 +5885,7 @@ Window {
                         { title: qsTr("源代码的大小上限") },
                         { title: qsTr("数据和网页的大小上限") },
                         { title: qsTr("文档的大小上限"),
-                          files: qsTr("Word、Excel、PowerPoint、PDF、WPS、RTF 和 epub 文件") }
+                          files: qsTr("Word、Excel、PowerPoint、PDF、OFD、WPS、RTF 和 epub 文件") }
                     ]
 
                     delegate: SettingRow {
@@ -6295,15 +6314,16 @@ Window {
 
                 SettingRow {
                     title: qsTr("收藏的样式")
-                    keywords: qsTr("收藏;图标;平铺;网格;多行;排序;拖动;favorite;icon;grid").split(";")
-                    tip: qsTr("图标模式可一屏放更多收藏，按住图标稍等再拖动可调整顺序")
+                    keywords: qsTr("收藏;图标;仅图标;无字;隐藏名称;纯图标;平铺;网格;多行;排序;拖动;favorite;icon;grid").split(";")
+                    tip: qsTr("图标模式可一屏放更多收藏，按住图标稍等再拖动可调整顺序；仅图标模式不常显名称，鼠标悬停时查看")
 
                     ScopeTabs {
                         objectName: "favoriteTilesChoice"
                         enabled: window.editor.favoritesOnStart
-                        labels: [qsTr("列表"), qsTr("图标")]
-                        current: window.editor.favoriteTiles ? 1 : 0
-                        onActivated: (index) => window.editor.favoriteTiles = index === 1
+                        readonly property var choices: ["list", "tiles", "icons"]
+                        labels: [qsTr("列表"), qsTr("图标"), qsTr("仅图标")]
+                        current: Math.max(0, choices.indexOf(window.editor.favoriteStyle))
+                        onActivated: (index) => window.editor.favoriteStyle = choices[index]
                     }
                 }
 
@@ -8602,26 +8622,16 @@ Window {
 
                 SettingRow {
                     id: dialogBarSuggestionSourcesRow
-                    sub: true
-                    shown: window.editor.dialogBar
-                    stackControl: true
+                    sub: true; shown: window.editor.dialogBar; stackControl: true
                     title: qsTr("常用位置里列出的内容")
                     keywords: qsTr("常用位置;弹出;已打开;目录;文件夹;剪贴板;收藏夹;最近;隐私;对话框;open;clipboard;favorites;recent;privacy").split(";")
                     tip: qsTr("全部取消则只保留搜索。“最近使用”取自 Windows 与 Win顺 历史（不含网络盘），关闭“记住搜索和打开过的项目”后不列；打开文件窗列最近文件，其余列文件夹")
-
                     ScopeTabs {
                         objectName: "dialogBarSuggestionSourcesTabs"
-                        multiSelect: true
-                        dpr: window.dpr
+                        multiSelect: true; dpr: window.dpr
                         labels: [qsTr("已打开文件夹"), qsTr("剪贴板"), qsTr("收藏夹"), qsTr("最近使用")]
-                        checkedIndices: {
-                            const list = []
-                            if (window.editor.dialogBarSuggestOpen) list.push(0)
-                            if (window.editor.dialogBarSuggestClipboard) list.push(1)
-                            if (window.editor.dialogBarSuggestFavorites) list.push(2)
-                            if (window.editor.dialogBarSuggestRecent) list.push(3)
-                            return list
-                        }
+                        checkedIndices: [window.editor.dialogBarSuggestOpen ? 0 : -1, window.editor.dialogBarSuggestClipboard ? 1 : -1,
+                            window.editor.dialogBarSuggestFavorites ? 2 : -1, window.editor.dialogBarSuggestRecent ? 3 : -1].filter(i => i >= 0)
                         onToggled: (index, on) => {
                             if (index === 0) window.editor.dialogBarSuggestOpen = on
                             else if (index === 1) window.editor.dialogBarSuggestClipboard = on
@@ -8630,34 +8640,31 @@ Window {
                         }
                     }
                 }
-
                 SettingRow {
                     title: qsTr("对话框自动转到文件管理器的文件夹")
                     keywords: qsTr("自动跳转;跟随;对话框;另存为;资源管理器;Total Commander;Directory Opus;XYplorer;Pulse;OneCommander;Arke;Tessoa;Rustyfiles").split(";")
                     unlocks: [dialogAutoJumpWhenRow]
-
-                    ToggleSwitch {
-                        dpr: window.dpr
-                        checked: window.editor.dialogAutoJump
-                        onToggled: (on) => window.editor.dialogAutoJump = on
-                    }
+                    ToggleSwitch { dpr: window.dpr; checked: window.editor.dialogAutoJump; onToggled: (on) => window.editor.dialogAutoJump = on }
                 }
-
                 SettingRow {
                     id: dialogAutoJumpWhenRow
-                    sub: true
-                    shown: window.editor.dialogAutoJump
+                    sub: true; shown: window.editor.dialogAutoJump
                     title: qsTr("什么时候转")
                     keywords: qsTr("自动跳转;切回来;上次保存的位置;对话框").split(";")
                     description: window.editor.dialogAutoJumpWhen === "back"
-                                 ? qsTr("从文件管理器切回对话框时再转过去")
-                                 : qsTr("对话框一出现即转过去；可点“回到…”恢复原位置")
-
+                                 ? qsTr("从文件管理器切回对话框时再转过去") : qsTr("对话框一出现即转过去；可点“回到…”恢复原位置")
                     ScopeTabs {
                         labels: [qsTr("打开时"), qsTr("切回来时")]
                         current: window.editor.dialogAutoJumpWhen === "back" ? 1 : 0
                         onActivated: (index) => window.editor.dialogAutoJumpWhen = index === 1 ? "back" : "open"
                     }
+                }
+                SettingRow {
+                    objectName: "dialogRememberFolderRow"
+                    title: qsTr("按程序记住上次打开的文件夹")
+                    keywords: qsTr("记住;记忆;上次;文件夹;目录;程序;对话框;另存为;自动定位;Listary").split(";")
+                    description: qsTr("每个程序下次弹出打开/保存对话框时自动定位到它上次用过的文件夹；已开启上方自动跟随且有文件管理器打开时优先跟随文件管理器")
+                    ToggleSwitch { dpr: window.dpr; checked: window.editor.dialogRememberFolder; onToggled: (on) => window.editor.dialogRememberFolder = on }
                 }
 
                 SettingRow {
@@ -10306,6 +10313,7 @@ Window {
                     clipboardKeys: window.clipboardOpenKeys
                     onCaptureCardRequested: window.showCaptureCard()
                     onNewCommandRequested: window.showNewCommand()
+                    onPluginLibraryRequested: (categoryKey) => window.showPluginLibraryCategory(categoryKey)
                 } }
             }
 
@@ -10332,6 +10340,16 @@ Window {
                     store: window.quickGridStore
                     pageIndex: window.quickGridPage
                 } }
+            }
+
+            SettingsPluginMatches {
+                objectName: "settingsGalleryMatches"
+                visible: window.searching && settingsSearch.total > 0 && settingsSearch.waiting < 0 && window.gallerySearchMatches.length > 0
+                width: parent.width
+                dpr: window.dpr
+                heading: qsTr("插件库里的相关功能")
+                items: window.gallerySearchMatches
+                onPluginPicked: (pluginId) => window.showPluginLibrary(pluginId)
             }
 
         }

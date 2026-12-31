@@ -26,6 +26,7 @@
 #include <windows.h>
 
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <optional>
 #include <string>
@@ -268,6 +269,10 @@ public:
     // The keywords read as the launcher reads them (GitHub #552): the kinds of
     // file (":doc"), the folders' (":folder") and the quick filters' (":nobin").
     void setKinds(const FileTypes& types, const QString& folderKeyword, const QuickFilters& filters);
+    // Settings::typeKeywordSpace (GitHub #599, feedback 557c2fe5): space after
+    // a prefix completes it with its colon ("doc" → "doc: ").
+    void setTypeKeywordSpace(bool on) { m_typeKeywordSpace = on; }
+    Q_INVOKABLE QString keywordSpaceCompletion(const QString& text) const;
     void setExcludedApps(const QStringList& apps); // program files ("notepad.exe") whose dialogs go without
     void setPlace(const QString& name); // Settings::dialogBarPlace: "auto", "below", "left", "right"
     // Settings::dialogBarFolderOnly, Settings::dialogBarFolderFirst.
@@ -350,7 +355,7 @@ public:
     // brings it back once they are the new ones.
     Q_INVOKABLE bool holdUntilShown(int number, bool open);
 
-    void setDialog(HWND dialog); // in front, or nullptr (DialogJump::dialogChanged)
+    void setDialog(HWND dialog, qint64 awaitMs = 0, bool firstWindow = false); // in front, or nullptr (DialogJump::dialogChanged)
     void dialogMoved();
     // The dialog's thread reordered the top-level windows (DialogJump::dialogRestacked):
     // dialogMoved unless the bar is still right above it, showing.
@@ -529,6 +534,7 @@ private:
     FileTypes m_fileTypes; // setKinds
     QString m_folderKeyword;
     QuickFilters m_quickFilters;
+    bool m_typeKeywordSpace = false; // setTypeKeywordSpace
     QStringList m_excludedApps;
     HWND m_hiddenUnder = nullptr; // HideHere
     std::vector<HWND> m_roomMade; // the dialogs makeRoom() is done with
@@ -613,6 +619,16 @@ private:
     QTimer m_listHold; // no click came
     QString m_statusFlash;
     QTimer m_flashTimer;
+    struct OpenDiag {
+        HWND dialog = nullptr;
+        std::chrono::steady_clock::time_point attachedAt {};
+        qint64 awaitMs = 0;
+        qint64 visibleMs = -1;
+        QString makeRoom = QStringLiteral("none");
+        bool moveTimeout = false;
+        bool firstWindow = false;
+        bool recorded = false;
+    } m_openDiag;
     DialogBarVisibility m_visibility;
     recentfolders::Reader m_recentReader; // m_worker's only
     // Peeking out from behind the bar, off the dialog. Where place() put the

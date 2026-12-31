@@ -141,8 +141,12 @@
         <translation>Bold</translation>
     </message>
     <message>
-        <source>底框</source>
-        <translation>Box</translation>
+        <source>底框：已开启，色块改底框颜色；关闭后改文字颜色</source>
+        <translation>Box (on): swatches change the box color; turn off to change text color</translation>
+    </message>
+    <message>
+        <source>底框：给文字加背景框（开启后色块改底框颜色）</source>
+        <translation>Box: add a background behind text (swatches change the box color when on)</translation>
     </message>
     <message>
         <source>描边</source>
@@ -2882,6 +2886,14 @@ Esc to cancel</translation>
         <translation>Drag an edge or a corner to crop the picture</translation>
     </message>
     <message>
+        <source>拖动边或角裁剪 · 按 %1 更新回晾衣绳</source>
+        <translation>Drag edges to crop · %1 to update on clothesline</translation>
+    </message>
+    <message>
+        <source>拖动边或角裁剪 · 点衣架更新回晾衣绳</source>
+        <translation>Drag edges to crop · click hanger to update on clothesline</translation>
+    </message>
+    <message>
         <source>编辑图片</source>
         <translation>Edit picture</translation>
     </message>
@@ -3427,12 +3439,36 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
         <translation>Pin history</translation>
     </message>
     <message>
+        <source>截图与贴图历史</source>
+        <translation>Screenshot &amp; pin history</translation>
+    </message>
+    <message>
         <source>贴图历史已关闭</source>
         <translation>Pin history is off</translation>
     </message>
     <message>
         <source>暂无历史贴图</source>
         <translation>No pin history</translation>
+    </message>
+    <message>
+        <source>暂无记录</source>
+        <translation>No history yet</translation>
+    </message>
+    <message>
+        <source>全部</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>仅截图</source>
+        <translation>Screenshots</translation>
+    </message>
+    <message>
+        <source>仅贴图</source>
+        <translation>Pins</translation>
+    </message>
+    <message>
+        <source>搜索图中文字或贴图文字…</source>
+        <translation>Search text in screenshots or pins…</translation>
     </message>
     <message>
         <source>仅历史贴图</source>
@@ -3471,6 +3507,10 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
         <translation>Unpinned capture %1, %2</translation>
     </message>
     <message>
+        <source>截图 %1，%2</source>
+        <translation>Screenshot %1, %2</translation>
+    </message>
+    <message>
         <source>显示中</source>
         <translation>On screen</translation>
     </message>
@@ -3485,6 +3525,10 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
     <message>
         <source>截图</source>
         <translation>Screenshot</translation>
+    </message>
+    <message>
+        <source>历史截图</source>
+        <translation>History</translation>
     </message>
     <message>
         <source>磁盘截图</source>
@@ -3515,8 +3559,28 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
         <translation>No pin history yet</translation>
     </message>
     <message>
+        <source>没有找到包含“%1”的记录</source>
+        <translation>No matches for “%1”</translation>
+    </message>
+    <message>
+        <source>当前筛选下暂无记录</source>
+        <translation>No items in this view</translation>
+    </message>
+    <message>
+        <source>还没有截图或贴图记录</source>
+        <translation>No screenshots or pins yet</translation>
+    </message>
+    <message>
         <source>在“截图设置 › 贴图”里开启保留张数后，关掉的贴图和截图会列在这里，方便直接找回或删除。</source>
         <translation>Enable history retention under Screenshot settings › Pins to see closed pins and captures here for quick restore or removal.</translation>
+    </message>
+    <message>
+        <source>换个关键词试试，或切换到“全部”查看所有记录。</source>
+        <translation>Try another word, or switch to All to see every item.</translation>
+    </message>
+    <message>
+        <source>可以切换到“全部”查看其余截图与贴图。</source>
+        <translation>Switch to All to see your other screenshots and pins.</translation>
     </message>
     <message>
         <source>当前为“仅历史贴图”模式，贴到屏幕后再关闭的贴图会列在这里，可点击贴回或单条删除。</source>
@@ -3527,12 +3591,28 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
         <translation>Completed captures and closed pins appear here in recall order — click any card to pin it back without cycling blindly.</translation>
     </message>
     <message>
+        <source>完成截图或关闭贴图后会列在这里，支持点击贴回、复制、编辑或按图中文字搜索。</source>
+        <translation>Completed captures and closed pins appear here — click to pin back, copy, edit, or search their text.</translation>
+    </message>
+    <message>
+        <source>清空搜索</source>
+        <translation>Clear search</translation>
+    </message>
+    <message>
+        <source>查看全部</source>
+        <translation>Show all</translation>
+    </message>
+    <message>
         <source>前往截图设置</source>
         <translation>Open capture settings</translation>
     </message>
     <message>
         <source>截图历史</source>
         <translation>Screenshots</translation>
+    </message>
+    <message>
+        <source>搜索框查找</source>
+        <translation>Search box</translation>
     </message>
     <message>
         <source>在搜索框里打开截图历史（支持按图中文字搜索）</source>
@@ -3968,8 +4048,8 @@ The unfinished recording is kept at: %1</translation>
         <translation>Stop and save</translation>
     </message>
     <message>
-        <source>按 Enter 开始；再次按截图快捷键停止。控制条不会录入视频。</source>
-        <translation>Press Enter to start; press the screenshot shortcut again to stop. The controls are excluded from the video.</translation>
+        <source>按 Enter 开始；可点此按钮或在托盘“截图 › 停止录屏”结束。控制条不会录入视频。</source>
+        <translation>Press Enter to start; click this button or choose Screenshot › Stop recording in the tray menu to stop. The controls are excluded from the video.</translation>
     </message>
     <message>
         <source>再录一段</source>
@@ -4493,6 +4573,10 @@ The unfinished recording is kept at: %1</translation>
         <translation>The screenshot clothesline is off; turn it on in the capture settings to hang pictures</translation>
     </message>
     <message>
+        <source>正在录屏，请先结束当前录屏</source>
+        <translation>A recording is already running; stop it before starting another</translation>
+    </message>
+    <message>
         <source>%1 : %2</source>
         <translation>%1 : %2</translation>
     </message>
@@ -4726,12 +4810,28 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
         <translation>Zoom / opacity</translation>
     </message>
     <message>
+        <source>中键拖动</source>
+        <translation>Middle-drag</translation>
+    </message>
+    <message>
+        <source>Shift+拖动</source>
+        <translation>Shift+drag</translation>
+    </message>
+    <message>
+        <source>平移图片</source>
+        <translation>Pan image</translation>
+    </message>
+    <message>
         <source>Alt+滚轮</source>
         <translation>Alt+wheel</translation>
     </message>
     <message>
-        <source>滚动浏览</source>
-        <translation>Scroll</translation>
+        <source>Shift+滚轮</source>
+        <translation>Shift+wheel</translation>
+    </message>
+    <message>
+        <source>上下 / 左右滚动</source>
+        <translation>Scroll vertically / horizontally</translation>
     </message>
     <message>
         <source>截图设置里可关闭</source>
@@ -5171,8 +5271,12 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
         <translation>No longer see-through after editing</translation>
     </message>
     <message>
-        <source>Alt+滚轮 滚动 · PgUp/PgDn 翻页</source>
-        <translation>Alt+wheel to scroll · PgUp/PgDn to page</translation>
+        <source>中键或 Shift+拖动 平移 · Alt+滚轮 滚动</source>
+        <translation>Middle or Shift+drag to pan · Alt+wheel to scroll</translation>
+    </message>
+    <message>
+        <source>%1% · 中键或 Shift+拖动 平移 · Alt+滚轮 滚动</source>
+        <translation>%1% · Middle or Shift+drag to pan · Alt+wheel to scroll</translation>
     </message>
 </context>
 <context>
@@ -5344,6 +5448,14 @@ Original video kept at: %2</translation>
     <message>
         <source>框选区域录成 MP4 或 GIF</source>
         <translation>Pick an area and record it as MP4 or GIF</translation>
+    </message>
+    <message>
+        <source>停止录屏</source>
+        <translation>Stop recording</translation>
+    </message>
+    <message>
+        <source>结束当前录屏并保存</source>
+        <translation>Stop and save the active recording</translation>
     </message>
     <message>
         <source>截下来直接复制</source>
@@ -5966,6 +6078,10 @@ Original video kept at: %2</translation>
         <translation>List past screenshots in the launcher with OCR search and deletion</translation>
     </message>
     <message>
+        <source>直观查看全部截图与贴图，支持按图中文字搜索</source>
+        <translation>Browse all screenshots and pins visually, with text search</translation>
+    </message>
+    <message>
         <source>打开录屏文件夹</source>
         <translation>Open recordings folder</translation>
     </message>
@@ -5988,6 +6104,14 @@ Original video kept at: %2</translation>
     <message>
         <source>没能打开历史贴图窗口。</source>
         <translation>Could not open the Pin history window.</translation>
+    </message>
+    <message>
+        <source>截图与贴图历史</source>
+        <translation>Screenshot &amp; pin history</translation>
+    </message>
+    <message>
+        <source>没能打开截图与贴图历史窗口。</source>
+        <translation>Could not open the Screenshot &amp; pin history window.</translation>
     </message>
     <message>
         <source>已定位到屏幕上的贴图</source>

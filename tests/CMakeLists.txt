@@ -563,6 +563,8 @@ set_tests_properties(tst_appearance PROPERTIES ENVIRONMENT
 winshun_test(tst_contentmerge LIBRARIES wscore)
 winshun_test(tst_foldersearch LIBRARIES wscore)
 winshun_test(tst_core LIBRARIES wscore wsextract miniz DEPENDS WinShunExtract)
+winshun_test(tst_dialogmemory INCLUDES app LIBRARIES wscore)
+winshun_test(tst_ofd LIBRARIES wscore wsextract miniz DEPENDS WinShunExtract)
 # The file grew past the object-file format's 65 536 sections (a Debug compile
 # has no /GL to pack them): C1128 stopped the whole Debug build.
 target_compile_options(tst_core PRIVATE /bigobj)
@@ -682,6 +684,9 @@ winshun_test(tst_plugincommands
     SOURCES app/PluginCommands.cpp app/PluginUpdates.cpp app/platform/IniStore.cpp app/platform/Http.cpp
     INCLUDES app
     LIBRARIES wscore wsmcp wsplugin miniz winhttp ws2_32 bcrypt)
+
+# Lightweight content-matched plugin command suggestions (commands[].suggest).
+winshun_test(tst_pluginsuggest LIBRARIES wscore wsplugin)
 
 # The proxy setting (GitHub #84): the address check, and WinHTTP going where
 # the setting says, against two small servers of the test's own.
@@ -871,6 +876,10 @@ winshun_test(tst_localsend
 winshun_test(tst_shunsync LIBRARIES wsshunsync DEFINITIONS SHUNSYNC_VECTORS="${PROJECT_SOURCE_DIR}/docs/shunsync-test-vectors.json")
 
 winshun_app_test(tst_placeholder 30 --preview-results --placeholder --renderer d3d11)
+winshun_test(tst_calendar SOURCES calendar-plugin/Planner.cpp calendar-plugin/Planner.h
+    calendar-plugin/Clock.cpp calendar-plugin/Clock.h
+    INCLUDES calendar-plugin core LIBRARIES wsplugin Qt6::QmlIntegration user32 ole32
+    DEFINITIONS WINSHUN_CALENDAR_MANIFEST="${CMAKE_BINARY_DIR}/generated/winshun.calendar.json")
 winshun_test(tst_yiyan DEFINITIONS YIYAN_EXE="$<TARGET_FILE:WinShunYiyan>" DEPENDS WinShunYiyan WinShunPluginHost)
 
 # winshun.break's clock (src/break-plugin/Schedule), built in again: the

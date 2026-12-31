@@ -204,6 +204,7 @@ set(qml_files
     qml/Main.qml
     qml/AppTile.qml
     qml/AppsGrid.qml
+    qml/AppsLetterRail.qml
     qml/SearchKeys.qml
     qml/Theme.qml
     qml/Hook.qml
@@ -404,6 +405,7 @@ set(qml_files
     qml/ScreenshotConfirm.qml
     qml/SettingsConfirm.qml
     qml/SettingsNoResults.qml
+    qml/SettingsPluginMatches.qml
     qml/SettingsNotice.qml
     qml/PointerNote.qml
     # Quick Grid

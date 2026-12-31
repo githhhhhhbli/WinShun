@@ -47,6 +47,7 @@
 #include "FolderMenu.h"
 #include "Query.h"
 #include "Host.h"
+#include "Merge.h"
 #include "Version.h"
 #include "PdfPreviewProbe.h"
 #include "Secrets.h"
@@ -337,7 +338,8 @@ bool checkAppsGrid(QQmlEngine* qmlEngine, const QDir& output)
 
     launcher.setAppsTab(true);
     settle(window);
-    check(tabs->property("labels").toList().size() == 4 && tabs->property("labels").toList().last().toString() == u"应用",
+    check(tabs->property("labels").toList().size() == 4
+              && tabs->property("labels").toList().last().toString() == QCoreApplication::translate("ScopeTabs", "应用"),
         u"应用 is not the fourth and last tab"_s);
     launcher.cycleScope(-1); // Shift+Tab from 全部
     settle(window, 6);
@@ -672,7 +674,167 @@ bool checkAppsGrid(QQmlEngine* qmlEngine, const QDir& output)
     }
     key(Qt::Key_Tab, Qt::ControlModifier);
     check(launcher.appsView() == Launcher::FrequentApps, u"Ctrl+Tab from 运行 is not 常用"_s);
+    // 常用 context menu offers 不在常用应用里显示 and hides the app immediately.
+    if (count() > 0) {
+        const QString hiddenName = name(0);
+        const QVariantList freqMenu = launcher.menuItems(0);
+        const bool hasHide = std::ranges::any_of(freqMenu, [](const QVariant& v) {
+            return v.toMap().value(u"action"_s).toInt() == Launcher::HideFrequentApp;
+        });
+        check(hasHide, u"常用 context menu does not offer 不在常用应用里显示"_s);
+        const int beforeFreq = count();
+        launcher.trigger(0, Launcher::HideFrequentApp);
+        settle(window, 4);
+        check(count() == beforeFreq - 1 && !launcher.homeAppsHidden().isEmpty(),
+            u"不在常用应用里显示 did not remove the app from 常用 (%1)"_s.arg(hiddenName));
+        launcher.setHomeAppsHidden({});
+        settle(window, 4);
+    }
+    // 运行 window context menu offers 关闭窗口 (checked without closing any live desktop window).
+    launcher.setAppsView(Launcher::RunningApps);
+    settle(window, 4);
+    if (count() > 0 && launcher.results()->data(launcher.results()->index(0), ResultModel::WindowResultRole).toBool()) {
+        const QVariantList winMenu = launcher.menuItems(0);
+        const bool hasClose = std::ranges::any_of(winMenu, [](const QVariant& v) {
+            return v.toMap().value(u"action"_s).toInt() == Launcher::CloseWindow;
+        });
+        check(hasClose, u"运行 window context menu does not offer 关闭窗口"_s);
+    }
+
     launcher.setAppsView(Launcher::AllApps);
+    settle(window, 4);
+
+    // Whole-row grid height: bottom row labels must never be sliced in half.
+    const int tileH = grid->property("tileHeight").toInt();
+    const int gridInner = qRound(grid->height()) - 8;
+    check(tileH >= 96 && gridInner > 0 && (gridInner % tileH) == 0,
+        u"appsGrid height (%1) is not aligned to whole tile rows (tileHeight=%2)"_s.arg(grid->height()).arg(tileH));
+
+    // Multi-select is disabled in apps grid (Shift+arrows and Ctrl+A keep single selection).
+    grid->setProperty("currentIndex", 0);
+    settle(window, 2);
+    key(Qt::Key_Right, Qt::ShiftModifier);
+    check(launcher.results()->selectedCount() == 0 && grid->property("currentIndex").toInt() == 1,
+        u"Shift+Right in apps grid created multi-selection"_s);
+    key(Qt::Key_A, Qt::ControlModifier);
+    check(launcher.results()->selectedCount() == 0, u"Ctrl+A in apps grid selected multiple apps"_s);
+
+    // TypeStrip right-side count & manage portable apps button.
+    auto* stripCount = visualNamed(window->contentItem(), u"appsStripCount"_s);
+    auto* stripManage = visualNamed(window->contentItem(), u"appsStripManage"_s);
+    check(stripCount && stripManage && stripManage->isVisible(), u"apps strip count or manage button missing"_s);
+    int userAppsAsked = 0;
+    QObject::connect(&launcher, &Launcher::userAppsSettingsRequested, window, [&] { ++userAppsAsked; });
+    if (stripManage) {
+        const QPointF at = stripManage->mapToScene({stripManage->width() / 2, stripManage->height() / 2});
+        systemMouse(window, QEvent::MouseButtonPress, at);
+        systemMouse(window, QEvent::MouseButtonRelease, at);
+        settle(window, 2);
+        check(userAppsAsked == 1, u"clicking apps strip manage button did not emit userAppsSettingsRequested"_s);
+    }
+
+    // A–Z / # index rail in 全部: visible, jumps accurately on click, hides while typing.
+    auto* rail = visualNamed(window->contentItem(), u"appsLetterRail"_s);
+    const QVariantList letters = launcher.appLetters();
+    check(rail && rail->isVisible() && letters.size() == 27, u"apps A–Z index rail not shown in 全部"_s);
+    int jumpBucket = -1;
+    for (int i = 10; i < letters.size(); ++i) {
+        if (letters[i].toMap().value(u"index"_s).toInt() > columns * 2) {
+            jumpBucket = i;
+            break;
+        }
+    }
+    if (rail && jumpBucket >= 0) {
+        const QVariantMap bucket = letters[jumpBucket].toMap();
+        const QString letter = bucket.value(u"letter"_s).toString();
+        const int targetIndex = bucket.value(u"index"_s).toInt();
+        auto* slot = visualNamed(rail, u"appsLetterSlot_"_s + letter);
+        check(slot != nullptr, u"letter slot %1 not found"_s.arg(letter));
+        if (slot) {
+            const QPointF pt = slot->mapToScene({slot->width() / 2, slot->height() / 2});
+            systemMouse(window, QEvent::MouseButtonPress, pt);
+            systemMouse(window, QEvent::MouseButtonRelease, pt);
+            settle(window, 4);
+            check(grid->property("currentIndex").toInt() == targetIndex && grid->property("contentY").toReal() > 0
+                      && rail->property("activeLetter").toString() == letter,
+                u"clicking letter %1 did not jump to index %2 (at %3, rail=%4)"_s
+                    .arg(letter).arg(targetIndex).arg(grid->property("currentIndex").toInt()).arg(rail->property("activeLetter").toString()));
+            check(saveGrab(window, output.filePath(u"apps-all-rail.png"_s)), u"render 全部 jumped via A–Z rail"_s);
+        }
+        launcher.setQuery(u"a"_s);
+        settle(window, 4);
+        check(!rail->isVisible(), u"A–Z rail stayed visible while typing a search query"_s);
+        launcher.setQuery({});
+        settle(window, 4);
+    }
+
+    // F2 alias rename box on a tile must be comfortably wide (>= 220 px) and stay inside the window.
+    grid->setProperty("currentIndex", 0);
+    settle(window, 2);
+    key(Qt::Key_F2);
+    auto* renameBox = visualNamed(window->contentItem(), u"renameBox"_s);
+    if (renameBox && renameBox->isVisible()) {
+        check(renameBox->width() >= 220 && renameBox->x() >= 0 && renameBox->x() + renameBox->width() <= window->width(),
+            u"F2 alias box on app tile is too narrow or out of bounds (x=%1, w=%2, win=%3)"_s
+                .arg(renameBox->x()).arg(renameBox->width()).arg(window->width()));
+        check(saveGrab(window, output.filePath(u"apps-rename.png"_s)), u"render F2 alias box in apps grid"_s);
+        key(Qt::Key_Escape);
+        settle(window, 2);
+    }
+
+    // 收藏 view: favorite groups strip + filtering + Alt+Left/Right reordering.
+    if (totalApps >= 3) {
+        const QString gWork = favorites.addGroup(u"办公"_s);
+        const QString gTools = favorites.addGroup(u"工具"_s);
+        launcher.trigger(0, Launcher::AddFavorite);
+        launcher.trigger(1, Launcher::AddFavorite);
+        launcher.trigger(2, Launcher::AddFavorite);
+        check(starred(3), u"could not star 3 apps for favorite group/reorder checks"_s);
+        const QString p0 = launcher.results()->data(launcher.results()->index(0), ResultModel::PathRole).toString();
+        const QString p1 = launcher.results()->data(launcher.results()->index(1), ResultModel::PathRole).toString();
+        const QString p2 = launcher.results()->data(launcher.results()->index(2), ResultModel::PathRole).toString();
+        favorites.setItemGroup(p0, gWork);
+        favorites.setItemGroup(p1, gWork);
+        favorites.setItemGroup(p2, gTools);
+        launcher.setAppsView(Launcher::FavoriteApps);
+        settle(window, 6);
+        auto* favGroupBar = visualNamed(window->contentItem(), u"appFavoriteGroupsBar"_s);
+        check(favGroupBar && favGroupBar->isVisible() && count() == 3,
+            u"收藏 favorite group bar not shown or wrong count (%1)"_s.arg(count()));
+        check(saveGrab(window, output.filePath(u"apps-favorites-groups.png"_s)), u"render 收藏 with group strip"_s);
+        // Alt+Right moves the first favorite app to index 1.
+        grid->setProperty("currentIndex", 0);
+        settle(window, 2);
+        const QString before0 = name(0);
+        const QString before1 = name(1);
+        key(Qt::Key_Right, Qt::AltModifier);
+        settle(window, 4);
+        check(grid->property("currentIndex").toInt() == 1 && name(0) == before1 && name(1) == before0,
+            u"Alt+Right did not reorder favorite app tiles"_s);
+        key(Qt::Key_Left, Qt::AltModifier);
+        settle(window, 4);
+        check(grid->property("currentIndex").toInt() == 0 && name(0) == before0 && name(1) == before1,
+            u"Alt+Left did not move favorite app tile back"_s);
+        // Group filtering in 收藏.
+        launcher.setAppFavoriteGroup(gTools);
+        settle(window, 4);
+        check(count() == 1, u"filtering 收藏 by group did not show 1 app (got %1)"_s.arg(count()));
+        launcher.setAppFavoriteGroup({});
+        favorites.removeGroup(gWork);
+        favorites.removeGroup(gTools);
+        favorites.removeAll({p0, p1, p2});
+        launcher.setAppsView(Launcher::AllApps);
+        settle(window, 4);
+    }
+
+    // Narrow window layout check (minimum supported width ~520 px).
+    const int origWidth = window->width();
+    window->setWidth(520);
+    settle(window, 6);
+    check(grid->property("columns").toInt() >= 3 && (!rail || !rail->isVisible() || rail->x() >= 480),
+        u"narrow window apps grid layout broke (cols=%1)"_s.arg(grid->property("columns").toInt()));
+    check(saveGrab(window, output.filePath(u"apps-narrow.png"_s)), u"render narrow apps grid"_s);
+    window->setWidth(origWidth);
     settle(window, 4);
 
     // The panel has no grid: 应用 gives way to 全部 there, and is back with the box.
@@ -2044,6 +2206,22 @@ bool checkEmptyFooter(QQuickWindow* window, Launcher& launcher, Favorites& favor
     launcher.setFavoriteTileLines(2);
     heading(u"all-fit"_s, false, false, false);
 
+    // Compact icons-only mode: shorter tile height, more columns per row,
+    // no permanent bottom label, and hover still surfaces the name tip.
+    const int namedCols = tiles->property("columns").toInt();
+    const int namedTileHeight = tiles->property("tileHeight").toInt();
+    launcher.setFavoriteTiles(true, true);
+    settle(window);
+    const int iconCols = tiles->property("columns").toInt();
+    const int iconTileHeight = tiles->property("tileHeight").toInt();
+    const bool compactOk = iconCols > namedCols && iconTileHeight < namedTileHeight && iconTileHeight == 56
+        && tiles->isVisible() && tiles->height() > 0 && !footer->isVisible();
+    say(u"%1 icons-only: cols %2->%3, tileHeight %4->%5, window %6"_s.arg(compactOk ? u"ok"_s : u"FAIL"_s)
+            .arg(namedCols).arg(iconCols).arg(namedTileHeight).arg(iconTileHeight).arg(window->height()));
+    passed = saveGrab(window, output.filePath(u"icons-only.png"_s)) && compactOk && passed;
+    launcher.setFavoriteTiles(true, false);
+    settle(window);
+
     // The star's menu opens on the first favorite. End reaches management,
     // even beyond the first page. Never press Enter on a favorite.
     const auto key = [&](int code, Qt::KeyboardModifiers modifiers = {}) {
@@ -2083,6 +2261,195 @@ bool checkEmptyFooter(QQuickWindow* window, Launcher& launcher, Favorites& favor
     launcher.setStartList(Launcher::NoStartList);
     if (favorites.addGroup(u"Work"_s).isEmpty()) return false;
     heading(u"grouped"_s, true, false, true);
+    return passed;
+}
+
+// --plugin-suggest: production Main.qml/Launcher/SearchEngine/plugin::Host.
+// Verifies content-matched command suggestions (commands[].suggest): appears
+// at row 0 above web fallback when no local result matches, Enter enters
+// `<keyword> <input>`, stays out of the way when local apps/files match, and
+// captures plugin-suggest.png at the requested width/locale/theme.
+bool checkPluginSuggest(QQmlEngine* qml, const QDir& output, int width)
+{
+    keepWindowsUnseen();
+    QTemporaryDir temporary;
+    if (!temporary.isValid()) return false;
+    IndexService::Options opts;
+    opts.content.enabled = false;
+    opts.volumeAccess = std::make_shared<ntfs::NoVolumeAccess>();
+    opts.selectedDrives = std::vector<std::wstring> {};
+    opts.rescanOnStartup = false;
+    IndexService index(temporary.filePath(u"index"_s), opts);
+
+    AppCatalog apps;
+    apps.setApps(std::make_shared<const AppList>());
+    SystemCatalog places;
+    PlaceInfo place;
+    place.name = u"Unified Monitor"_s;
+    place.key = u"test/unified-monitor"_s;
+    place.command = u"C:\\Windows\\notepad.exe"_s;
+    place.icon = u"C:\\Windows\\notepad.exe"_s;
+    place.kind = AppKind::Tool;
+    place.prepare();
+    places.setPlaces(std::make_shared<const PlaceList>(PlaceList {place}));
+    History history(temporary.filePath(u"history.tsv"_s));
+    SearchEngine search(&index, &apps, &places);
+    Launcher launcher(&index, &apps, &places, &search, &history);
+    launcher.setContentOptions(false, {u"txt"_s}, ContentSizeLimits {}, false, false);
+    WebShortcut baidu;
+    baidu.keyword = u"baidu"_s;
+    baidu.name = u"百度"_s;
+    baidu.url = u"https://www.baidu.com/s?wd=%s"_s;
+    launcher.setWebShortcuts({baidu});
+    launcher.setWebFallback(true);
+
+    const QString userDir = temporary.filePath(u"plugins"_s);
+    const auto writeJson = [&](const QString& id, const QJsonObject& obj) {
+        const QString dir = userDir + u'/' + id;
+        if (!QDir().mkpath(dir)) return false;
+        QFile f(dir + u"/plugin.json"_s);
+        return f.open(QIODevice::WriteOnly | QIODevice::Truncate)
+            && f.write(QJsonDocument(obj).toJson(QJsonDocument::Compact)) > 0;
+    };
+    const QJsonObject trManifest {
+        {u"manifest"_s, 1},
+        {u"id"_s, u"winshun.translate"_s},
+        {u"name"_s, QJsonObject {{u"zh"_s, u"翻译"_s}, {u"zh_TW"_s, u"翻譯"_s}, {u"en"_s, u"Translate"_s}, {u"ru"_s, u"Перевод"_s}}},
+        {u"version"_s, u"2.16.0"_s},
+        {u"commands"_s, QJsonArray {
+            QJsonObject {
+                {u"id"_s, u"tr"_s},
+                {u"keyword"_s, QJsonArray {u"tr"_s, u"fy"_s}},
+                {u"title"_s, QJsonObject {{u"zh"_s, u"翻译"_s}, {u"zh_TW"_s, u"翻譯"_s}, {u"en"_s, u"Translate"_s}, {u"ru"_s, u"Перевод"_s}}},
+                {u"icon"_s, u"glyph:U+E8C1"_s},
+                {u"run"_s, QJsonObject {{u"items"_s, QJsonArray {QJsonObject {{u"id"_s, u"ok"_s}, {u"title"_s, u"translated"_s}}}}}},
+                {u"suggest"_s, QJsonArray {
+                    QJsonObject {
+                        {u"regex"_s, u"^(?!\\s*(?:[\\{\\[/]|~/))(?!.*(?:://|\\\\\\\\|[A-Za-z]:\\\\))(?=.*[A-Za-z]{2,}\\s+.*[A-Za-z]{2,})[\\s\\S]{4,4000}$"_s},
+                        {u"minLength"_s, 4},
+                        {u"maxLength"_s, 4000},
+                        {u"whenEmpty"_s, true},
+                        {u"title"_s, QJsonObject {{u"zh"_s, u"翻译这段文字"_s}, {u"zh_TW"_s, u"翻譯這段文字"_s}, {u"en"_s, u"Translate this text"_s}, {u"ru"_s, u"Перевести этот текст"_s}}},
+                    },
+                }},
+            },
+        }},
+    };
+    const QJsonObject otpManifest {
+        {u"manifest"_s, 1},
+        {u"id"_s, u"winshun.otp"_s},
+        {u"name"_s, QJsonObject {{u"zh"_s, u"两步验证码"_s}, {u"zh_TW"_s, u"兩步驗證碼"_s}, {u"en"_s, u"Two-step codes"_s}, {u"ru"_s, u"Коды 2FA"_s}}},
+        {u"version"_s, u"1.0.4"_s},
+        {u"commands"_s, QJsonArray {
+            QJsonObject {
+                {u"id"_s, u"otp"_s},
+                {u"keyword"_s, u"otp"_s},
+                {u"title"_s, QJsonObject {{u"zh"_s, u"两步验证码"_s}, {u"en"_s, u"Two-step codes"_s}}},
+                {u"icon"_s, u"ph:password"_s},
+                {u"run"_s, QJsonObject {{u"items"_s, QJsonArray {QJsonObject {{u"id"_s, u"ok"_s}, {u"title"_s, u"otp"_s}}}}}},
+                {u"suggest"_s, QJsonArray {
+                    QJsonObject {
+                        {u"regex"_s, u"^(?i)otpauth(?:-migration)?://\\S+$"_s},
+                        {u"minLength"_s, 12},
+                        {u"maxLength"_s, 4096},
+                        {u"whenEmpty"_s, false},
+                        {u"title"_s, QJsonObject {{u"zh"_s, u"添加到两步验证码"_s}, {u"zh_TW"_s, u"新增到兩步驗證碼"_s}, {u"en"_s, u"Add to Two-step codes"_s}, {u"ru"_s, u"Добавить в коды 2FA"_s}}},
+                    },
+                }},
+            },
+        }},
+    };
+    if (!writeJson(u"winshun.translate"_s, trManifest) || !writeJson(u"winshun.otp"_s, otpManifest))
+        return false;
+
+    plugin::Host::Options hostOpts;
+    hostOpts.userPluginDir = userDir;
+    hostOpts.dataRoot = temporary.filePath(u"plugin-data"_s);
+    plugin::Host host(hostOpts);
+    host.catalog().scan();
+    host.catalog().setEnabled({u"winshun.translate"_s, u"winshun.otp"_s});
+    launcher.setPluginHost(&host);
+
+    ClipStore store(temporary.filePath(u"clipboard"_s));
+    if (!store.open(QDateTime::currentMSecsSinceEpoch())) return false;
+    ClipboardWatcher watcher({}, {});
+    Clipboard clipboard(&store, &watcher);
+    Placement placement(temporary.filePath(u"state.ini"_s), u"Launcher"_s);
+    const int boxWidth = width > 0 ? width : 640;
+    placement.rememberWidth(boxWidth, 640);
+    WindowFrame frame(false);
+    QQmlComponent component(qml, u"WinShun"_s, u"Main"_s);
+    std::unique_ptr<QObject> object(component.createWithInitialProperties({
+        {u"launcher"_s, QVariant::fromValue(&launcher)}, {u"clipboard"_s, QVariant::fromValue(&clipboard)},
+        {u"frame"_s, QVariant::fromValue(&frame)}, {u"placement"_s, QVariant::fromValue(&placement)}}));
+    auto* window = qobject_cast<QQuickWindow*>(object.get());
+    if (!window) { say(component.errorString()); return false; }
+    window->create();
+    window->setWidth(boxWidth);
+    launcher.setWindow(window);
+    frame.setWindow(window);
+    placement.setWindow(window);
+    showOffScreen(window);
+
+    const auto waitFor = [&](const std::function<bool()>& done, int limit = 8000) {
+        QElapsedTimer timer;
+        timer.start();
+        while (!done() && timer.elapsed() < limit)
+            pump(15);
+        settle(window, 3);
+        return done();
+    };
+    const auto settled = [&] { return waitFor([&] { return !launcher.searching() && !launcher.stale(); }); };
+
+    QJsonObject report;
+    bool passed = true;
+    const auto check = [&](const QString& name, bool okay) {
+        report.insert(name, okay);
+        passed = passed && okay;
+        if (!okay) say(u"plugin suggest failed: "_s + name);
+    };
+
+    // 1. English sentence with no local match -> translate suggestion at row 0 above web fallback.
+    const QString sentence = u"Unified stat ...... log guard"_s;
+    launcher.setQuery(sentence);
+    check(u"sentence_settled"_s, settled());
+    check(u"sentence_has_two_rows"_s, launcher.results()->count() == 2);
+    const SearchResult* row0 = launcher.results()->at(0);
+    const SearchResult* row1 = launcher.results()->at(1);
+    check(u"row0_is_suggest"_s, row0 && plugin::isSuggestRow(*row0) && row0->plugin->pluginId == u"winshun.translate"_s);
+    check(u"row1_is_web_fallback"_s, row1 && row1->isWeb());
+    launcher.chooseRow(0);
+    settle(window, 4);
+    check(u"enter_hint_says_run"_s, launcher.keyHints().value(u"enter"_s).toString() == Launcher::tr("执行"));
+    const QVariantList menu = launcher.menuItems(0);
+    int enterEntries = 0;
+    for (const QVariant& v : menu)
+        enterEntries += v.toMap().value(u"shortcut"_s).toString() == u"Enter"_s;
+    check(u"menu_single_enter_run"_s, enterEntries == 1 && !menu.isEmpty()
+        && menu[0].toMap().value(u"text"_s).toString() == Launcher::tr("执行"));
+    check(u"screenshot_saved"_s, saveGrab(window, output.filePath(u"plugin-suggest.png"_s)));
+
+    // 2. Enter on row 0 switches to `tr <sentence>` and enters keyword mode.
+    launcher.trigger(0, Launcher::Open);
+    check(u"enter_enters_keyword"_s, settled() && launcher.query() == u"tr "_s + sentence && launcher.pluginKeyword() == u"tr"_s);
+
+    // 3. Matching local app suppresses whenEmpty suggestion.
+    launcher.setQuery(u"Unified Monitor"_s);
+    check(u"local_app_settled"_s, settled());
+    bool anySuggest = false;
+    for (int i = 0; i < launcher.results()->count(); ++i)
+        anySuggest = anySuggest || (launcher.results()->at(i) && plugin::isSuggestRow(*launcher.results()->at(i)));
+    check(u"local_app_suppresses_when_empty"_s, !anySuggest && launcher.results()->count() >= 1);
+
+    // 4. whenEmpty: false (otpauth://) appears cleanly.
+    launcher.setQuery(u"otpauth://totp/Example:me?secret=JBSWY3DPEHPK3PXP"_s);
+    check(u"otp_settled"_s, settled());
+    const SearchResult* otp0 = launcher.results()->at(0);
+    check(u"otp_suggested"_s, otp0 && plugin::isSuggestRow(*otp0) && otp0->plugin->pluginId == u"winshun.otp"_s);
+
+    QFile out(output.filePath(u"plugin-suggest.json"_s));
+    if (out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        out.write(QJsonDocument(report).toJson(QJsonDocument::Indented));
     return passed;
 }
 
@@ -2603,12 +2970,23 @@ bool checkStyleWindows(QQmlEngine* engine, const QDir& output)
             QScreen* primary = QGuiApplication::primaryScreen();
             const QPoint centre = primary->geometry().center();
             const qreal scale = primary->devicePixelRatio();
+            QStringList recent;
+            for (const QString& name : {u"季度汇报"_s, u"设计初稿"_s, u"报销凭证"_s, u"交付归档"_s}) {
+                const QString folder = temporary.filePath(u"recent/"_s + name);
+                QDir().mkpath(folder);
+                recent.append(QDir::toNativeSeparators(folder));
+            }
+            pie.setRecentFoldersForPreview(recent);
             pie.preview(POINT {LONG(std::lround(centre.x() * scale)), LONG(std::lround(centre.y() * scale))}, 1);
             const QSize size = window->size();
             showOffScreen(window);
             window->resize(size);
             pump(400); // its reveal
             shoot(window, u"style-droppie"_s, pie.drawnRect());
+            pie.previewOpenRecent();
+            pie.previewColumnPointer(0, 1);
+            pump(120);
+            shoot(window, u"style-droppie-recent"_s, pie.drawnRect());
             window->hide();
         }
     }
@@ -2710,6 +3088,12 @@ int runResults(const QStringList& args)
     if (args.contains(u"--preferred-folders"_s)) {
         engine.addImageProvider(u"thumbnail"_s, new ThumbnailProvider);
         return checkPreferredFolders(&engine, out) ? std::min(g_warnings, 100) : 4;
+    }
+    if (args.contains(u"--plugin-suggest"_s)) {
+        QLocale::setDefault(QLocale(previewLanguage(args)));
+        engine.addImageProvider(u"thumbnail"_s, new ThumbnailProvider);
+        return checkPluginSuggest(&engine, out, args.contains(u"--narrow"_s) ? 640 : valueAfter(args, u"--width").toInt())
+            ? std::min(g_warnings, 100) : 4;
     }
     if (args.contains(u"--plugin-favorite-reopen"_s) || args.contains(u"--empty-footer"_s)) {
         engine.addImageProvider(u"thumbnail"_s, new ThumbnailProvider);

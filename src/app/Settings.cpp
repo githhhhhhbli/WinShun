@@ -370,7 +370,7 @@ struct BuiltInFileType {
 };
 constexpr BuiltInFileType kBuiltInFileTypes[] {
     {"documents", QT_TRANSLATE_NOOP("ws::Settings", "文档"),
-        "doc docx docm dot dotx rtf odt wps wpd txt md pdf xls xlsx xlsm xlsb csv ods et ppt pptx pptm pps ppsx odp dps "
+        "doc docx docm dot dotx rtf odt wps wpd txt md pdf ofd xls xlsx xlsm xlsb csv ods et ppt pptx pptm pps ppsx odp dps "
         "vsd vsdx one pages numbers key"},
     {"pictures", QT_TRANSLATE_NOOP("ws::Settings", "图片"),
         "jpg jpeg jfif png gif bmp webp heic heif avif tif tiff ico svg psd ai raw cr2 cr3 nef arw dng orf rw2"},
@@ -1235,6 +1235,7 @@ void Settings::load()
         dialogAutoJumpWhen = d.dialogAutoJumpWhen;
     // Turned on before there was the question: no need to ask.
     dialogAutoJumpAsked = readOrDefault(s, u"Launcher/DialogAutoJumpAsked"_s, dialogAutoJump);
+    dialogRememberFolder = readOrDefault(s, u"Launcher/DialogRememberFolder"_s, d.dialogRememberFolder);
     dialogBarExcludedApps = readOrDefault(s, u"Launcher/DialogBarExcludedApps"_s, d.dialogBarExcludedApps);
     fileManager = readOrDefault(s, u"Launcher/FileManager"_s, d.fileManager).trimmed().toLower();
     if (std::ranges::none_of(filemanager::kSettingNames, [&](const auto& entry) { return fileManager == QLatin1StringView(entry.second); }))
@@ -1383,7 +1384,13 @@ void Settings::load()
     startList = readOrDefault(s, u"Results/StartList"_s, d.startList).trimmed().toLower();
     recentItems = std::clamp(readOrDefault(s, u"Results/RecentItems"_s, d.recentItems), 1, 200);
     favoritesOnStart = readOrDefault(s, u"Results/FavoritesOnStart"_s, d.favoritesOnStart);
-    favoriteTiles = readOrDefault(s, u"Results/FavoriteTiles"_s, d.favoriteTiles);
+    if (s.contains(u"Results/FavoriteStyle"_s)) {
+        favoriteStyle = readOrDefault(s, u"Results/FavoriteStyle"_s, d.favoriteStyle).trimmed().toLower();
+        if (favoriteStyle != u"tiles" && favoriteStyle != u"icons")
+            favoriteStyle = d.favoriteStyle;
+    } else {
+        favoriteStyle = readOrDefault(s, u"Results/FavoriteTiles"_s, false) ? u"tiles"_s : u"list"_s;
+    }
     favoriteTileLines = std::clamp(readOrDefault(s, u"Results/FavoriteTileLines"_s, d.favoriteTileLines), 1, 10);
     if (startList != u"modified" && startList != u"none")
         startList = d.startList;
@@ -1908,6 +1915,7 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/DialogAutoJump"_s, dialogAutoJump);
     s.setValue(u"Launcher/DialogAutoJumpWhen"_s, dialogAutoJumpWhen);
     s.setValue(u"Launcher/DialogAutoJumpAsked"_s, dialogAutoJumpAsked);
+    s.setValue(u"Launcher/DialogRememberFolder"_s, dialogRememberFolder);
     s.setValue(u"Launcher/DialogBarExcludedApps"_s, dialogBarExcludedApps);
     s.setValue(u"Launcher/FileManager"_s, fileManager);
     s.setValue(u"Launcher/FileManagerOpenCommand"_s, fileManagerOpenCommand);
@@ -2002,7 +2010,8 @@ void Settings::writeTo(QSettings& s) const
     s.setValue(u"Launcher/SearchLogo"_s, searchLogo);
     s.setValue(u"Launcher/LogoRightClick"_s, logoRightClick);
     s.setValue(u"Results/FavoritesOnStart"_s, favoritesOnStart);
-    s.setValue(u"Results/FavoriteTiles"_s, favoriteTiles);
+    s.setValue(u"Results/FavoriteStyle"_s, favoriteStyle);
+    s.setValue(u"Results/FavoriteTiles"_s, favoriteTiles());
     s.setValue(u"Results/FavoriteTileLines"_s, favoriteTileLines);
     s.setValue(u"Launcher/ClearAfterMinutes"_s, clearAfterMinutes);
     s.setValue(u"Launcher/ClearOnOpen"_s, clearAfterMinutes == 0);

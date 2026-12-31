@@ -646,11 +646,11 @@ void SettingsEditor::setFavoritesOnStart(bool on)
     commit();
 }
 
-void SettingsEditor::setFavoriteTiles(bool on)
+void SettingsEditor::setFavoriteStyle(const QString& style)
 {
-    if (m_settings.favoriteTiles == on)
+    if (m_settings.favoriteStyle == style || (style != u"list" && style != u"tiles" && style != u"icons"))
         return;
-    m_settings.favoriteTiles = on;
+    m_settings.favoriteStyle = style;
     commit();
 }
 
@@ -2261,6 +2261,14 @@ void SettingsEditor::setDialogAutoJumpWhen(const QString& when)
     if (m_settings.dialogAutoJumpWhen == when || (when != u"open" && when != u"back"))
         return;
     m_settings.dialogAutoJumpWhen = when;
+    commit();
+}
+
+void SettingsEditor::setDialogRememberFolder(bool on)
+{
+    if (m_settings.dialogRememberFolder == on)
+        return;
+    m_settings.dialogRememberFolder = on;
     commit();
 }
 
