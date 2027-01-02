@@ -115,6 +115,9 @@ public:
         TrayResultRole, // an app running in the notification area, with no window (SearchResult::inTray)
         PartOfSpeechRole,
         PresentationRole,
+        RenamableRole, // file or folder that can be renamed in place (launcherparts::renamable)
+        AliasableRole, // app or listed program that can be given an alias (launcherparts::aliasable)
+        PropertiesAvailableRole, // file, folder, app target, or plugin file with Windows Properties
     };
 
     explicit ResultModel(QObject* parent = nullptr);
@@ -131,6 +134,7 @@ public:
     const SearchResult* at(int row) const;
     const SearchResults& items() const noexcept { return m_items; }
     Q_INVOKABLE int indexOf(const QString& path) const; // -1 if no row has that path
+    static bool canReveal(const SearchResult& result);
     Q_INVOKABLE QString pathAt(int row) const; // empty if out of range
     // The row the highlight starts on when rows are new: the first, but not
     // a status row (keep awake, listed above the recent items), which Enter
@@ -162,7 +166,7 @@ public:
     // worked out yet counts for nothing.
     Q_INVOKABLE qreal widestText(const QString& column, const QFont& font, int maxRows = 5000) const;
 
-    void assign(SearchResults items, QStringList highlights, QStringList fuzzyHighlights = {}); // changes only the rows that differ
+    void assign(SearchResults items, QStringList highlights, QStringList fuzzyHighlights = {}, bool matchChineseVariants = false);
     bool setInTray(const QSet<QString>& paths); // updates inTray on program rows in place; true if any changed
     void update(int row, const SearchResult& item);
     void append(const SearchResults& items);
@@ -229,6 +233,7 @@ private:
     int m_elsewhereRow = -1;
     QString m_startPath; // the Launcher's, for the rows of the query it was set with
     SearchResults m_items;
+    bool m_matchChineseVariants = false;
     QStringList m_highlights;
     QStringList m_fuzzyHighlights;
     QColor m_highlightColor {0x00, 0x5F, 0xB8};

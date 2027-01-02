@@ -830,6 +830,9 @@ std::vector<Entry> buildCatalog()
     add(boolean({"Results/SearchSystem", QT_TRANSLATE_NOOP("AiSettings", "搜索系统设置"), "results", 1,
                     "All also finds Windows settings pages, Control Panel items and system switches (\"关蓝牙\", \"音量 30\"). Off: All finds files, folders and content only."},
         &Settings::searchSystem));
+    add(boolean({"Results/MatchChineseVariants", QT_TRANSLATE_NOOP("AiSettings", "简繁体互认"), "results", 1,
+                    "Match simplified and traditional Chinese characters in names. Quoted words and file contents stay literal."},
+        &Settings::matchChineseVariants));
     add(boolean({"Results/RegexMode", QT_TRANSLATE_NOOP("AiSettings", "正则模式"), "results", 1,
                     "Every word typed is a regular expression: on names in All and Files, on the text of files in Content (Ctrl+R in the search box toggles it). A single word can be one with regex: before it either way."},
         &Settings::regexMode));
@@ -873,7 +876,8 @@ std::vector<Entry> buildCatalog()
     add(list({"Results/RowActions", QT_TRANSLATE_NOOP("AiSettings", "结果行按钮"), "results", 1,
                  "The buttons at the right end of a result's row, in the order they show, left to right: admin (run as "
                  "administrator), reveal (open location), terminal, copy (the file), copyPath, delete (clicked twice, to "
-                 "the Recycle Bin), preview, copyName, favorite (add to or remove from the favorites). The first six "
+                 "the Recycle Bin), preview, copyName, favorite (add to or remove from the favorites), rename (rename "
+                 "in place, or set an alias on an app), properties (Windows Properties sheet). The first six "
                  "are the default. A button shows only on rows it applies to; one left out is still in the right-click "
                  "menu. An empty list: no buttons."},
         &Settings::rowActions, ListKind::RowActions));
@@ -889,9 +893,11 @@ std::vector<Entry> buildCatalog()
         e.check = [](const State& s, const QString& value, const Env&) {
             if (value.isEmpty())
                 return QString();
+            if (s.settings.fileHotkeyTaken(previewkeys::normalized(value)))
+                return u"This shortcut is already used for a file action."_s;
             if (!previewkeys::allowed(value))
                 return u"Use Space, a function key or an unused Ctrl/Alt chord; navigation and editing shortcuts are reserved."_s;
-            if (previewkeys::usedGlobally(value, s.settings.globalHotkeys()))
+            if (previewkeys::usedGlobally(value, s.settings.activeGlobalHotkeys()))
                 return u"This shortcut is already used by a global action."_s;
             return QString();
         };
@@ -901,23 +907,30 @@ std::vector<Entry> buildCatalog()
         };
         add(std::move(e));
     }
-    {
-        Entry e = base({"Results/OpenHotkey", QT_TRANSLATE_NOOP("AiSettings", "打开结果的备用键"), "results", 2,
-            "A second local shortcut that opens the selected result as Enter does. A function key or an unused Ctrl/Alt chord; never Space; empty (the default) for none."}, Type::Text);
-        e.field = &Settings::openHotkey;
-        e.check = [](const State& s, const QString& value, const Env&) {
+    for (const bool reveal : {false, true}) {
+        Entry e = base({reveal ? "Results/RevealHotkey" : "Results/OpenHotkey",
+            reveal ? QT_TRANSLATE_NOOP("AiSettings", "打开所在位置的备用键") : QT_TRANSLATE_NOOP("AiSettings", "打开结果的备用键"), "results", 2,
+            reveal ? "An extra shortcut to show a result in its folder in the launcher only. Ctrl+Enter still works. Empty disables the extra key."
+                   : "A second local shortcut that opens the selected result as Enter does. A function key or an unused Ctrl/Alt chord; never Space; empty (the default) for none."}, Type::Text);
+        const auto field = reveal ? &Settings::revealHotkey : &Settings::openHotkey;
+        const auto normalize = reveal ? previewkeys::normalizedReveal : previewkeys::normalizedOpen;
+        e.field = field;
+        e.check = [field, normalize](const State& s, const QString& value, const Env&) {
             if (value.isEmpty())
                 return QString();
-            const QString normal = previewkeys::normalizedOpen(value);
+            const QString normal = normalize(value);
             if (normal.isEmpty())
                 return u"Use a function key or an unused Ctrl/Alt chord; Space, navigation and editing shortcuts are reserved."_s;
-            if (previewkeys::usedGlobally(value, s.settings.globalHotkeys()))
+            if (previewkeys::usedGlobally(value, s.settings.activeGlobalHotkeys()))
                 return u"This shortcut is already used by a global action."_s;
             if (normal == s.settings.previewHotkey)
                 return u"This shortcut is the preview's."_s;
+            if ((field != &Settings::openHotkey && normal == s.settings.openHotkey)
+                || s.settings.fileHotkeyTaken(normal, &(s.settings.*field)))
+                return u"This shortcut is already used for a file action."_s;
             return QString();
         };
-        e.after = [](State& s) { s.settings.openHotkey = previewkeys::normalizedOpen(s.settings.openHotkey); };
+        e.after = [field, normalize](State& s) { s.settings.*field = normalize(s.settings.*field); };
         add(std::move(e));
     }
     add(choice({"Results/Terminal", QT_TRANSLATE_NOOP("AiSettings", "在终端中打开"), "results", 2,
@@ -1956,7 +1969,7 @@ QString listItemsName(ListKind k)
     case ListKind::LocalFolders:
         return u"full paths of folders on this PC's own disks such as D:\\Work (no network paths)"_s;
     case ListKind::RowActions:
-        return u"row button names (admin, reveal, terminal, copy, copyPath, delete, preview, copyName, favorite), in the order they show"_s;
+        return u"row button names (admin, reveal, terminal, copy, copyPath, delete, preview, copyName, favorite, rename, properties), in the order they show"_s;
     }
     return {};
 }

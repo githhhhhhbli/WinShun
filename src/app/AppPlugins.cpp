@@ -738,8 +738,9 @@ void App::setUpAppTools()
             else
                 done({});
         }});
-    // Visual screenshot history panel (GitHub #921): lets the capture plugin merge
-    // clipboard-stored screenshots and their recognized OCR text into its overview.
+    // Visual screenshot history panel (GitHub #921, #940): lets the capture plugin merge
+    // clipboard-stored screenshots and their recognized OCR text into its overview, plus
+    // OCR text of recent non-screenshot clipboard images so pinned clipboard images stay searchable.
     tools.push_back({u"screenshot_history"_s, plugin::Permission::ClipboardRead,
         [this](const QString& caller, const QString&, const QJsonObject& arguments, std::function<void(mcp::ToolResult)> done) {
             if (caller != kScreenshotPlugin) {
@@ -747,6 +748,7 @@ void App::setUpAppTools()
                 return;
             }
             QJsonArray items;
+            QJsonArray imageOcr;
             const int limit = std::clamp(arguments.value(u"limit"_s).toInt(200), 1, 500);
             if (m_clipStore && m_clipStore->isOpen()) {
                 ClipFilter filter;
@@ -766,10 +768,28 @@ void App::setUpAppTools()
                         {u"width"_s, c.width},
                         {u"height"_s, c.height},
                         {u"created"_s, c.created},
+                        {u"used"_s, c.used},
+                        {u"read"_s, c.read},
+                    });
+                }
+                ClipFilter imageFilter;
+                imageFilter.category = ClipFilter::Category::Images;
+                for (const int i : m_clipStore->find(imageFilter)) {
+                    if (imageOcr.size() >= 100)
+                        break;
+                    const Clip& c = clips[static_cast<std::size_t>(i)];
+                    if (c.kind != ClipKind::Image || c.screenshot || !c.read || c.ocr.isEmpty())
+                        continue;
+                    imageOcr.append(QJsonObject {
+                        {u"width"_s, c.width},
+                        {u"height"_s, c.height},
+                        {u"created"_s, c.created},
+                        {u"used"_s, c.used},
+                        {u"ocr"_s, c.ocr},
                     });
                 }
             }
-            done({{{u"items"_s, items}}});
+            done({{{u"items"_s, items}, {u"imageOcr"_s, imageOcr}}});
         }});
     tools.push_back({u"screenshot_history_remove"_s, plugin::Permission::ClipboardWrite,
         [this](const QString& caller, const QString&, const QJsonObject& arguments, std::function<void(mcp::ToolResult)> done) {
@@ -1932,7 +1952,7 @@ void App::applyOwnPlaces()
     if (const std::optional<plugin::gallery::Index> gallery
         = PluginGallery::loadLocalIndex(Settings::dataDir() + u"\\plugin-index.json"_s, QCoreApplication::applicationDirPath())) {
         for (const plugin::gallery::Item& item : gallery->items) {
-            if (item.bundled || installedIds.contains(item.id))
+            if (item.bundled || installedIds.contains(item.id) || item.pricing.model == plugin::gallery::PricingModel::Paid)
                 continue;
             const QString name = item.name.pick(m_language);
             QString desc = item.description.pick(m_language).simplified();
@@ -1946,7 +1966,9 @@ void App::applyOwnPlaces()
             place.command = kPluginSettingsCommand.toString() + item.id;
             place.kind = AppKind::Tool;
             place.icon = logo;
-            place.origin = desc.isEmpty() ? tr("插件库") : tr("插件库 · %1").arg(desc);
+            const QString pricing = item.pricing.isPaid() ? PluginGallery::formatPricingTag(item.pricing, m_language) : QString();
+            const QString lead = pricing.isEmpty() ? tr("插件库") : tr("插件库 · %1").arg(pricing);
+            place.origin = desc.isEmpty() ? lead : lead + u" · "_s + desc;
             QStringList words {item.id.section(u'.', -1), item.name.zh, item.name.en, u"设置"_s, u"配置"_s,
                 u"settings"_s, u"config"_s, u"插件"_s, u"plugin"_s};
             words += item.keywords;

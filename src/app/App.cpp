@@ -2852,6 +2852,7 @@ void App::applySettings(bool initial)
     m_launcher->setTabEntersFavoriteFolder(m_settings.tabEntersFavoriteFolder);
     m_launcher->setSearchKinds(m_settings.searchApps, m_settings.searchSystem);
     m_launcher->setSearchWindows(m_settings.searchWindows);
+    m_launcher->setMatchChineseVariants(m_settings.matchChineseVariants);
     m_launcher->setRegexMode(m_settings.regexMode);
     m_launcher->setFuzzyMode(m_settings.fuzzyMode);
     m_launcher->setFolderTyping(m_settings.folderTyping);
@@ -2887,7 +2888,7 @@ void App::applySettings(bool initial)
         m_dialogPreview->setBuiltInOnly(m_settings.previewWith == u"builtin");
     m_launcher->setPreviewHotkey(m_settings.previewHotkey);
     m_launcher->setOpenHotkey(m_settings.openHotkey);
-    m_launcher->setFileActions(m_settings.terminalHotkey, m_settings.resultPrograms);
+    m_launcher->setFileActions(m_settings.terminalHotkey, m_settings.resultPrograms, m_settings.revealHotkey);
     m_launcher->setTerminal(m_settings.terminal, m_settings.terminalCommand);
     m_launcher->setPreviewFollowsPointer(m_settings.previewFollowsPointer);
     m_launcher->setPreviewRestore(m_settings.previewRestore);

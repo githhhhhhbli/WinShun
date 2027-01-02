@@ -118,6 +118,7 @@ Window {
             pastePlainHotkey: window.editor.pastePlainHotkey,
             previewKey: window.editor.previewHotkey,
             openKey: window.editor.openHotkey,
+            revealKey: window.editor.revealHotkey,
             historyModifier: !window.editor.recordHistory || window.editor.queryHistoryKeys === "off" ? "" : window.editor.queryHistoryKeys === "alt" ? "Alt" : "Ctrl",
             numberModifier: window.editor.numberKeys === "alt" ? "Alt" : window.editor.numberKeys === "ctrl" ? "Ctrl" : "",
             holdKey: window.editor.clipboardHotkey,
@@ -131,8 +132,10 @@ Window {
         const sections = []
         for (const where of ["global", "launcher", "clipboard"]) {
             const clipboard = where === "clipboard"
-            if (clipboard)
+            if (clipboard) {
                 context.numberModifier = window.editor.clipboardNumberKeys === "alt" ? "Alt" : window.editor.clipboardNumberKeys === "ctrl" ? "Ctrl" : ""
+                context.directDigits = !window.editor.clipboardSearchBox && window.editor.clipboardNumberKeys !== "off"
+            }
             for (const entry of Shortcuts.entries(where, context, false)) {
                 const title = where === "global" ? qsTr("打开 Win顺")
                               : clipboard ? qsTr("剪贴板 · %1").arg(entry.group) : qsTr("搜索框 · %1").arg(entry.group)
@@ -5986,16 +5989,18 @@ Window {
                         favoriteFolderTabRow: favoriteFolderTabRow,
                         previewHotkeyRow: previewHotkeyRow,
                         openHotkeyRow: openHotkeyRow,
+                        revealHotkeyRow: revealHotkeyRow,
                         resultNumberKeysRow: resultNumberKeysRow,
                         letterJumpRow: letterJumpRow,
                         queryHistoryKeysRow: queryHistoryKeysRow
                     })
-                    recordingHotkey: previewHotkeyRecorder.recording || openHotkeyRecorder.recording
-                                     || terminalRecorder.recording || programsRow.activeRecorder !== null
+                    recordingHotkey: previewHotkeyRecorder.recording || openHotkeyRow.recording || revealHotkeyRow.recording
+                                     || terminalHotkeyRow.recording || programsRow.activeRecorder !== null
                     onResetForReopen: {
                         previewHotkeyRecorder.stop()
-                        openHotkeyRecorder.stop()
-                        terminalRecorder.stop()
+                        openHotkeyRow.stop()
+                        revealHotkeyRow.stop()
+                        terminalHotkeyRow.stop()
                         programsRow.activeRecorder?.stop()
                         fileTypesSection.resetForReopen()
                         quickFiltersSection.resetForReopen()
@@ -6121,60 +6126,67 @@ Window {
                 title: qsTr("附加搜索源与匹配模式")
                 glyph: "\uE721"
 
-                SettingRow {
-                    title: qsTr("搜索应用")
-                    keywords: qsTr("应用;程序;软件;开始菜单;启动;全部;关闭;app").split(";")
-                    tip: qsTr("在“全部”里列出开始菜单里的程序和应用；关掉后只找文件和内容（收藏的应用仍会列出，在开始菜单里打字也一样）")
+                component MatchSwitch: SettingRow {
+                    id: option
+                    required property bool checked
+                    property alias switchName: control.objectName
+                    property string switchLabel: title
+                    signal toggled(bool on)
 
                     ToggleSwitch {
+                        id: control
                         dpr: window.dpr
-                        checked: window.editor.searchApps
-                        Accessible.name: qsTr("搜索应用")
-                        onToggled: (on) => window.editor.searchApps = on
+                        checked: option.checked
+                        Accessible.name: option.switchLabel
+                        onToggled: (on) => option.toggled(on)
                     }
                 }
 
-                SettingRow { // the open windows among the rows, to switch to (GitHub #591)
+                MatchSwitch {
+                    title: qsTr("搜索应用")
+                    keywords: qsTr("应用;程序;软件;开始菜单;启动;全部;关闭;app").split(";")
+                    tip: qsTr("在“全部”里列出开始菜单里的程序和应用；关掉后只找文件和内容（收藏的应用仍会列出，在开始菜单里打字也一样）")
+                    checked: window.editor.searchApps
+                    onToggled: (on) => window.editor.searchApps = on
+                }
+
+                MatchSwitch { // the open windows among the rows, to switch to (GitHub #591)
                     sub: true
                     shown: window.editor.searchApps
                     title: qsTr("列出已打开的窗口")
                     keywords: qsTr("窗口;已打开;切换;切换到窗口;标签;浏览器;应用;window;switch").split(";")
                     description: window.editor.searchWindows ? qsTr("标为“已打开”，按 Enter 直接切换过去") : ""
                     tip: qsTr("按程序名找到的排最前，仅标题命中的排在应用后面；关闭后输入程序名总是启动新窗口")
-
-                    ToggleSwitch {
-                        objectName: "searchWindowsSwitch"
-                        dpr: window.dpr
-                        checked: window.editor.searchWindows
-                        Accessible.name: qsTr("列出已打开的窗口")
-                        onToggled: (on) => window.editor.searchWindows = on
-                    }
+                    switchName: "searchWindowsSwitch"
+                    checked: window.editor.searchWindows
+                    onToggled: (on) => window.editor.searchWindows = on
                 }
 
-                SettingRow {
+                MatchSwitch {
                     title: qsTr("搜索系统设置")
                     keywords: qsTr("设置;系统设置;控制面板;系统开关;蓝牙;音量;全部;关闭;settings").split(";")
                     description: qsTr("Windows 设置页、控制面板和系统开关（如“关蓝牙”“音量 30”）")
-
-                    ToggleSwitch {
-                        dpr: window.dpr
-                        checked: window.editor.searchSystem
-                        Accessible.name: qsTr("搜索系统设置")
-                        onToggled: (on) => window.editor.searchSystem = on
-                    }
+                    checked: window.editor.searchSystem
+                    onToggled: (on) => window.editor.searchSystem = on
                 }
 
-                SettingRow {
+                MatchSwitch {
                     title: qsTr("正则模式（Ctrl+R）")
                     keywords: qsTr("正则;正则表达式;regex;Everything;Ctrl+R;匹配").split(";")
                     tip: qsTr("每个词按正则表达式匹配名字或内容，如 %1；ext:、!排除、“ | ”照常可用。搜索框按 Ctrl+R 开关（旁显 .*），也可在单个词前加 regex:").arg("^IMG_\\d{4}")
+                    switchLabel: qsTr("正则模式")
+                    checked: window.editor.regexMode
+                    onToggled: (on) => window.editor.regexMode = on
+                }
 
-                    ToggleSwitch {
-                        dpr: window.dpr
-                        checked: window.editor.regexMode
-                        Accessible.name: qsTr("正则模式")
-                        onToggled: (on) => window.editor.regexMode = on
-                    }
+                MatchSwitch {
+                    title: qsTr("简繁体互认")
+                    keywords: qsTr("简体;繁体;简繁;繁简;中文;汉字;匹配").split(";")
+                    description: qsTr("搜名称时，“图书馆”和“圖書館”都能找到对方")
+                    tip: qsTr("只匹配名称，不转换文件内容。比如“发”也能找到“發”和“髮”。只找原字就加双引号。")
+                    switchName: "chineseVariantsSwitch"
+                    checked: window.editor.matchChineseVariants
+                    onToggled: (on) => window.editor.matchChineseVariants = on
                 }
 
                 SettingRow {
@@ -6449,7 +6461,7 @@ Window {
                 SettingRow {
                     objectName: "rowActionsRow"
                     title: qsTr("结果行按钮")
-                    keywords: qsTr("按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;delete;trash;copy;terminal;button;action").split(";")
+                    keywords: qsTr("按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;重命名;改名;属性;delete;trash;copy;terminal;button;action;rename;properties").split(";")
                     description: qsTr("拖动排序、点击增减；未显示的仍在右键菜单里")
 
                     FlatButton {
@@ -6790,30 +6802,28 @@ Window {
                     }
                 }
 
-                SettingRow {
+                ResultHotkeyRow {
                     id: openHotkeyRow
                     title: qsTr("打开结果的备用键")
                     keywords: qsTr("打开;回车;Enter;备用;左手;快捷键;空格;open;shortcut").split(";")
-                    values: [window.editor.openHotkey]
                     tip: qsTr("除 Enter 外再设一个打开结果的键，如 Alt+Q 或 F1（Enter 照常可用，空格不可选）。Backspace 清除，Esc 取消。")
+                    recorderName: "openHotkeyRecorder"
+                    hotkey: window.editor.openHotkey
+                    error: window.editor.openHotkeyError
+                    onErrorChanged: if (error && visible) Qt.callLater(window.revealRow, openHotkeyRow)
+                    onRecorded: key => window.editor.openHotkey = key
+                }
 
-                    HotkeyRecorder {
-                        id: openHotkeyRecorder
-                        objectName: "openHotkeyRecorder"
-                        hotkey: window.editor.openHotkey
-                        previewShortcut: true
-                        placeholder: qsTr("未设置")
-                        onRecorded: (hotkey) => window.editor.openHotkey = hotkey
-                    }
-
-                    bodyShown: window.editor.openHotkeyError.length > 0
-                    body: Text {
-                        width: parent.width
-                        text: window.editor.openHotkeyError
-                        color: Theme.danger
-                        font.pixelSize: Theme.fontCaption
-                        wrapMode: Text.Wrap
-                    }
+                ResultHotkeyRow {
+                    id: revealHotkeyRow
+                    title: qsTr("打开所在位置的备用键")
+                    keywords: qsTr("打开所在文件夹;打开目录;定位;快捷键;左手;Ctrl+Enter;Ctrl+G").split(";")
+                    tip: qsTr("仅在搜索框和搜索面板中生效。可设为 Ctrl+G，不影响文件对话框跳转。Ctrl+Enter 仍可用。Backspace 清除，Esc 取消。")
+                    recorderName: "revealHotkeyRecorder"
+                    hotkey: window.editor.revealHotkey
+                    error: window.editor.revealHotkeyError
+                    onErrorChanged: if (error && visible) Qt.callLater(window.revealRow, revealHotkeyRow)
+                    onRecorded: key => window.editor.revealHotkey = key
                 }
 
                 SettingRow {
@@ -6871,19 +6881,14 @@ Window {
                     ]
                 }
 
-                SettingRow {
+                ResultHotkeyRow {
+                    id: terminalHotkeyRow
                     title: qsTr("打开终端的快捷键")
                     keywords: ["terminal", "hotkey"]
-                    values: [window.editor.terminalHotkey]
                     tip: qsTr("选中文件时在其所在文件夹打开，选中文件夹时直接打开")
-                    HotkeyRecorder {
-                        id: terminalRecorder
-                        objectName: "terminalRecorder"
-                        hotkey: window.editor.terminalHotkey
-                        previewShortcut: true
-                        placeholder: qsTr("未设置")
-                        onRecorded: key => window.editor.setFileActionKey(-1, key)
-                    }
+                    recorderName: "terminalRecorder"
+                    hotkey: window.editor.terminalHotkey
+                    onRecorded: key => window.editor.setFileActionKey(-1, key)
                 }
 
                 SettingRow {
@@ -9246,8 +9251,8 @@ Window {
                     // them); typed letters search nothing (ClipboardPage.fieldShown).
                     sub: true
                     title: qsTr("显示搜索框")
-                    keywords: qsTr("搜索框;搜索;隐藏;关闭;输入框;打字").split(";")
-                    tip: qsTr("关掉后打字不再搜索；方向键、Enter 和快捷键照常可用")
+                    keywords: qsTr("搜索框;搜索;隐藏;关闭;输入框;打字;数字;1-9;快贴;直贴;quick").split(";")
+                    tip: qsTr("关掉后打字不再搜索，可直接按 1–9 粘贴可见条目（Shift+1–9 切换纯文本或原格式）；方向键、Enter 和快捷键照常可用")
 
                     ToggleSwitch {
                         dpr: window.dpr
@@ -9557,9 +9562,9 @@ Window {
                     unlocks: [clipNumberHintsRow]
                     keywords: qsTr("快捷键;数字键;序号;Alt+1;Ctrl+1;冲突;hotkey").split(";")
                     description: window.editor.clipboardNumberKeys === "off" ? ""
-                                 : (window.editor.clipboardPlainByDefault
-                                    ? qsTr("按 %1+1 至 9 粘贴可见条目，加 Shift 保留格式")
-                                    : qsTr("按 %1+1 至 9 粘贴可见条目，加 Shift 贴纯文本"))
+                                 : (!window.editor.clipboardSearchBox
+                                    ? (window.editor.clipboardPlainByDefault ? qsTr("已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 保留格式") : qsTr("已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 贴纯文本"))
+                                    : (window.editor.clipboardPlainByDefault ? qsTr("按 %1+1 至 9 粘贴可见条目，加 Shift 保留格式") : qsTr("按 %1+1 至 9 粘贴可见条目，加 Shift 贴纯文本")))
                                    .arg(window.editor.clipboardNumberKeys === "ctrl" ? "Ctrl" : "Alt")
 
                     ScopeTabs {
@@ -9621,16 +9626,11 @@ Window {
                     objectName: "clipboardLetterJumpLink"
                     iconName: "keyboard"
                     title: qsTr("字母直达")
-                    description: {
-                        if (!window.editor.letterJump)
-                            return qsTr("未开启 · 轻按修饰键后按字母直接粘贴（含第九条以后），启动器和剪贴板共用")
-                        const key = window.editor.letterJumpKey === "ctrl" ? "Ctrl"
-                                  : window.editor.letterJumpKey === "alt" ? "Alt"
-                                  : window.editor.letterJumpKey === "shift" ? "Shift"
-                                  : window.editor.clipboardNumberKeys === "off" ? "Ctrl"
-                                  : qsTr("跟随数字键")
-                        return qsTr("已开启（%1）· 启动器和剪贴板共用").arg(key)
-                    }
+                    description: !window.editor.letterJump
+                        ? qsTr("未开启 · 可设为打开即按字母或数字直接粘贴（含第九条以后），启动器和剪贴板共用")
+                        : (window.editor.letterJumpClipboardOnOpen ? qsTr("已开启（%1，打开即直达）· 启动器和剪贴板共用") : qsTr("已开启（%1）· 启动器和剪贴板共用"))
+                          .arg(window.editor.letterJumpKey === "ctrl" ? "Ctrl" : window.editor.letterJumpKey === "alt" ? "Alt"
+                               : window.editor.letterJumpKey === "shift" ? "Shift" : window.editor.clipboardNumberKeys === "off" ? "Ctrl" : qsTr("跟随数字键"))
                     destination: qsTr("结果列表 › 操作习惯")
                     targetPage: "results"
                     targetPart: "letterJumpRow"

@@ -471,6 +471,10 @@
         <translation>類型標籤顯示數量</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>簡繁體互認</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>模糊匹配（FZF）</translation>
     </message>
@@ -2103,6 +2107,10 @@
     <message>
         <source>自动备份设置与收藏，一键导出迁移，或配合云备份插件同步到 WebDAV / GitHub</source>
         <translation>自動備份設定與收藏，一鍵匯出移轉，或搭配雲端備份外掛同步到 WebDAV / GitHub</translation>
+    </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>開啟所在位置的備用鍵</translation>
     </message>
 </context>
 <context>
@@ -6533,6 +6541,14 @@
         <source>重试启动</source>
         <translation>重試啟動</translation>
     </message>
+    <message>
+        <source>获取授权</source>
+        <translation>取得授權</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>讚賞作者</translation>
+    </message>
 </context>
 <context>
     <name>PluginDevSection</name>
@@ -6753,6 +6769,34 @@
         <source>改名并安装</source>
         <translation>改名並安裝</translation>
     </message>
+    <message>
+        <source>已装的是 %1，要装的是 %2。新版本包含付费功能；不同意的话，已装的版本照常用。</source>
+        <translation>已裝的是 %1，要裝的是 %2。新版本包含付費功能；不同意的話，已裝的版本照常用。</translation>
+    </message>
+    <message>
+        <source>含第三方付费功能</source>
+        <translation>含第三方付費功能</translation>
+    </message>
+    <message>
+        <source>下载安装本身免费；付费授权、续费与售后均由作者及外部平台负责，Win顺 不参与收款。</source>
+        <translation>下載安裝本身免費；付費授權、續費與售後均由作者及外部平臺負責，Win順 不參與收款。</translation>
+    </message>
+    <message>
+        <source>这是未审核的闭源原生插件，包含可执行程序或动态库且未公开源码。校验值只能核对下载是否完整，不代表代码安全。请自行查看作者仓库并判断是否信任；此类插件每次更新都需要确认。</source>
+        <translation>這是未稽核的閉源原生外掛，包含可執行程式或動態庫且未公開原始碼。校驗值只能核對下載是否完整，不代表程式碼安全。請自行檢視作者儲存庫並判斷是否信任；此類外掛每次更新都需要確認。</translation>
+    </message>
+    <message>
+        <source>了解授权</source>
+        <translation>瞭解授權</translation>
+    </message>
+    <message>
+        <source>查看仓库</source>
+        <translation>檢視儲存庫</translation>
+    </message>
+    <message>
+        <source>打开外部页面：%1</source>
+        <translation>開啟外部頁面：%1</translation>
+    </message>
 </context>
 <context>
     <name>PluginGalleryEntry</name>
@@ -6896,6 +6940,26 @@
         <source>不感兴趣：不再显示在插件库里，以后可以找回</source>
         <translation>不感興趣：不再顯示在外掛庫裡，以後可以找回</translation>
     </message>
+    <message>
+        <source>新版本包含付费功能，更新时会先向你说明</source>
+        <translation>新版本包含付費功能，更新時會先向你說明</translation>
+    </message>
+    <message>
+        <source>获取授权</source>
+        <translation>取得授權</translation>
+    </message>
+    <message>
+        <source>获取授权：%1</source>
+        <translation>取得授權：%1</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>讚賞作者</translation>
+    </message>
+    <message>
+        <source>赞赏作者：%1</source>
+        <translation>讚賞作者：%1</translation>
+    </message>
 </context>
 <context>
     <name>PluginGallerySection</name>
@@ -7000,10 +7064,6 @@
         <translation>外掛庫</translation>
     </message>
     <message>
-        <source>下载插件;安装插件;更新插件;官方插件;商店;市场;store;gallery;download;official</source>
-        <translation>下載外掛;安裝外掛;更新外掛;官方外掛;商店;市場;store;gallery;download;official</translation>
-    </message>
-    <message>
         <source>刷新</source>
         <translation>重新整理</translation>
     </message>
@@ -7046,6 +7106,30 @@
     <message>
         <source>剩下的插件都标了不感兴趣</source>
         <translation>剩下的外掛都標了不感興趣</translation>
+    </message>
+    <message>
+        <source>下载插件;安装插件;更新插件;官方插件;免费插件;付费插件;赞赏;商店;市场;store;gallery;download;official;free;paid;sponsor</source>
+        <translation>下載外掛;安裝外掛;更新外掛;官方外掛;免費外掛;付費外掛;讚賞;商店;市場;store;gallery;download;official;free;paid;sponsor</translation>
+    </message>
+    <message>
+        <source>只看免费</source>
+        <translation>只看免費</translation>
+    </message>
+    <message>
+        <source>这一类的免费插件都标了不感兴趣</source>
+        <translation>這一類的免費外掛都標了不感興趣</translation>
+    </message>
+    <message>
+        <source>这一类里没有免费插件</source>
+        <translation>這一類裡沒有免費外掛</translation>
+    </message>
+    <message>
+        <source>免费插件都标了不感兴趣</source>
+        <translation>免費外掛都標了不感興趣</translation>
+    </message>
+    <message>
+        <source>没有找到免费插件</source>
+        <translation>沒有找到免費外掛</translation>
     </message>
 </context>
 <context>
@@ -7309,6 +7393,26 @@
     <message>
         <source>晃动找鼠标</source>
         <translation>晃動找滑鼠</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>批次音影片工坊</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>需購買授權</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>買斷或按年</translation>
+    </message>
+    <message>
+        <source>¥29 / ¥12/年</source>
+        <translation>¥29 / ¥12/年</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>支援 7 天全功能免費試用</translation>
     </message>
 </context>
 <context>
@@ -8075,6 +8179,18 @@
         <translation>從收藏夾移除</translation>
     </message>
     <message>
+        <source>重命名</source>
+        <translation>重新命名</translation>
+    </message>
+    <message>
+        <source>设置别名</source>
+        <translation>設定別名</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>內容</translation>
+    </message>
+    <message>
         <source>在终端中打开（Shift+点击以管理员身份）</source>
         <translation>在終端機中開啟（Shift+點選以系統管理員身分）</translation>
     </message>
@@ -8291,6 +8407,22 @@
     <message>
         <source>加入收藏夹，已收藏的再点一次移除</source>
         <translation>加入收藏夾，已收藏的再點一次移除</translation>
+    </message>
+    <message>
+        <source>重命名</source>
+        <translation>重新命名</translation>
+    </message>
+    <message>
+        <source>重命名文件或文件夹，或为应用设置别名</source>
+        <translation>重新命名檔案或資料夾，或為應用設定別名</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>內容</translation>
+    </message>
+    <message>
+        <source>打开 Windows 属性窗口（Alt+Enter）</source>
+        <translation>開啟 Windows 內容視窗（Alt+Enter）</translation>
     </message>
     <message>
         <source>显示的按钮，从左到右；拖动调整顺序，点一下取消显示</source>
@@ -9084,12 +9216,16 @@
         <translation>常規 › 儲存</translation>
     </message>
     <message>
-        <source>未开启 · 轻按修饰键后按字母直接粘贴（含第九条以后），启动器和剪贴板共用</source>
-        <translation>未開啟 · 輕按修飾鍵後按字母直接貼上（含第九條以後），啟動器和剪貼簿共用</translation>
+        <source>未开启 · 可设为打开即按字母或数字直接粘贴（含第九条以后），启动器和剪贴板共用</source>
+        <translation>未開啟 · 可設為開啟即按字母或數字直接貼上（含第九條以後），啟動器和剪貼簿共用</translation>
     </message>
     <message>
         <source>跟随数字键</source>
         <translation>跟隨數字鍵</translation>
+    </message>
+    <message>
+        <source>已开启（%1，打开即直达）· 启动器和剪贴板共用</source>
+        <translation>已開啟（%1，開啟即直達）· 啟動器和剪貼簿共用</translation>
     </message>
     <message>
         <source>已开启（%1）· 启动器和剪贴板共用</source>
@@ -10596,8 +10732,8 @@
         <translation>結果行按鈕</translation>
     </message>
     <message>
-        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;delete;trash;copy;terminal;button;action</source>
-        <translation>按鈕;快捷命令;快捷按鈕;自定義;順序;刪除;垃圾桶;資源回收筒;誤刪;複製;路徑;終端機;預覽;收藏;系統管理員;delete;trash;copy;terminal;button;action</translation>
+        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;重命名;改名;属性;delete;trash;copy;terminal;button;action;rename;properties</source>
+        <translation>按鈕;快捷命令;快捷按鈕;自定義;順序;刪除;垃圾桶;資源回收筒;誤刪;複製;路徑;終端機;預覽;收藏;系統管理員;重新命名;改名;內容;屬性;delete;trash;copy;terminal;button;action;rename;properties</translation>
     </message>
     <message>
         <source>缩略图;预览;图片;照片;视频;PDF;thumbnail;preview</source>
@@ -11619,6 +11755,22 @@
         <translation>正則模式</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>簡繁體互認</translation>
+    </message>
+    <message>
+        <source>简体;繁体;简繁;繁简;中文;汉字;匹配</source>
+        <translation>簡體;繁體;簡繁;繁簡;中文;漢字;比對</translation>
+    </message>
+    <message>
+        <source>搜名称时，“图书馆”和“圖書館”都能找到对方</source>
+        <translation>搜尋名稱時，「圖書館」和「图书馆」可以互相找到</translation>
+    </message>
+    <message>
+        <source>只匹配名称，不转换文件内容。比如“发”也能找到“發”和“髮”。只找原字就加双引号。</source>
+        <translation>只比對名稱，不轉換檔案內容。例如「发」也會找到「發」和「髮」。只找原字請加上雙引號。</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>模糊匹配（FZF）</translation>
     </message>
@@ -11791,8 +11943,8 @@
         <translation>顯示搜尋框</translation>
     </message>
     <message>
-        <source>搜索框;搜索;隐藏;关闭;输入框;打字</source>
-        <translation>搜尋框;搜尋;隱藏;關閉;輸入框;打字</translation>
+        <source>搜索框;搜索;隐藏;关闭;输入框;打字;数字;1-9;快贴;直贴;quick</source>
+        <translation>搜尋框;搜尋;隱藏;關閉;輸入框;打字;數字;1-9;快貼;直貼;quick</translation>
     </message>
     <message>
         <source>输入程序文件名，例如 KeePass.exe</source>
@@ -11959,8 +12111,8 @@
         <translation>開在游標上方時上下倒序，讓最新條目挨著游標；關掉後始終從上往下排</translation>
     </message>
     <message>
-        <source>关掉后打字不再搜索；方向键、Enter 和快捷键照常可用</source>
-        <translation>關掉後打字不再搜尋；方向鍵、Enter 和快捷鍵照常可用</translation>
+        <source>关掉后打字不再搜索，可直接按 1–9 粘贴可见条目（Shift+1–9 切换纯文本或原格式）；方向键、Enter 和快捷键照常可用</source>
+        <translation>關掉後打字不再搜尋，可直接按 1–9 貼上可見條目（Shift+1–9 切換純文字或原格式）；方向鍵、Enter 和快捷鍵照常可用</translation>
     </message>
     <message>
         <source>例如 Win+Alt+V</source>
@@ -11985,6 +12137,14 @@
     <message>
         <source>已内置 Xshell、MobaXterm、PuTTY、mintty，可补充其他终端</source>
         <translation>已內建 Xshell、MobaXterm、PuTTY、mintty，可補充其他終端機</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 保留格式</source>
+        <translation>已關閉搜尋框：可直接按 1–9（或 %1+1–9）貼上，加 Shift 保留格式</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 贴纯文本</source>
+        <translation>已關閉搜尋框：可直接按 1–9（或 %1+1–9）貼上，加 Shift 貼純文字</translation>
     </message>
     <message>
         <source>按 %1+1 至 9 粘贴可见条目，加 Shift 保留格式</source>
@@ -14342,6 +14502,18 @@
         <source>插件库里的相关功能</source>
         <translation>外掛庫裡的相關功能</translation>
     </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>開啟所在位置的備用鍵</translation>
+    </message>
+    <message>
+        <source>打开所在文件夹;打开目录;定位;快捷键;左手;Ctrl+Enter;Ctrl+G</source>
+        <translation>開啟所在資料夾;開啟目錄;定位;快速鍵;左手;Ctrl+Enter;Ctrl+G</translation>
+    </message>
+    <message>
+        <source>仅在搜索框和搜索面板中生效。可设为 Ctrl+G，不影响文件对话框跳转。Ctrl+Enter 仍可用。Backspace 清除，Esc 取消。</source>
+        <translation>僅在搜尋框和搜尋面板中生效。可設為 Ctrl+G，不影響檔案對話方塊跳轉。Ctrl+Enter 仍可用。Backspace 清除，Esc 取消。</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -14590,6 +14762,10 @@
         <translation>重新命名檔案或資料夾，或為應用設定別名</translation>
     </message>
     <message>
+        <source>打开属性</source>
+        <translation>開啟內容</translation>
+    </message>
+    <message>
         <source>在收藏磁贴和“应用 › 收藏”里调整顺序</source>
         <translation>在收藏磁磚和「應用 › 收藏」裡調整順序</translation>
     </message>
@@ -14792,6 +14968,10 @@
     <message>
         <source>移动窗口；要每次都开在那里，选“上次的位置”</source>
         <translation>移動視窗；要每次都開在那裡，選「上次的位置」</translation>
+    </message>
+    <message>
+        <source>打开所在位置</source>
+        <translation>開啟所在位置</translation>
     </message>
 </context>
 <context>
@@ -20558,6 +20738,30 @@
         <translation>「%1」沒有可以開啟的位置</translation>
     </message>
     <message>
+        <source>属性</source>
+        <translation>內容</translation>
+    </message>
+    <message>
+        <source>“%1”的属性</source>
+        <translation>「%1」的內容</translation>
+    </message>
+    <message>
+        <source>无法打开属性</source>
+        <translation>無法開啟內容</translation>
+    </message>
+    <message>
+        <source>无法打开“%1”的属性</source>
+        <translation>無法開啟「%1」的內容</translation>
+    </message>
+    <message>
+        <source>“%1”没有可以查看的属性</source>
+        <translation>「%1」沒有可以檢視的內容</translation>
+    </message>
+    <message>
+        <source>选中的项目没有可以查看的属性</source>
+        <translation>選中的項目沒有可以檢視的內容</translation>
+    </message>
+    <message>
         <source>已复制打开它的命令</source>
         <translation>已複製開啟它的命令</translation>
     </message>
@@ -21978,6 +22182,86 @@
     <message>
         <source>审核状态未标注</source>
         <translation>稽核狀態未標註</translation>
+    </message>
+    <message>
+        <source>永久买断</source>
+        <translation>永久買斷</translation>
+    </message>
+    <message>
+        <source>按年付费</source>
+        <translation>按年付費</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>買斷或按年</translation>
+    </message>
+    <message>
+        <source>含付费</source>
+        <translation>含付費</translation>
+    </message>
+    <message>
+        <source>含付费 · %1</source>
+        <translation>含付費 · %1</translation>
+    </message>
+    <message>
+        <source>付费买断</source>
+        <translation>付費買斷</translation>
+    </message>
+    <message>
+        <source>付费授权</source>
+        <translation>付費授權</translation>
+    </message>
+    <message>
+        <source>%1 买断</source>
+        <translation>%1 買斷</translation>
+    </message>
+    <message>
+        <source>%1/年</source>
+        <translation>%1/年</translation>
+    </message>
+    <message>
+        <source>付费 · %1</source>
+        <translation>付費 · %1</translation>
+    </message>
+    <message>
+        <source>含付费功能</source>
+        <translation>含付費功能</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>需購買授權</translation>
+    </message>
+    <message>
+        <source>未审核的闭源原生插件</source>
+        <translation>未稽核的閉源原生外掛</translation>
+    </message>
+    <message>
+        <source>源码未公开（闭源）</source>
+        <translation>原始碼未公開（閉源）</translation>
+    </message>
+    <message>
+        <source>收费：%1</source>
+        <translation>收費：%1</translation>
+    </message>
+    <message>
+        <source>交易与售后由作者及外部平台负责，Win顺 不参与收款</source>
+        <translation>交易與售後由作者及外部平臺負責，Win順 不參與收款</translation>
+    </message>
+    <message>
+        <source>每日归档免费，加密同步与批量导出需授权</source>
+        <translation>每日歸檔免費，加密同步與批次匯出需授權</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>批次音影片工坊</translation>
+    </message>
+    <message>
+        <source>av 文件：一键批量压制、提取音轨与自定义工作流</source>
+        <translation>av 檔案：一鍵批次壓制、提取音軌與自定義工作流</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>支援 7 天全功能免費試用</translation>
     </message>
 </context>
 <context>

@@ -20,13 +20,14 @@ Item {
     // show, in their order, left to right. One not named is on no row
     // (no "delete": GitHub #316); a switch's own button is always there.
     property var order: ["admin", "reveal", "terminal", "copy", "copyPath", "delete"]
+    property string revealKey
     property string previewKey // the preview's shortcut, for its button's tip
     function shows(id: string): bool { return order.indexOf(id) >= 0 }
 
     readonly property var buttons: ({
         "admin": adminAction, "reveal": revealAction, "terminal": terminalAction, "copy": copyAction,
         "copyPath": copyPathAction, "delete": deleteAction, "preview": previewAction, "copyName": copyNameAction,
-        "favorite": favoriteAction
+        "favorite": favoriteAction, "rename": renameAction, "properties": propertiesAction
     })
     // The buttons as they stand, left to right: the switch's own, then as
     // `order` says. Each is placed by what shows before it (leftOf); the
@@ -80,7 +81,9 @@ Item {
                                        : deleteAction.tipWanted ? deleteAction
                                        : previewAction.tipWanted ? previewAction
                                        : copyNameAction.tipWanted ? copyNameAction
-                                       : favoriteAction.tipWanted ? favoriteAction : null
+                                       : favoriteAction.tipWanted ? favoriteAction
+                                       : renameAction.tipWanted ? renameAction
+                                       : propertiesAction.tipWanted ? propertiesAction : null
 
     // 字母直达 (GitHub #357): the host's letters on its buttons as they show,
     // left to right; the nth letter clicks the nth button shown.
@@ -194,7 +197,7 @@ Item {
             visible: bar.shows("reveal") && bar.host !== null && !bar.host.switchReady && (!bar.host.isApp || bar.host.revealable)
             glyph: "" // OpenFolder
             tip: bar.host !== null && bar.host.packagedApp ? qsTranslate("ResultRow", "打开安装文件夹") : qsTranslate("ResultRow", "打开所在位置")
-            tipShortcut: "Ctrl+Enter"
+            tipShortcut: bar.revealKey || "Ctrl+Enter"
             onClicked: bar.host.actionRequested(bar.host.index, Launcher.Reveal)
         }
         RowAction {
@@ -317,6 +320,39 @@ Item {
             tip: favoriteAction.kept ? qsTranslate("ResultRow", "从收藏夹移除") : qsTranslate("ResultRow", "加入收藏夹")
             onClicked: bar.host.actionRequested(bar.host.index,
                 favoriteAction.kept ? Launcher.RemoveFavorite : Launcher.AddFavorite)
+        }
+        RowAction {
+            id: renameAction
+            x: bar.leftOf(renameAction)
+            objectName: "renameAction"
+            readonly property ResultRow host: bar.host
+            readonly property bool single: host !== null && host.selectedCount <= 1 && !!host.model
+            readonly property bool canRename: bar.shows("rename") && single && (host.model.renamable ?? false)
+            readonly property bool canAlias: bar.shows("rename") && single && !canRename && (host.model.aliasable ?? false)
+            dpr: bar.dpr
+            shared: true
+            small: bar.small
+            keyLetter: bar.letterOf(renameAction)
+            visible: canRename || canAlias
+            glyph: "ph:pencil-simple"
+            tip: canAlias ? qsTranslate("ResultRow", "设置别名") : qsTranslate("ResultRow", "重命名")
+            tipShortcut: "F2"
+            onClicked: bar.host.actionRequested(bar.host.index, canAlias ? Launcher.SetAlias : Launcher.Rename)
+        }
+        RowAction {
+            id: propertiesAction
+            x: bar.leftOf(propertiesAction)
+            objectName: "propertiesAction"
+            readonly property ResultRow host: bar.host
+            dpr: bar.dpr
+            shared: true
+            small: bar.small
+            keyLetter: bar.letterOf(propertiesAction)
+            visible: bar.shows("properties") && host !== null && !!host.model && (host.model.propertiesAvailable ?? false)
+            glyph: "ph:info"
+            tip: qsTranslate("ResultRow", "属性")
+            tipShortcut: "Alt+Enter"
+            onClicked: bar.host.actionRequested(bar.host.index, Launcher.Properties)
         }
     }
 }

@@ -3104,16 +3104,48 @@ int runResults(const QStringList& args)
     results.setThumbnails(false); // synthetic paths: no thumbnail handler or real file access
     engine.addImageProvider(u"thumbnail"_s, new ThumbnailProvider);
     SearchResults rows;
-    for (const QString& name : {u"设计"_s, u"图纸"_s, u"照片"_s, u"合同"_s, u"资料"_s, u"归档"_s, u"参考"_s, u"备份"_s}) {
+    const bool latin = args.contains(u"--latin-names"_s);
+    const bool numbered = args.contains(u"--numbered-names"_s);
+    const bool kanaNames = args.contains(u"--kana-names"_s);
+    const bool chinese = args.contains(u"--chinese-names"_s);
+    const bool namePreview = latin || numbered || kanaNames || chinese;
+    QStringList names;
+    QStringList highlights;
+    QString parent;
+    if (chinese) {
+        names = {u"图书馆"_s, u"圖書館"_s, u"图書館"_s, u"H₂O"_s, u"m²"_s, u"圖書館 H₂O"_s, u"装订 m²"_s, u"附录"_s};
+        highlights = {u"图书馆"_s, u"h2o"_s, u"m2"_s};
+        parent = u"F:\\資料\\圖書館\\"_s;
+    } else if (kanaNames) {
+        names = {u"がいど"_s, u"ガイド"_s, u"ｶﾞｲﾄﾞ"_s, u"か\u3099いと\u3099"_s, u"旅ガイド"_s,
+            u"東京がいど"_s, u"旅行ｶﾞｲﾄﾞ"_s, u"ガイドブック"_s};
+        highlights = {u"がいど"_s};
+        parent = u"F:\\旅行\\日本\\"_s;
+    } else if (numbered) {
+        names = {u"第10章"_s, u"第⑩章"_s, u"第１０章"_s, u"❿ Notes"_s, u"➉ Design"_s, u"⓾ Stage"_s,
+            u"Step ➓"_s, u"附录"_s};
+        highlights = {u"10"_s};
+        parent = u"F:\\Notes\\第⑩章\\"_s;
+    } else if (latin) {
+        names = {u"Cafe Strasse"_s, u"Café Straße"_s, u"Cafe\u0301 Straße"_s, u"Ｃａｆｅ Ｓｔｒａｓｓｅ"_s,
+            u"CAFÉ STRAẞE"_s, u"Straße · Café"_s, u"Berlin – Café Hauptstraße"_s, u"Café Müller"_s};
+        highlights = {u"cafe"_s, u"strasse"_s};
+        parent = u"F:\\Berlin\\Gartenstraße\\"_s;
+    } else {
+        names = {u"设计"_s, u"图纸"_s, u"照片"_s, u"合同"_s, u"资料"_s, u"归档"_s, u"参考"_s, u"备份"_s};
+        highlights = {u"项目资料"_s};
+        parent = u"F:\\项目资料\\2026\\客户项目\\工程设计与交付文档\\机械设备\\最终确认版本\\"_s;
+    }
+    for (const QString& name : names) {
         SearchResult row;
         row.name = name;
-        row.path = u"F:\\项目资料\\2026\\客户项目\\工程设计与交付文档\\机械设备\\最终确认版本\\"_s + name;
+        row.path = parent + name;
         row.isDir = true;
         row.recent = true;
         row.modified = static_cast<std::uint32_t>(QDateTime::currentSecsSinceEpoch() - 86400);
         rows.push_back(row);
     }
-    results.assign(std::move(rows), {u"项目资料"_s});
+    results.assign(std::move(rows), highlights, {}, chinese);
     engine.rootContext()->setContextProperty(u"previewResults"_s, &results);
     QString qml = uR"(
         import QtQuick
@@ -3121,7 +3153,9 @@ int runResults(const QStringList& args)
         %1
         Window {
             id: window
-            width: 800; height: 60 + 8 * Theme.rowHeight
+            property bool folderMode: false
+            readonly property int previewRowHeight: folderMode ? 40 : Theme.rowHeight
+            width: 800; height: 60 + 8 * previewRowHeight
             color: Theme.background
             property alias hints: hints
             property alias field: field
@@ -3142,12 +3176,13 @@ int runResults(const QStringList& args)
             }
             ListView {
                 id: resultList
-                y: 60; width: parent.width; height: 8 * Theme.rowHeight
+                y: 60; width: parent.width; height: 8 * window.previewRowHeight
                 model: previewResults; currentIndex: -1
                 delegate: %2ResultRow {
                     objectName: "metadataRow-" + index
+                    compact: window.folderMode
                     width: resultList.width
-                    height: heading ? structuredHeight : structured && !dense ? Math.max(Theme.rowHeight, structuredHeight) : Theme.rowHeight
+                    height: heading ? structuredHeight : structured && !dense ? Math.max(window.previewRowHeight, structuredHeight) : window.previewRowHeight
                     hint: index + 1; hintTaken: index < 3
                     %3
                 }
@@ -3156,13 +3191,17 @@ int runResults(const QStringList& args)
     )"_s.arg(baseline.isEmpty() ? QString() : u"import \"%1\" as Baseline"_s.arg(QUrl::fromLocalFile(baseline).toString()),
              baseline.isEmpty() ? QString() : u"Baseline."_s,
              baseline.isEmpty() ? u"hintOpacity: hints.hintOpacity; reserveHintSpace: hints.key >= 0 && hints.mode !== 'off'; showSize: window.showFileSize || window.sizeOrder; showModified: window.showDate"_s : QString(),
-             u"文件夹 · 可读性预览"_s);
+             namePreview ? highlights.join(u' ') : u"文件夹 · 可读性预览"_s);
     QQmlComponent component(&engine);
     component.setData(qml.toUtf8(), QUrl(u"qrc:/results-preview.qml"_s));
     auto* window = qobject_cast<QQuickWindow*>(component.create());
     if (!window) {
         say(component.errorString());
         return 3;
+    }
+    if (namePreview) {
+        window->setWidth(valueAfter(args, u"--width", u"640"_s).toInt());
+        window->setProperty("folderMode", window->width() < 640); // below the launcher's minimum, use the folder box
     }
     QTimer watchdog;
     // GitHub #116's readouts wait about 30 s for a server that never answers,
@@ -3191,7 +3230,50 @@ int runResults(const QStringList& args)
     }
     pump(150);
     grab(u"always"_s);
-    if (!baseline.isEmpty() || picked)
+    if (numbered) {
+        // The two highlighted full-width digits fit even at the folder
+        // minimum. A second elision by Text must not turn １０ into １.
+        auto* row = visualNamed(window->contentItem(), u"metadataRow-2"_s);
+        auto* title = row ? visualNamed(row, u"resultTitle"_s) : nullptr;
+        if (!title || title->property("truncated").toBool() || !title->property("text").toString().contains(u"１０")) {
+            qWarning("preview: the full-width 10 is not fully visible");
+            saved = false;
+        }
+    }
+    if (chinese) {
+        // At the folder minimum the two hits might not fit together.
+        // The first one still fits, just as it does by itself in row 1.
+        auto* row = visualNamed(window->contentItem(), u"metadataRow-5"_s);
+        auto* title = row ? visualNamed(row, u"resultTitle"_s) : nullptr;
+        if (!title || title->property("truncated").toBool() || !title->property("text").toString().contains(u"圖書館")) {
+            qWarning("preview: the first hit in a multi-term name was cut");
+            saved = false;
+        }
+        for (int i = 0; i < 5; ++i) {
+            const auto span = results.data(results.index(i), ResultModel::NameMatchesRole).toList();
+            if (span.size() != 2 || span[0].toInt() != 0 || span[1].toInt() != names[i].size()) {
+                qWarning("preview: incomplete name highlight in row %d", i);
+                saved = false;
+            }
+        }
+    }
+    if (kanaNames) {
+        auto* row = visualNamed(window->contentItem(), u"metadataRow-3"_s);
+        auto* title = row ? visualNamed(row, u"resultTitle"_s) : nullptr;
+        if (!title || title->property("truncated").toBool() || !title->property("text").toString().contains(u"がいど")
+            || results.data(results.index(3), ResultModel::NameRole).toString() != names[3]) {
+            qWarning("preview: decomposed kana must render as whole syllables without changing the source name");
+            saved = false;
+        }
+        for (int i = 0; i < 4; ++i) {
+            const auto span = results.data(results.index(i), ResultModel::NameMatchesRole).toList();
+            if (span.size() != 2 || span[0].toInt() != 0 || span[1].toInt() != names[i].size()) {
+                qWarning("preview: incomplete kana highlight in row %d", i);
+                saved = false;
+            }
+        }
+    }
+    if (!baseline.isEmpty() || picked || namePreview)
         return finish(window, saved);
     hints->setProperty("mode", u"held"_s);
     pump(100);

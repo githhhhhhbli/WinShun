@@ -70,7 +70,7 @@
 | 🗂️ | [搜索面板](docs/使用说明.md#搜索面板筛选和排序) | `Ctrl+E` 展开（`F11` 铺满工作区或还原，也可设为默认打开搜索面板或全屏面板）：按类型、时间、大小、位置、名称筛选，搜正文时也能指定文件名包含哪些字，支持左右/上下分栏与专注预览，常用条件可存成一点就用的快捷筛选，按列排序，大图浏览 |
 | 👀 | [预览](docs/使用说明.md#按空格预览文件) | 在资源管理器、Directory Opus、桌面和标准“打开/另存为”对话框里选中文件按**空格**，不打开就能看图片、文档、Markdown（带左侧标题目录与代码块语法高亮）、文件夹目录树（本地目录先显示最多 6 张图片缩略图）、PDF（内置逐页渲染，带左侧缩略图与右侧滑块，不用另装阅读器）、`.bin` 等二进制文件的只读十六进制布局（读前 256 KB 且不锁文件，其他二进制文件也可一键切换）、视频和压缩包里的图片、PDF、文本及代码，听音乐和录音，还能固定在旁边当预览窗格。音视频预览记住音量和静音状态，音量调到零后点喇叭就能恢复声音。Excel 和 WPS 文件可切到**表格**复制单元格、行或列。WPS 表格预览组件未注册且没有可用的备用组件时，自动显示内置表格。PPT 用 Office 或 WPS 显示原排版，打开和移动预览窗时省去多余的重排。组件缺失时会提示修复，能提取文字时先显示文字。搜索框里按 `Alt+P`，拖动或放大预览窗时，重叠部分显示在搜索框前面 |
 | 🚀 | [应用和系统设置](docs/使用说明.md#打开应用和系统设置) | 开始菜单里的应用和约 1200 个设置页，`vsc`、`网卡` 都能找到；便携软件也能添加，应用可起别名。开启“应用”标签，从“全部”按 `Shift+Tab` 就能只搜应用、切换窗口 |
-| 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持拖动归组、分组查找、按类型筛选、长文本和图片文字的拼音搜索、悬停预览、单条全局或面板字母快捷键、特殊粘贴与自定义面板快捷键。禁用粘贴时可逐字输入；能从 CopyQ、Ditto 搬过来 |
+| 📋 | [剪贴板历史](docs/使用说明.md#剪贴板历史) ¹ | 代替 `Win+V`，保存文字、图片和文件，支持拖动归组、分组查找、按类型筛选、长文本和图片文字的拼音搜索、悬停预览、隐藏搜索框时单按 `1`–`9` 快贴、单条全局或面板字母快捷键、特殊粘贴与自定义面板快捷键。禁用粘贴时可逐字输入；能从 CopyQ、Ditto 搬过来 |
 | 📂 | [“打开”“另存为”对话框](docs/使用说明.md#打开另存为对话框) | 对话框旁多一个搜索框，在文件列表里直接打字就搜，支持预览确认文件（`Alt+P` / 中键 / 空框按空格）；`Ctrl+G` 转到文件管理器正开着的文件夹，也支持 Tessoa 0.33.1 及以上版本接管的对话框。选文件时若地址栏超时，会停止跳转，等窗口恢复后可重新选择 |
 | 🖱️ | [在资源管理器里](docs/使用说明.md#在资源管理器里) | 双击空白处弹出常用文件夹，可一层层走进子文件夹；在文件列表里直接打字就搜，在“当前文件夹优先”模式下输入完整的收藏文件夹关键词可直接打开 |
 | ⭐ | [收藏夹](docs/使用说明.md#收藏夹) | 给文件、文件夹和应用设关键词，或用文件夹菜单快捷键直接打开收藏。点搜索框的星标（`Alt+B`）可添加或管理收藏，点列头按名称、日期、类型、大小排好。还能自定义命令（也可放进文件的右键菜单）、收藏快捷键和插件的功能 |
@@ -84,7 +84,7 @@
 
 ### 插件
 
-有些插件随 Win顺 装好，其余的要用时到 **设置 › 插件 › 插件库** 里装上。要把已安装的插件及其模型和数据移到其他盘，打开 **设置 › 常规 › 插件存储位置**。
+有些插件随 Win顺 装好，其余的要用时到 **设置 › 插件 › 插件库** 里装上（支持按“只看官方”“只看免费”和分类筛选，社区插件的赞赏或外部授权信息透明标注）。要把已安装的插件及其模型和数据移到其他盘，打开 **设置 › 常规 › 插件存储位置**。
 
 | 插件 | 怎么用 | 从哪来 |
 |---|---|---|
@@ -96,7 +96,7 @@
 | [按意思找](docs/使用说明.md#ai-与模型) | `? 去年报销的规定`，不记得原词也能按意思找到文档 | 插件库 |
 | [翻译](docs/使用说明.md#ai-与模型) | `tr 句子` 翻译、`dict 单词` 离线英汉/中日词典、`aidict 单词` AI 释义；直接粘贴外文句子或单词（无本地匹配时）自动推荐翻译或查词入口，剪贴板历史文本条目也可右键直接“翻译”；支持智谱 GLM 等免费模型、百度翻译 / DeepL / 微软机器翻译和本地离线模型，截图翻译也用它 | 插件库 |
 | [本地模型](docs/使用说明.md#ai-与模型) | 在这台电脑上跑 AI 模型，内容不出本机：翻译、AI 释义、按意思找选它就能离线用，也能在浏览器里和它对话、给别的软件当接口；`llm` 看状态 | 插件库 |
-| [时钟与日历](docs/使用说明.md#时钟与日历) | 自定义 Windows 11 原生任务栏时钟（支持 `{n}` 手动换行、居中对齐与竖向任务栏自动折行），短暂异常时自动重试，隐藏时钟悬浮提示，查看农历、节气和调休，记录生日、纪念日和倒数日，到点弹出不抢焦点的置顶提醒卡片（支持稍后提醒、勿扰暂缓与重启保留） | 插件库 |
+| [时钟与日历](docs/使用说明.md#时钟与日历) | 自定义 Windows 11 原生任务栏时钟（支持 `{festival}` 节日/节气、`{n}` 手动换行、居中对齐与竖向任务栏自动折行），短暂异常时自动重试，隐藏时钟悬浮提示，查看农历、节气和调休，记录生日、纪念日和倒数日，到点弹出不抢焦点的置顶提醒卡片（支持稍后提醒、勿扰暂缓与重启保留） | 插件库 |
 | [一言](docs/使用说明.md#一言) | 空搜索框显示日期、时间或短句。可导入 TXT 句库，按自定间隔顺序或随机轮换 | 插件库 |
 | [网页搜索](docs/使用说明.md#网页搜索) | `baidu 天气`、`zhihu 显卡` | 插件库 |
 | 浏览器书签 | `bm 关键词`，搜 Chrome、Edge 的书签，拼音也行；打开开关后 `bh 关键词` 搜浏览历史 | 插件库 |
@@ -128,7 +128,8 @@
 |---|---|
 | 双击 `Ctrl` | 打开 / 关闭搜索框。可改成双击 `Alt`、`Shift`，或录制 `Alt+Space` 等组合键，也可直接录制 `Copilot` 键（`Win+Shift+F23`） |
 | `Enter` | 打开 |
-| `Ctrl+Enter` | 打开所在文件夹 |
+| `Ctrl+Enter` | 打开所在文件夹并选中结果，可在「设置 › 结果列表 › 操作习惯」另设备用键 |
+| `F2` / `Alt+Enter` | 重命名文件或文件夹 / 查看 Windows 属性 |
 | `Ctrl+Shift+Enter` | 以管理员身份运行 |
 | `Ctrl+1`～`Ctrl+9` | 打开第几项 |
 | `Tab` | 切换范围：全部 / 文件 / 内容（打开了“应用”标签时还有应用） |
@@ -148,6 +149,11 @@
 |---|---|
 | `报告 2024` | 名字里同时有“报告”和“2024”，顺序不限 |
 | `ndbg`、`niandubaogao` | 拼音首字母、全拼。多音字也能搜，如 `yh` 找到“年度银行账单明细” |
+| `cafe`、`strasse`、`abc3` | 找到 `Café`、`Straße`、`ＡＢＣ３`，反过来也行。加引号可保留拼写区别 |
+| `步骤1`、`步骤10` | 分别找到 `步骤①`、`步骤⑩`。圈号按完整数字匹配，搜 `1` 不会把 `⑩` 算进去 |
+| `H2O`、`m2` | 找到 `H₂O`、`m²`。直接输入上下标时保留两者的区别 |
+| `图书馆`、`圖書館` | 在「设置 › 结果列表 › 显示与预览」开启「简繁体互认」后，名称可以互搜 |
+| `がいど`、`ガイド`、`ｶﾞｲﾄﾞ` | 平假名、片假名、半角片假名互认，保留浊音、半浊音和大小假名的区别 |
 | `"年度 报告"` | 引号里的当成一个整体 |
 | `!草稿` | 不要名字里有“草稿”的 |
 | `.pdf`、`.tar.gz` | 按“最匹配”排序时，优先列出以该后缀结尾的文件 |
@@ -226,6 +232,23 @@ winget install LingCore.WinShun
 
 ### 最近更新
 
+**0.99.42**
+
+- **XYplorer 跳转修复**（#941）。已打开 XYplorer 时校验脚本执行回执，未响应或权限受限时自动回退命令行并避开浮动工具窗。
+- **截图与贴图历史搜字修复**（#940，截图与录屏 1.13.2）。重复贴图、非截图贴图和刚截完的条目均可按图中文字搜索，未识别条目打开窗口后后台按需补识；录屏面板补齐 MP4 硬件加速提示与软编掉帧说明。
+- **任务栏节日与节气**（时钟与日历 1.6.0）。新增 `{festival}` 占位符与一键「节日节气」预设，平日自动隐藏并给出下一次示例；修复 `{lunar_short}` 等不含秒数格式误按秒刷新的问题。
+
+详见 [0.99.42 发布说明](docs/release-notes/v0.99.42.md)。
+
+**0.99.41**
+
+- **名称搜索**（#938）。输入 `cafe`、`第10章`、`H2O` 就能找到 `Café`、`第⑩章`、`H₂O`。全半角英数和日语假名也能互搜，简繁体互认可在设置中开启。
+- **结果操作与快贴**（#935、#936、#937）。行尾可加「重命名」「属性」，打开所在位置可另设备用键。隐藏剪贴板搜索框后，单按 `1`–`9` 就能粘贴。
+- **插件库**。可筛选免费插件，安装前能看到收费和试用说明。免费插件改为含付费功能时，更新前会请你确认。
+- **安装升级**。关闭程序较慢时，安装器遇到短暂的文件占用也会等待并重试。
+
+详见 [0.99.41 发布说明](docs/release-notes/v0.99.41.md)。
+
 **0.99.40**
 
 - **时钟与日历 1.5.0**：日程提醒升级为屏幕右下角不抢焦点的置顶提醒卡片，支持「知道了」逐条/全部确认、「10 分钟后」「1 小时后」稍后提醒、点击条目直达对应日期，以及全屏/演示/勿扰自动暂缓与重启保留；同时修复在当前选中日期添加或编辑提醒后列表不刷新的问题。
@@ -239,25 +262,7 @@ winget install LingCore.WinShun
 - **设计文件预览增强 1.0.0**。安装插件后，按空格查看 CorelDRAW 文件自带的画布图。保存时包含的页外素材也能看到。
 - **时钟与日历 1.4.1** 在任务栏暂时不可用时自动重试。打开或另存为窗口的地址栏超时后，Win顺 会停止跳转，保留文件名框里的内容。
 
-详见 [0.99.39 发布说明](docs/release-notes/v0.99.39.md)。
-
-**0.99.38**
-
-- **搜索框智能内容推荐与剪贴板右键直翻**：直接输入或粘贴英文单词、外语句子、Base64 字符串或 `otpauth://` 链接，无本地匹配时自动推荐翻译、查词、解码或添加两步验证码入口（不提前扣额度）；剪贴板历史文本条目右键可直接「翻译」（配套 **翻译 2.17.0**、**两步验证码 1.1.0**）。
-- **OFD 正文搜索、对话框按程序记目录与收藏圆盘「最近」**：新增隔离进程 OFD 发票/公文正文提取、索引与空格预览（**按意思找 1.3.11** 同步支持）；文件对话框可选按程序记住上次本地目录；收藏圆盘「收藏」旁新增「最近」芯片展开最近文件夹。
-- **官方插件更新与稳定性修复**（#875、#927、#930、#932）：**时钟与日历 1.4.0** 新增任务栏时钟居中对齐并修复重启资源管理器后自动重连；**截图与录屏 1.13.1** 支持录屏回退 CPU NV12、编辑窗默认裁剪提示、文本框内 `F4`/`Alt+D` 及晾衣绳原地更新高亮；**鼠标手势 2.15.0** 支持 `{process_path}`/`{process_dir}`；修复漏收 Caps Lock 松开导致空格预览失效、文件夹/对话框“搜索前缀+空格”、对话框文件名框回退竞态、剪贴板置顶空窗、部署版 `QT_PLUGIN_PATH` 冲突及首次右键缺失托盘子菜单。
-
-详见 [0.99.38 发布说明](docs/release-notes/v0.99.38.md)。
-
-**0.99.37**
-
-- **截图与录屏 1.13.0**（#921、#922、#928）：统一可视化「截图与贴图历史」窗口，支持按类型筛选与 `Ctrl+F` 搜索截图内文字；HDR 截屏/录屏升级 ITU-R BT.2390 色调映射；贴图放大超屏后支持中键拖动或 `Shift`+拖动自由二维平移。
-- **功能发现、应用面板与插件库**：搜索框支持「帮助 <词>」直查功能/设置/插件库，设置搜索兜底匹配未装插件；应用面板新增拼音 A–Z 索引栏、收藏分组与重排；插件库新增「只看官方」筛选开关。
-- **音视频预览与官方插件更新**：音视频预览记住上次音量和静音状态（#923）；**时钟与日历 1.3.0** 支持 `{n}` 手动换行并修复竖向/单行任务栏时钟截断与经典任务栏提示（#929、#927）；**桌面盒子 1.16.0** 支持自定义贴边胶囊展开/收起延迟并修复重命名误收起；修复 `Server/srvsvc` 异常下的快捷方式创建卡顿、卡死对话框跳转及插件原生界面纵向拉伸问题（**一言 1.1.1**）。
-
-详见 [0.99.37 发布说明](docs/release-notes/v0.99.37.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
-
-
+详见 [0.99.39 发布说明](docs/release-notes/v0.99.39.md)。以往版本见 [Releases](https://github.com/LingCore/WinShun/releases)。
 
 ### 常见问题
 
@@ -389,7 +394,7 @@ The search box, clipboard and context menus follow the display scaling of the mo
 | 🗂️ | [Search panel](docs/features.en.md#file-search) | `Ctrl+E` expands it (`F11` fills the work area or restores the panel, and either size can be the default): filter by kind, date, size, folder and name (including words in a filename during content search), right/bottom split and focus preview, quick filters, sort by column, large icons |
 | 👀 | [Preview](docs/features.en.md#in-file-explorer) | Select a file in File Explorer, Directory Opus, on the desktop, or in a standard Open / Save dialog and press **Space** to see pictures, folder trees with up to six local image thumbnails, documents, PDFs (built-in page renderer with left page thumbnails and a right scrollbar, no reader needed), read-only hex dumps for `.bin` and other binary files (first 256 KB without locking the file, with one-click Hex/Info switching), videos and images, PDFs, text and code inside archives, or hear music and recordings, without opening them, and pin it beside the folder as a preview pane; `Alt+P` in the search box. Media previews remember volume and mute across restarts, and clicking the speaker restores sound after lowering volume to zero. Switch to **Table** to copy cells, rows or columns in Excel and WPS spreadsheets. If the WPS preview handler is unregistered and no other handler works, the grid opens automatically. Office or WPS renders presentations. WinShun skips redundant layout changes when opening or moving the preview. If the handler is missing, WinShun shows repair instructions and any text it can extract. A preview dragged or resized over the search box stays in front |
 | 🚀 | [Apps and settings](docs/features.en.md#apps-and-settings) | Find Start menu apps, portable programs, shortcuts, and about 1,200 Windows settings pages. Give apps aliases or enable the Apps tab and press `Shift+Tab` from All to search apps only or switch windows |
-| 📋 | [Clipboard history](docs/features.en.md#clipboard-history) ¹ | Replaces `Win+V` with text, pictures and files, drag-to-group, group search, type filters, pinyin search in long entries and text from pictures, hover previews, global shortcuts or panel-only letters for saved entries, Paste special and customizable panel shortcuts. Type text one character at a time where paste is blocked. Imports from CopyQ and Ditto |
+| 📋 | [Clipboard history](docs/features.en.md#clipboard-history) ¹ | Replaces `Win+V` with text, pictures and files, drag-to-group, group search, type filters, pinyin search in long entries and text from pictures, hover previews, bare `1`–`9` quick paste when the search box is hidden, global shortcuts or panel-only letters for saved entries, Paste special and customizable panel shortcuts. Type text one character at a time where paste is blocked. Imports from CopyQ and Ditto |
 | 📂 | [Open / Save dialogs](docs/features.en.md#open-and-save-dialogs) | A search bar beside the dialog, and typing in its file list searches; `Ctrl+G` jumps to the folder open in your file manager. This also works in Tessoa's replacement dialogs (0.33.1+). If the address bar times out, select the file again once the dialog responds |
 | 🖱️ | [In File Explorer](docs/features.en.md#in-file-explorer) | Double-click empty space for your folders and the folders inside them; type in a file list to search. With the current folder first, type a favorite folder’s full keyword and press `Enter` to open it |
 | ⭐ | [Favorites](docs/features.en.md#favorites) | Open files, folders and apps by keyword or from the folder menu with a global shortcut. Use the star menu (`Alt+B`) to add or manage favorites. Sort favorites by name, date, type or size. Add your own commands (also available when you right-click files), key combinations and plugin actions |
@@ -403,7 +408,7 @@ Every feature in detail: **[docs/features.en.md](docs/features.en.md)**. Screens
 
 ### Plugins
 
-Some plugins come with WinShun; the rest are installed when you want them from **Settings › Plugins › Plugin library**. Move installed plugins along with their downloaded models and data to another drive under **Settings › General › Plugin storage**.
+Some plugins come with WinShun; the rest are installed when you want them from **Settings › Plugins › Plugin library** (filterable by **Official only**, **Free only**, and category, with transparent pricing and sponsor links for community plugins). Move installed plugins along with their downloaded models and data to another drive under **Settings › General › Plugin storage**.
 
 | Plugin | How | Where from |
 |---|---|---|
@@ -415,7 +420,7 @@ Some plugins come with WinShun; the rest are installed when you want them from *
 | Search by meaning | `? last year's expense rules` | Plugin library |
 | Translate | `tr sentence` to translate, `dict word`, `dict 银行` and `dict ねこ` for offline English, Chinese and Japanese dictionaries, `aidict word` for AI explanations; pasting foreign sentences or English words with no local match suggests Translate or Dictionary on Enter, and clipboard history text entries also offer right-click Translate; supports free models such as Zhipu GLM, Baidu / DeepL / Microsoft machine translation, and local offline models; screenshot translation uses it too | Plugin library |
 | Local models | Runs an AI model on this PC: Translate and Search by meaning work offline with it and nothing leaves the computer; `llm` shows its state | Plugin library |
-| [Clock and calendar](docs/features.en.md#clock-and-calendar) | Customize the native Windows 11 taskbar clock with automatic retries after temporary failures (tabular seconds, lunar/solar terms, optional center alignment, zero-flash tooltip suppression, Shift/middle-click Notification Center), native Mica/Acrylic calendar with quick year/month picker, direct lunar entry, milestones, and persistent non-focus-stealing reminder alert cards with snooze and Do Not Disturb deferral | Plugin library |
+| [Clock and calendar](docs/features.en.md#clock-and-calendar) | Customize the native Windows 11 taskbar clock with automatic retries after temporary failures (tabular seconds, `{festival}` holidays/solar terms, lunar dates, optional center alignment, zero-flash tooltip suppression, Shift/middle-click Notification Center), native Mica/Acrylic calendar with quick year/month picker, direct lunar entry, milestones, and persistent non-focus-stealing reminder alert cards with snooze and Do Not Disturb deferral | Plugin library |
 | [One line](docs/features.en.md#one-line) | Show a clock or quotes in the empty search box. Import TXT lists and cycle or shuffle at custom intervals | Plugin library |
 | Web search | `baidu 天气`, `zhihu 显卡` | Plugin library |
 | Browser bookmarks | `bm words` searches Chrome and Edge bookmarks, pinyin too; once turned on, `bh words` searches the browsing history | Plugin library |
@@ -447,7 +452,8 @@ Hand it to an AI assistant: `npx skills add LingCore/WinShun` installs WinShun's
 |---|---|
 | `Ctrl` twice | Open / close the search box (or Alt or Shift twice, or a shortcut such as `Alt+Space`). You can also record the `Copilot` key (`Win+Shift+F23`). |
 | `Enter` | Open |
-| `Ctrl+Enter` | Show in folder |
+| `Ctrl+Enter` | Show in folder. Add a second shortcut under Settings › Result list › Behavior. |
+| `F2` / `Alt+Enter` | Rename a file or folder / open Windows Properties |
 | `Ctrl+Shift+Enter` | Run as administrator |
 | `Ctrl+1`…`Ctrl+9` | Open the nth row |
 | `Tab` | Switch scope: All / Files / Content (and Apps when its tab is on) |
@@ -467,6 +473,11 @@ All keys: [docs/features.en.md](docs/features.en.md#keys).
 |---|---|
 | `report 2024` | Names with both words, in any order |
 | `ndbg`, `niandubaogao` | Pinyin initials or full pinyin. Alternate readings work too, so `yh` finds 年度银行账单明细 |
+| `cafe`, `strasse`, `abc3` | Find `Café`, `Straße`, and `ＡＢＣ３` in either direction. Use quotes to keep spellings distinct |
+| `Step1`, `Step10` | Find `Step①` and `Step⑩` respectively. A circled number matches as a unit, so `1` skips `⑩` |
+| `H2O`, `m2` | Find `H₂O` and `m²`. Explicit superscripts and subscripts stay distinct |
+| `图书馆`, `圖書館` | Turn on **Match Simplified and Traditional Chinese** in Settings to find either spelling in names |
+| `がいど`, `ガイド`, `ｶﾞｲﾄﾞ` | Search across hiragana, katakana and half-width katakana. Voicing and small kana stay distinct |
 | `"annual report"` | The exact phrase |
 | `!draft` | Leaves out names with “draft” |
 | `.pdf`, `.tar.gz` | Best match lists files ending in the typed suffix first |
@@ -545,6 +556,23 @@ Standard and portable packages install enhanced text recognition on demand. Open
 
 ### What's new
 
+**0.99.42**
+
+- **XYplorer navigation** (#941). Verifies script execution when XYplorer is already open, falls back to the command line when ignored or blocked, and skips floating tool windows.
+- **Screenshot & pin history text search** (#940, Screenshot and recording 1.13.2). Duplicate pins, pinned clipboard images, and newly captured items now match text queries, with on-demand background OCR for unread entries; MP4 recording adds hardware-acceleration hints and accurate software-encoder advice.
+- **Taskbar holidays and solar terms** (Clock and calendar 1.6.0). Adds `{festival}` and a one-click Holidays preset that hides on ordinary days with a next-event preview; fixes formats like `{lunar_short}` refreshing every second instead of every 30 seconds.
+
+See the [0.99.42 release notes](docs/release-notes/v0.99.42.md).
+
+**0.99.41**
+
+- **Name search** (#938). Type `cafe`, `Chapter10` or `H2O` to find `Café`, `Chapter⑩` or `H₂O`. Search across character widths and Japanese kana, with optional Simplified and Traditional Chinese matching.
+- **Result actions and quick paste** (#935, #936, #937). Add Rename and Properties to result rows or set a second shortcut for Show in folder. Hide the clipboard search box to paste with `1`–`9` alone.
+- **Plugin library**. Filter for free plugins and see pricing and trial terms before installing. WinShun asks before updating a free plugin that adds paid features.
+- **Upgrades**. Setup retries temporary file locks even after a slow shutdown.
+
+See the [0.99.41 release notes](docs/release-notes/v0.99.41.md).
+
 **0.99.40**
 
 - **Clock and calendar 1.5.0**: due reminders now open as a persistent, non-focus-stealing topmost alert card at the bottom-right corner with individual or bulk **Got it**, **10 min** / **1 hour** snooze, click-to-jump to that date, full-screen/Do Not Disturb deferral, and restart persistence; also fixes the reminder list not refreshing after adding or editing a reminder on the currently selected date.
@@ -558,25 +586,7 @@ See the [0.99.40 release notes](docs/release-notes/v0.99.40.md).
 - **Design file previews 1.0.0** shows the canvas image saved in a CorelDRAW drawing, including any off-page artwork in that image.
 - **Clock and calendar 1.4.1** retries when the taskbar clock is temporarily unavailable. If the address bar times out in an Open or Save As dialog, WinShun stops the jump and leaves the file name alone.
 
-See the [0.99.39 release notes](docs/release-notes/v0.99.39.md).
-
-**0.99.38**
-
-- **Smart command suggestions & clipboard Translate**: pasting or typing foreign sentences, English words, Base64 text, or `otpauth://` links suggests Translate, Dictionary, Base64 decode, or Two-step codes when no local match exists (without pre-spending API quota); clipboard text entries also offer right-click **Translate** (**Translate 2.17.0**, **Two-step codes 1.1.0**).
-- **OFD text search, dialog folder memory & Drop pie Recent**: sandboxed OFD invoice/document full-text search, indexing and Space preview (**Search by meaning 1.3.11**); optional per-app last-folder memory for Open/Save dialogs; a **Recent** chip beside Favorite on the drag drop pie.
-- **Plugin updates & reliability fixes** (#875, #927, #930, #932): **Clock and calendar 1.4.0** adds centered clock alignment and Explorer-restart reconnection; **Screenshot and recording 1.13.1** adds CPU NV12 recording fallback, default edge-crop hints, `F4`/`Alt+D` in text boxes, and clothesline update highlighting; **Mouse gestures 2.15.0** adds `{process_path}`/`{process_dir}`; fixes missed Caps Lock release stalling Space preview, folder/dialog prefix-space completion, dialog filename-box clear race, orphaned clipboard windows, inherited `QT_PLUGIN_PATH` startup crashes, and first-click tray submenu gaps.
-
-See the [0.99.38 release notes](docs/release-notes/v0.99.38.md).
-
-**0.99.37**
-
-- **Screenshot and recording 1.13.0** (#921, #922, #928): unified visual Screenshot & Pin History window with type filters and `Ctrl+F` in-image text search; ITU-R BT.2390 perceptual HDR-to-SDR tone mapping; middle-drag and `Shift`+drag 2D panning on zoomed pins.
-- **Feature discovery, Apps grid & Plugin library**: type `help <topic>` to search built-in features, settings and library plugins directly, with uninstalled plugin fallback in Settings search; Apps grid adds an A–Z / # quick-jump rail, favorite groups and drag/`Alt+←`/`→` reordering; Plugin library adds an **Official only** filter.
-- **Media preview & plugin updates**: audio and video previews remember volume and mute across restarts (#923); **Clock and calendar 1.3.0** adds `{n}` manual line breaks and fixes vertical/single-line taskbar clock clipping (#929, #927); **Desktop Boxes 1.16.0** adds configurable edge capsule expand/collapse delays; fixes 40 s shortcut creation stalls under broken `Server/srvsvc`, hung file-dialog jumps and tall native plugin UI stretching (**One line 1.1.1**).
-
-See the [0.99.37 release notes](docs/release-notes/v0.99.37.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
-
-
+See the [0.99.39 release notes](docs/release-notes/v0.99.39.md). Earlier versions are on [Releases](https://github.com/LingCore/WinShun/releases).
 
 ### FAQ
 

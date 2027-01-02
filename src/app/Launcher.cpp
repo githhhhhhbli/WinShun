@@ -218,6 +218,34 @@ bool recyclable(const SearchResult& r)
     return isDeletablePath(r) && !r.missing && !r.offline;
 }
 
+bool renamable(const SearchResult& r)
+{
+    return recyclable(r);
+}
+
+bool aliasable(const SearchResult& r)
+{
+    if (r.missing || r.offline)
+        return false;
+    if (r.app == AppKind::Desktop || r.isPackagedApp())
+        return true;
+    return r.app == AppKind::None && renamable(r) && !r.isDir && isListedProgram(r.path)
+        && !r.path.startsWith(u"\\\\"_s); // not a share's: maybe not there when the list is made
+}
+
+QString propertiesPath(const SearchResult& r)
+{
+    if (r.missing || r.offline || r.clipId > 0 || r.isCommand())
+        return {};
+    if (r.isPlugin())
+        return plugin::fileOf(r);
+    if (r.isProgram())
+        return r.target;
+    if (!r.isApp())
+        return r.path;
+    return {};
+}
+
 } // namespace ws::launcherparts
 
 namespace ws {
@@ -691,6 +719,17 @@ void Launcher::setSearchKinds(bool apps, bool places)
         return;
     m_searchApps = apps;
     m_searchPlaces = places;
+    if (m_window && m_window->isVisible())
+        search();
+    else
+        m_shownStale = true;
+}
+
+void Launcher::setMatchChineseVariants(bool on)
+{
+    if (m_matchChineseVariants == on)
+        return;
+    m_matchChineseVariants = on;
     if (m_window && m_window->isVisible())
         search();
     else
@@ -1233,10 +1272,12 @@ bool Launcher::isOpenKey(int key, int modifiers) const
     return previewkeys::matches(m_openSequence, key, modifiers);
 }
 
-void Launcher::setFileActions(const QString& terminalKey, const QList<rowactions::Program>& programs)
+void Launcher::setFileActions(const QString& terminalKey, const QList<rowactions::Program>& programs, const QString& revealKey)
 {
-    if (m_terminalHotkey == terminalKey && m_resultPrograms == programs)
+    if (m_terminalHotkey == terminalKey && m_resultPrograms == programs && m_revealHotkey == revealKey)
         return;
+    m_revealHotkey = revealKey;
+    refreshKeyHints();
     m_terminalHotkey = terminalKey;
     m_resultPrograms = programs;
     m_fileActionKeys.clear();
@@ -1245,9 +1286,11 @@ void Launcher::setFileActions(const QString& terminalKey, const QList<rowactions
         if (!sequence.isEmpty())
             m_fileActionKeys.insert(sequence[0].toCombined(), action);
     };
+    bind(revealKey, RevealLocation);
     bind(terminalKey, OpenTerminal);
     for (int i = 0; i < programs.size(); ++i)
         bind(programs[i].hotkey, kProgramAction + i);
+    emit resultOptionsChanged();
 }
 
 int Launcher::fileActionKey(int key, int modifiers) const

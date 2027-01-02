@@ -471,6 +471,10 @@
         <translation>Counts on the type chips</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>Match Simplified and Traditional Chinese</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>Fuzzy matching (FZF)</translation>
     </message>
@@ -2104,6 +2108,10 @@
     <message>
         <source>自动备份设置与收藏，一键导出迁移，或配合云备份插件同步到 WebDAV / GitHub</source>
         <translation>Automatically back up settings and favorites, export to move PCs, or sync via the Cloud Backup plugin</translation>
+    </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>Second key for file location</translation>
     </message>
 </context>
 <context>
@@ -6548,6 +6556,14 @@
         <source>重试启动</source>
         <translation>Retry</translation>
     </message>
+    <message>
+        <source>获取授权</source>
+        <translation>Get license</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>Sponsor author</translation>
+    </message>
 </context>
 <context>
     <name>PluginDevSection</name>
@@ -6769,6 +6785,34 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
         <source>改名并安装</source>
         <translation>Rename and install</translation>
     </message>
+    <message>
+        <source>已装的是 %1，要装的是 %2。新版本包含付费功能；不同意的话，已装的版本照常用。</source>
+        <translation>%1 is installed; %2 introduces paid features. Decline to keep using the installed version.</translation>
+    </message>
+    <message>
+        <source>含第三方付费功能</source>
+        <translation>Includes third-party paid features</translation>
+    </message>
+    <message>
+        <source>下载安装本身免费；付费授权、续费与售后均由作者及外部平台负责，Win顺 不参与收款。</source>
+        <translation>Downloading and installing is free. Licensing, renewals and support are handled by the author on an external platform; WinShun does not process payments.</translation>
+    </message>
+    <message>
+        <source>这是未审核的闭源原生插件，包含可执行程序或动态库且未公开源码。校验值只能核对下载是否完整，不代表代码安全。请自行查看作者仓库并判断是否信任；此类插件每次更新都需要确认。</source>
+        <translation>This unreviewed closed-source native plugin contains executable code or libraries without public source code. A matching checksum verifies the download, not the safety of its code. Check the author's repository and decide whether you trust it. Every update requires confirmation.</translation>
+    </message>
+    <message>
+        <source>了解授权</source>
+        <translation>License info</translation>
+    </message>
+    <message>
+        <source>打开外部页面：%1</source>
+        <translation>Open external page: %1</translation>
+    </message>
+    <message>
+        <source>查看仓库</source>
+        <translation>View repo</translation>
+    </message>
 </context>
 <context>
     <name>PluginGalleryEntry</name>
@@ -6912,6 +6956,26 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
         <source>不感兴趣：不再显示在插件库里，以后可以找回</source>
         <translation>Not interested: leaves the library list; you can bring it back later</translation>
     </message>
+    <message>
+        <source>新版本包含付费功能，更新时会先向你说明</source>
+        <translation>This update introduces paid features; you will be asked before updating</translation>
+    </message>
+    <message>
+        <source>获取授权</source>
+        <translation>Get license</translation>
+    </message>
+    <message>
+        <source>获取授权：%1</source>
+        <translation>Get license: %1</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>Sponsor author</translation>
+    </message>
+    <message>
+        <source>赞赏作者：%1</source>
+        <translation>Sponsor author: %1</translation>
+    </message>
 </context>
 <context>
     <name>PluginGallerySection</name>
@@ -7016,10 +7080,6 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
         <translation>Plugin library</translation>
     </message>
     <message>
-        <source>下载插件;安装插件;更新插件;官方插件;商店;市场;store;gallery;download;official</source>
-        <translation>download plugins;install plugins;update plugins;official plugins;store;marketplace;gallery;official</translation>
-    </message>
-    <message>
         <source>刷新</source>
         <translation>Refresh</translation>
     </message>
@@ -7062,6 +7122,30 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
     <message>
         <source>剩下的插件都标了不感兴趣</source>
         <translation>The remaining plugins are all marked not interested</translation>
+    </message>
+    <message>
+        <source>下载插件;安装插件;更新插件;官方插件;免费插件;付费插件;赞赏;商店;市场;store;gallery;download;official;free;paid;sponsor</source>
+        <translation>download plugin;install plugin;update plugin;official plugins;free plugins;paid plugins;sponsor;store;gallery;market</translation>
+    </message>
+    <message>
+        <source>只看免费</source>
+        <translation>Free only</translation>
+    </message>
+    <message>
+        <source>这一类的免费插件都标了不感兴趣</source>
+        <translation>Every free plugin in this category is hidden as not interested</translation>
+    </message>
+    <message>
+        <source>这一类里没有免费插件</source>
+        <translation>No free plugins in this category</translation>
+    </message>
+    <message>
+        <source>免费插件都标了不感兴趣</source>
+        <translation>Every free plugin is hidden as not interested</translation>
+    </message>
+    <message>
+        <source>没有找到免费插件</source>
+        <translation>No free plugins found</translation>
     </message>
 </context>
 <context>
@@ -7356,6 +7440,26 @@ Installing first renames it to %2, left beside the plugin; no file is deleted.</
     <message>
         <source>晃动找鼠标</source>
         <translation>Shake to find the mouse</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>Batch Media Studio</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>Paid license required</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>One-time or yearly</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>Includes a 7-day full-featured free trial</translation>
+    </message>
+    <message>
+        <source>¥29 / ¥12/年</source>
+        <translation>$4.99 / $1.99/yr</translation>
     </message>
 </context>
 <context>
@@ -8093,6 +8197,18 @@ Send suggestions and problems on our website</translation>
         <translation>Remove from favorites</translation>
     </message>
     <message>
+        <source>重命名</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>设置别名</source>
+        <translation>Set alias</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>Properties</translation>
+    </message>
+    <message>
         <source>在终端中打开（Shift+点击以管理员身份）</source>
         <translation>Open in Terminal (Shift+click as administrator)</translation>
     </message>
@@ -8309,6 +8425,22 @@ Send suggestions and problems on our website</translation>
     <message>
         <source>加入收藏夹，已收藏的再点一次移除</source>
         <translation>Add to favorites; click again on a favorite to remove it</translation>
+    </message>
+    <message>
+        <source>重命名</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>重命名文件或文件夹，或为应用设置别名</source>
+        <translation>Rename a file or folder, or set an alias for an app</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>Properties</translation>
+    </message>
+    <message>
+        <source>打开 Windows 属性窗口（Alt+Enter）</source>
+        <translation>Open Windows Properties (Alt+Enter)</translation>
     </message>
     <message>
         <source>显示的按钮，从左到右；拖动调整顺序，点一下取消显示</source>
@@ -9105,12 +9237,16 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>General › Storage</translation>
     </message>
     <message>
-        <source>未开启 · 轻按修饰键后按字母直接粘贴（含第九条以后），启动器和剪贴板共用</source>
-        <translation>Off · Tap a modifier key to paste any row by letter (including past row 9); shared with launcher</translation>
+        <source>未开启 · 可设为打开即按字母或数字直接粘贴（含第九条以后），启动器和剪贴板共用</source>
+        <translation>Off · Can open directly in letter or digit jump mode (including past row 9); shared with launcher</translation>
     </message>
     <message>
         <source>跟随数字键</source>
         <translation>Same as number keys</translation>
+    </message>
+    <message>
+        <source>已开启（%1，打开即直达）· 启动器和剪贴板共用</source>
+        <translation>On (%1, jump on open) · Shared with launcher</translation>
     </message>
     <message>
         <source>已开启（%1）· 启动器和剪贴板共用</source>
@@ -10625,8 +10761,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Row buttons</translation>
     </message>
     <message>
-        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;delete;trash;copy;terminal;button;action</source>
-        <translation>button;action;quick command;customize;order;delete;trash;recycle bin;accident;copy;path;terminal;preview;favorite;administrator</translation>
+        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;重命名;改名;属性;delete;trash;copy;terminal;button;action;rename;properties</source>
+        <translation>button;action;quick command;customize;order;delete;trash;recycle bin;accident;copy;path;terminal;preview;favorite;administrator;rename;properties</translation>
     </message>
     <message>
         <source>缩略图;预览;图片;照片;视频;PDF;thumbnail;preview</source>
@@ -11649,6 +11785,22 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Regular expressions</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>Match Simplified and Traditional Chinese</translation>
+    </message>
+    <message>
+        <source>简体;繁体;简繁;繁简;中文;汉字;匹配</source>
+        <translation>simplified;traditional;Chinese;characters;match</translation>
+    </message>
+    <message>
+        <source>搜名称时，“图书馆”和“圖書館”都能找到对方</source>
+        <translation>Find 图书馆 and 圖書館 with either spelling</translation>
+    </message>
+    <message>
+        <source>只匹配名称，不转换文件内容。比如“发”也能找到“發”和“髮”。只找原字就加双引号。</source>
+        <translation>Applies to names only. For example, 发 also finds 發 and 髮. Use double quotes to keep spellings distinct.</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>Fuzzy matching (FZF)</translation>
     </message>
@@ -11821,8 +11973,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Show the search box</translation>
     </message>
     <message>
-        <source>搜索框;搜索;隐藏;关闭;输入框;打字</source>
-        <translation>search box;search;hide;off;field;typing</translation>
+        <source>搜索框;搜索;隐藏;关闭;输入框;打字;数字;1-9;快贴;直贴;quick</source>
+        <translation>search box;search;hide;off;field;typing;digits;1-9;quick paste</translation>
     </message>
     <message>
         <source>输入程序文件名，例如 KeePass.exe</source>
@@ -11989,8 +12141,8 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Reverses order when opening above the caret so the newest item stays nearest; when off, always lists top to bottom</translation>
     </message>
     <message>
-        <source>关掉后打字不再搜索；方向键、Enter 和快捷键照常可用</source>
-        <translation>When off, typing no longer searches; arrow keys, Enter, and shortcuts still work</translation>
+        <source>关掉后打字不再搜索，可直接按 1–9 粘贴可见条目（Shift+1–9 切换纯文本或原格式）；方向键、Enter 和快捷键照常可用</source>
+        <translation>When off, typing no longer searches and bare 1–9 pastes visible items directly (Shift+1–9 toggles plain or formatted paste); arrows, Enter, and shortcuts still work</translation>
     </message>
     <message>
         <source>例如 Win+Alt+V</source>
@@ -12015,6 +12167,14 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>已内置 Xshell、MobaXterm、PuTTY、mintty，可补充其他终端</source>
         <translation>Built-in for Xshell, MobaXterm, PuTTY, and mintty; add other terminals here</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 保留格式</source>
+        <translation>Search box hidden: press 1–9 directly (or %1+1–9) to paste; add Shift to keep formatting</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 贴纯文本</source>
+        <translation>Search box hidden: press 1–9 directly (or %1+1–9) to paste; add Shift for plain text</translation>
     </message>
     <message>
         <source>按 %1+1 至 9 粘贴可见条目，加 Shift 保留格式</source>
@@ -14374,6 +14534,18 @@ Double-click grip: expand/collapse search panel</translation>
         <source>插件库里的相关功能</source>
         <translation>Related plugins in the library</translation>
     </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>Second key for file location</translation>
+    </message>
+    <message>
+        <source>打开所在文件夹;打开目录;定位;快捷键;左手;Ctrl+Enter;Ctrl+G</source>
+        <translation>open containing folder;show in folder;open file location;shortcut;left hand;Ctrl+Enter;Ctrl+G</translation>
+    </message>
+    <message>
+        <source>仅在搜索框和搜索面板中生效。可设为 Ctrl+G，不影响文件对话框跳转。Ctrl+Enter 仍可用。Backspace 清除，Esc 取消。</source>
+        <translation>Only in the search box and panel. Try Ctrl+G. It still jumps to the current folder in file dialogs. Ctrl+Enter still works. Backspace clears the extra key. Esc cancels.</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -14622,6 +14794,10 @@ Double-click grip: expand/collapse search panel</translation>
         <translation>Rename a file or folder, or set an alias for an app</translation>
     </message>
     <message>
+        <source>打开属性</source>
+        <translation>Open Properties</translation>
+    </message>
+    <message>
         <source>在收藏磁贴和“应用 › 收藏”里调整顺序</source>
         <translation>Reorder tiles in Favorites and Apps › Favorites</translation>
     </message>
@@ -14824,6 +15000,10 @@ Double-click grip: expand/collapse search panel</translation>
     <message>
         <source>移动窗口；要每次都开在那里，选“上次的位置”</source>
         <translation>Move the window; to open there every time, choose “Where it was last”</translation>
+    </message>
+    <message>
+        <source>打开所在位置</source>
+        <translation>Open file location</translation>
     </message>
 </context>
 <context>
@@ -20676,6 +20856,30 @@ Run it with normal rights to preview this file</translation>
         <translation>“%1” has no location to open</translation>
     </message>
     <message>
+        <source>属性</source>
+        <translation>Properties</translation>
+    </message>
+    <message>
+        <source>“%1”的属性</source>
+        <translation>Properties of “%1”</translation>
+    </message>
+    <message>
+        <source>无法打开属性</source>
+        <translation>Could not open Properties</translation>
+    </message>
+    <message>
+        <source>无法打开“%1”的属性</source>
+        <translation>Could not open Properties for “%1”</translation>
+    </message>
+    <message>
+        <source>“%1”没有可以查看的属性</source>
+        <translation>“%1” has no Properties to show</translation>
+    </message>
+    <message>
+        <source>选中的项目没有可以查看的属性</source>
+        <translation>None of the selected items has Properties to show</translation>
+    </message>
+    <message>
         <source>已复制打开它的命令</source>
         <translation>Command copied</translation>
     </message>
@@ -22126,6 +22330,86 @@ Run it with normal rights to preview this file</translation>
     <message>
         <source>审核状态未标注</source>
         <translation>Review status unspecified</translation>
+    </message>
+    <message>
+        <source>永久买断</source>
+        <translation>One-time purchase</translation>
+    </message>
+    <message>
+        <source>按年付费</source>
+        <translation>Yearly subscription</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>One-time or yearly</translation>
+    </message>
+    <message>
+        <source>含付费</source>
+        <translation>Freemium</translation>
+    </message>
+    <message>
+        <source>含付费 · %1</source>
+        <translation>Freemium · %1</translation>
+    </message>
+    <message>
+        <source>付费买断</source>
+        <translation>Paid · One-time</translation>
+    </message>
+    <message>
+        <source>付费授权</source>
+        <translation>Paid license</translation>
+    </message>
+    <message>
+        <source>%1 买断</source>
+        <translation>%1 one-time</translation>
+    </message>
+    <message>
+        <source>%1/年</source>
+        <translation>%1/yr</translation>
+    </message>
+    <message>
+        <source>付费 · %1</source>
+        <translation>Paid · %1</translation>
+    </message>
+    <message>
+        <source>含付费功能</source>
+        <translation>Includes paid features</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>Paid license required</translation>
+    </message>
+    <message>
+        <source>未审核的闭源原生插件</source>
+        <translation>Unreviewed closed-source native plugin</translation>
+    </message>
+    <message>
+        <source>源码未公开（闭源）</source>
+        <translation>Source code not public (closed-source)</translation>
+    </message>
+    <message>
+        <source>收费：%1</source>
+        <translation>Pricing: %1</translation>
+    </message>
+    <message>
+        <source>交易与售后由作者及外部平台负责，Win顺 不参与收款</source>
+        <translation>Payments and support are handled by the author on an external platform; WinShun does not process payments</translation>
+    </message>
+    <message>
+        <source>每日归档免费，加密同步与批量导出需授权</source>
+        <translation>Daily archiving is free; encrypted sync and batch export require a license</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>Batch Media Studio</translation>
+    </message>
+    <message>
+        <source>av 文件：一键批量压制、提取音轨与自定义工作流</source>
+        <translation>av file: batch transcoding, audio extraction and custom workflows</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>Includes a 7-day full-featured free trial</translation>
     </message>
 </context>
 <context>

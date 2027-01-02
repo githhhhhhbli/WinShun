@@ -234,6 +234,7 @@ class Launcher : public QObject {
     Q_PROPERTY(QString previewHotkey READ previewHotkey NOTIFY resultOptionsChanged FINAL)
     // A second key for Enter on a result (Settings::openHotkey); "" for none.
     Q_PROPERTY(QString openHotkey READ openHotkey NOTIFY resultOptionsChanged FINAL)
+    Q_PROPERTY(QString revealHotkey READ revealHotkey NOTIFY resultOptionsChanged FINAL)
     // Bits 1 << n of the digits n left to one of Win顺's own shortcuts
     // (App::ownNumberDigits): their rows show the chord struck through.
     Q_PROPERTY(int numberKeysLeft READ numberKeysLeft NOTIFY resultOptionsChanged FINAL)
@@ -455,6 +456,8 @@ public:
         ExcludeFolder, // 不再搜索此文件夹: a file's or folder's row; the app adds the folder to the excluded ones (excludeFolderRequested)
         HideFrequentApp, // 不在常用应用里显示: an app in 应用 › 常用 (adds to m_homeHidden, same as the home row)
         CloseWindow, // 关闭窗口: an open window in 应用 › 运行 (WM_CLOSE)
+        Properties, // 属性: Windows' Properties sheet for files, folders, or an app's target (Alt+Enter)
+        RevealLocation, // The extra key is for file locations only, never a plugin's second action (#937).
         PluginAction = 100,
         PluginFileAction = 200
     };
@@ -800,7 +803,9 @@ public:
         m_terminalCommand = command;
     }
     Q_INVOKABLE bool isOpenKey(int key, int modifiers) const;
-    void setFileActions(const QString& terminalKey, const QList<rowactions::Program>& programs);
+    QString revealHotkey() const { return m_revealHotkey; }
+    QString revealShortcut() const { return m_revealHotkey.isEmpty() ? QStringLiteral("Ctrl+Enter") : m_revealHotkey; }
+    void setFileActions(const QString& terminalKey, const QList<rowactions::Program>& programs, const QString& revealKey = {});
     Q_INVOKABLE int fileActionKey(int key, int modifiers) const;
     void setNumberHints(const QString& hints);
     bool letterJump() const { return m_letterJump; }
@@ -1101,6 +1106,7 @@ public:
     void setSearchKinds(bool apps, bool places);
     // … and the windows that are open (Settings::searchWindows, GitHub #591).
     void setSearchWindows(bool on);
+    void setMatchChineseVariants(bool on);
     // A chip of the strip: kFoldersChip (文件夹), -1 (不限), or a kind
     // (fileTypes); in 文件 (or 文件夹) from any scope.
     static constexpr int kFoldersChip = -2;
@@ -1191,6 +1197,8 @@ public:
     // The same for Ctrl+Enter on one file or folder (not a drive): true when
     // its folder was shown in that tab with the item selected (GitHub #60).
     void setRevealer(std::function<bool(const QString& path)> revealer) { m_revealer = std::move(revealer); }
+    // Test hook for Properties (Alt+Enter / row button / menu): avoids opening a native shell dialog.
+    void setPropertiesOpener(std::function<bool(const QStringList& paths)> opener) { m_propertiesOpener = std::move(opener); }
 
     // The search panel (see the properties above).
     bool panel() const { return m_panel; }
@@ -1643,6 +1651,7 @@ private:
     void restoreExcludedFolder();
     void widenExcludedFolder();
     void forgetMissing(const SearchResult& r, Action action); // an action's file not there: said so, out of the history
+    void openProperties(const QStringList& paths, const QString& fallbackName = {});
     std::function<void(bool)> reportFailure(const QString& name);
     void onRecycled(const SearchResult& result, bool ok);
     void onRecycledMany(const SearchResults& items, bool ok);
@@ -1772,6 +1781,7 @@ private:
     std::function<bool(const QString& folder)> m_folderOpener; // setFolderOpener
     std::function<bool(const TerminalRequest& request)> m_terminalOpener; // setTerminalOpener (tests)
     std::function<bool(const QString& path)> m_revealer; // setRevealer
+    std::function<bool(const QStringList& paths)> m_propertiesOpener; // setPropertiesOpener (tests)
 
     QString m_query;
     Scope m_scope = All;
@@ -1951,6 +1961,8 @@ private:
     FileTypes m_countedTypes; // the kinds the last count asked for was made with (onTypeCounts)
     QString m_folderKeyword = QStringLiteral("folder");
     bool m_searchApps = true;
+    bool m_matchChineseVariants = false;
+    bool m_shownChineseVariants = false;
     bool m_searchWindows = true; // with m_searchApps: the open windows too (GitHub #591)
     bool m_searchPlaces = true;
     bool m_regexMode = false;
@@ -2099,6 +2111,7 @@ private:
     QKeySequence m_previewSequence {QStringLiteral("Alt+P")};
     QString m_openHotkey;
     QKeySequence m_openSequence;
+    QString m_revealHotkey;
     QString m_terminalHotkey;
     QList<rowactions::Program> m_resultPrograms;
     QHash<int, int> m_fileActionKeys;

@@ -349,25 +349,6 @@ void Launcher::onRecycledMany(const SearchResults& items, bool ok)
         flash(tr("已删除 %Ln 项", nullptr, gone));
 }
 
-// A file or folder of the user's that is there now: not an app, a place, a
-// web page, a plugin's or the clipboard's row, nor a drive or a share itself.
-static bool renamable(const SearchResult& r)
-{
-    return recyclable(r);
-}
-
-// An app's row (installed, packaged or portable), or a program file's that
-// becomes an app so (#505): one Win顺 may call by a name of the user's.
-static bool aliasable(const SearchResult& r)
-{
-    if (r.missing || r.offline)
-        return false;
-    if (r.app == AppKind::Desktop || r.isPackagedApp())
-        return true;
-    return r.app == AppKind::None && renamable(r) && !r.isDir && isListedProgram(r.path)
-        && !r.path.startsWith(u"\\\\"_s); // not a share's: maybe not there when the list is made
-}
-
 bool Launcher::beginRename(int row, bool alias)
 {
     m_renaming.reset();
@@ -727,6 +708,12 @@ QVariantList Launcher::menuItems(int row) const
             map.insert(u"danger"_s, true);
         return map;
     };
+    const auto location = [&](const QString& title) {
+        auto item = entry(Reveal, title, revealShortcut(), u"\uE8DA"_s);
+        if (!m_revealHotkey.isEmpty())
+            item.insert(u"alternateShortcut"_s, u"Ctrl+Enter"_s);
+        return item;
+    };
     const QVariantMap separator {{u"separator"_s, true}};
     // The plugins' `files` commands (用局域网发送… and the like) for the row's
     // file or folder, or the whole selection: a group of their own.
@@ -771,7 +758,7 @@ QVariantList Launcher::menuItems(int row) const
         if (any([](const SearchResult& r) {
                 return !r.isApp() || (!r.isWindow() && !r.isPlace() && !r.target.isEmpty()) || !plugin::fileOf(r).isEmpty();
             }))
-            items.append(entry(Reveal, tr("打开所在位置"), u"Ctrl+Enter"_s, u"\uE8DA"_s));
+            items.append(location(tr("打开所在位置")));
         fileCommandItems(items);
         items.append(separator);
         if (any([](const SearchResult& r) { return recyclable(r) && !r.isPlugin(); }))
@@ -809,9 +796,14 @@ QVariantList Launcher::menuItems(int row) const
             items.append(entry(Recycle, tr("移到回收站（%Ln 项）", nullptr, static_cast<int>(deletablePaths.size())),
                 QString(), u"\uE74D"_s, true)); // Delete
         }
-        if (any([](const SearchResult& r) { return !r.isApp() && !r.missing && !r.offline; })) {
+        const bool anyProperties = any([](const SearchResult& r) { return !propertiesPath(r).isEmpty(); });
+        const bool anySystemMenu = any([](const SearchResult& r) { return !r.isApp() && !r.missing && !r.offline; });
+        if (anyProperties || anySystemMenu) {
             items.append(separator);
-            items.append(entry(SystemMenu, tr("更多选项"), m_defaultSystemMenu ? tr("右键") : tr("Shift+右键"), u"\uE712"_s)); // More
+            if (anyProperties)
+                items.append(entry(Properties, tr("属性"), u"Alt+Enter"_s, u"ph:info"_s));
+            if (anySystemMenu)
+                items.append(entry(SystemMenu, tr("更多选项"), m_defaultSystemMenu ? tr("右键") : tr("Shift+右键"), u"\uE712"_s)); // More
         }
         return items;
     }
@@ -891,7 +883,7 @@ QVariantList Launcher::menuItems(int row) const
                 items.append(entry(Open, text, u"Enter"_s, u"\uE8A7"_s));
             }
             if (!file.isEmpty() && p.actions.size() < 2) // Ctrl+Enter: else the plugin's second action
-                items.append(entry(Reveal, tr("打开所在位置"), u"Ctrl+Enter"_s, u"\uE8DA"_s));
+                items.append(location(tr("打开所在位置")));
             items.append(separator);
         }
         items.append(entry(CopyItem, tr("复制"), u"Ctrl+C"_s, u"\uE8C8"_s));
@@ -902,6 +894,10 @@ QVariantList Launcher::menuItems(int row) const
         }
         items.append(entry(CopyName, tr("复制名称"), QString(), u"\uE8AC"_s));
         favoriteItems(); // one its plugin lets be kept (PluginRow::favorite), or kept already
+        if (!propertiesPath(*r).isEmpty()) {
+            items.append(separator);
+            items.append(entry(Properties, tr("属性"), u"Alt+Enter"_s, u"ph:info"_s));
+        }
         return items;
     }
     if (r->isWeb()) {
@@ -1019,8 +1015,7 @@ QVariantList Launcher::menuItems(int row) const
         else if (r->elevatable && !r->missing && !r->offline)
             items.append(entry(RunAsAdmin, tr("以管理员身份运行"), u"Ctrl+Shift+Enter"_s, u"\uE7EF"_s));
         if (!r->target.isEmpty())
-            items.append(entry(Reveal, r->isPackagedApp() ? tr("打开安装文件夹") : tr("打开所在位置"), u"Ctrl+Enter"_s,
-                u"\uE8DA"_s));
+            items.append(location(r->isPackagedApp() ? tr("打开安装文件夹") : tr("打开所在位置")));
         if (aliasable(*r) && m_results.selectedCount() <= 1)
             items.append(entry(SetAlias, tr("设置别名"), u"F2"_s, u"\uE70F"_s)); // Edit: Phosphor's pencil
         items.append(separator);
@@ -1038,12 +1033,16 @@ QVariantList Launcher::menuItems(int row) const
             items.append(separator);
             items.append(entry(ForgetRecent, tr("从最近使用中移除"), QString(), u"\uE711"_s));
         }
+        if (!propertiesPath(*r).isEmpty()) {
+            items.append(separator);
+            items.append(entry(Properties, tr("属性"), u"Alt+Enter"_s, u"ph:info"_s));
+        }
         return items;
     }
     const bool admin = adminRemembered(*r); // as an app's above
     items.append(entry(Open, r->isDir ? tr("打开文件夹") : admin ? tr("以管理员身份运行") : tr("打开"), u"Enter"_s,
         r->isDir ? u"\uE838"_s : admin ? u"\uE7EF"_s : u"\uE8E5"_s));
-    items.append(entry(Reveal, tr("打开所在位置"), u"Ctrl+Enter"_s, u"\uE8DA"_s));
+    items.append(location(tr("打开所在位置")));
     if (navigation::canBrowseFolder(*r))
         items.append(entry(BrowseFolder, tr("进入此文件夹搜索"), QString(), u"\uE721"_s));
     if (!r->missing && !r->offline)
@@ -1109,8 +1108,9 @@ QVariantList Launcher::menuItems(int row) const
         items.append(separator);
         items.append(entry(Recycle, tr("移到回收站"), QString(), u"\uE74D"_s, true)); // Delete
     }
-    if (!r->missing && !r->offline) { // the shell's menu for it, for whom Shift+right-click is news
+    if (!r->missing && !r->offline) { // Windows' Properties sheet and shell menu
         items.append(separator);
+        items.append(entry(Properties, tr("属性"), u"Alt+Enter"_s, u"ph:info"_s));
         items.append(entry(SystemMenu, tr("更多选项"), m_defaultSystemMenu ? tr("右键") : tr("Shift+右键"), u"\uE712"_s)); // More
     }
     return items;

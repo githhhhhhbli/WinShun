@@ -3575,6 +3575,10 @@ For a precise crop, click Edit and drag an edge of the image.</translation>
         <translation>Enable history retention under Screenshot settings › Pins to see closed pins and captures here for quick restore or removal.</translation>
     </message>
     <message>
+        <source>正在识别图中文字，结果会自动显示…</source>
+        <translation>Reading text in images; matching items will appear automatically…</translation>
+    </message>
+    <message>
         <source>换个关键词试试，或切换到“全部”查看所有记录。</source>
         <translation>Try another word, or switch to All to see every item.</translation>
     </message>
@@ -4064,8 +4068,16 @@ The unfinished recording is kept at: %1</translation>
         <translation>MP4 video</translation>
     </message>
     <message>
+        <source>MP4 视频（H.264，自动优先使用显卡硬件加速）</source>
+        <translation>MP4 video (H.264, automatically uses GPU hardware acceleration when available)</translation>
+    </message>
+    <message>
         <source>GIF 动图</source>
         <translation>Animated GIF</translation>
+    </message>
+    <message>
+        <source>GIF 动图（不含音频，适合短小操作演示）</source>
+        <translation>Animated GIF (no audio, best for short demos)</translation>
     </message>
     <message>
         <source>已暂停 · %1</source>
@@ -5357,8 +5369,16 @@ Click Edit (Enter), then drag an edge to crop or use the redaction tool.</transl
         <translation>This computer could not keep up with %1 fps: about %2 fps were recorded. Next time, choose “High” quality or a lower frame rate.</translation>
     </message>
     <message>
+        <source>这台电脑没跟上 %1 帧/秒，实际约 %2 帧/秒（本次使用软件编码）。下次可以把画质换成“高清”，或选低一档的帧率。</source>
+        <translation>This computer could not keep up with %1 fps: about %2 fps were recorded (using software encoding). Next time, choose “High” quality or a lower frame rate.</translation>
+    </message>
+    <message>
         <source>这台电脑没跟上 %1 帧/秒，实际约 %2 帧/秒。下次可以选低一档的帧率。</source>
         <translation>This computer could not keep up with %1 fps: about %2 fps were recorded. Next time, choose a lower frame rate.</translation>
+    </message>
+    <message>
+        <source>这台电脑没跟上 %1 帧/秒，实际约 %2 帧/秒（本次使用软件编码）。下次可以选低一档的帧率，或检查显卡驱动后重试。</source>
+        <translation>This computer could not keep up with %1 fps: about %2 fps were recorded (using software encoding). Next time, choose a lower frame rate or check your graphics driver.</translation>
     </message>
     <message>
         <source>选择录屏保存文件夹</source>

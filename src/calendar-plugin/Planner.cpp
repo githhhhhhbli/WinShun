@@ -11,6 +11,7 @@
 #include <QSaveFile>
 #include <QSet>
 #include <algorithm>
+#include <array>
 
 using namespace Qt::StringLiterals;
 
@@ -63,7 +64,17 @@ QString moonName(Moon m, bool full)
     return full ? name + day : m.day == 1 ? name : day;
 }
 
-QStringList festivals(QDate d)
+QString termName(QDate d)
+{
+    const int i = term(d);
+    if (i < 0)
+        return {};
+    return Planner::tr("小寒|大寒|立春|雨水|惊蛰|春分|清明|谷雨|立夏|小满|芒种|夏至|小暑|大暑|立秋|处暑|白露|秋分|"
+                       "寒露|霜降|立冬|小雪|大雪|冬至")
+        .section(u'|', i, i);
+}
+
+QStringList namedFestivals(QDate d)
 {
     QStringList names;
     const Moon m = lunar(d);
@@ -102,13 +113,14 @@ QStringList festivals(QDate d)
         names << Planner::tr("国庆");
         break;
     }
-    if (int i = term(d); i >= 0) {
-        const auto name = Planner::tr("小寒|大寒|立春|雨水|惊蛰|春分|清明|谷雨|立夏|小满|芒种|夏至|小暑|大暑|立秋|处暑|白露|秋分|"
-                                      "寒露|霜降|立冬|小雪|大雪|冬至")
-                              .section(u'|', i, i);
-        if (!names.contains(name))
-            names << name;
-    }
+    return names;
+}
+
+QStringList festivals(QDate d)
+{
+    QStringList names = namedFestivals(d);
+    if (const QString name = termName(d); !name.isEmpty() && !names.contains(name))
+        names << name;
     return names;
 }
 
@@ -173,16 +185,6 @@ bool alertMatchesEvent(const ActiveAlert& a, const Event& e)
     return a.eventDate == e.date && a.kind == e.kind && a.moon == e.moon && a.title == e.title;
 }
 
-QString termName(QDate d)
-{
-    const int i = term(d);
-    if (i < 0)
-        return {};
-    return Planner::tr("小寒|大寒|立春|雨水|惊蛰|春分|清明|谷雨|立夏|小满|芒种|夏至|小暑|大暑|立秋|处暑|白露|秋分|"
-                       "寒露|霜降|立冬|小雪|大雪|冬至")
-        .section(u'|', i, i);
-}
-
 QString weekLabel(QDate d)
 {
     const int wk = d.weekNumber();
@@ -206,6 +208,29 @@ bool valid(const Event& e)
         && e.kind <= Anniversary && (e.lead == -1 || e.lead == 0 || e.lead == 1 || e.lead == 3 || e.lead == 7);
 }
 
+bool clockLinesValid(const QString& rawTop, const QString& rawBottom)
+{
+    const auto top = rawTop.trimmed();
+    const auto bottom = rawBottom.trimmed();
+    if (top.isEmpty() || top.size() > 32 || bottom.size() > 32)
+        return false;
+    // Check both an ordinary non-holiday date (top must not collapse to empty)
+    // and a festival date (rendered text must still fit within Face's 95-char limit).
+    const std::array<QDateTime, 3> samples {
+        QDateTime::currentDateTime(),
+        QDateTime(QDate(2026, 7, 17), QTime(23, 59, 59)),
+        QDateTime(QDate(2026, 2, 17), QTime(23, 59, 59)),
+    };
+    for (const auto& sample : samples) {
+        const auto topText = Planner::clockText(sample, top);
+        const auto bottomText = Planner::clockText(sample, bottom);
+        if (topText.isEmpty() || topText.size() >= 96 || bottomText.size() >= 96
+            || topText.count(u'\n') > 2 || bottomText.count(u'\n') > 2)
+            return false;
+    }
+    return true;
+}
+
 bool validClock(const QJsonObject& o)
 {
     if (!o.value(u"enabled").isBool() || o.value(u"font").toInt(-1) < 0 || o.value(u"font").toInt(-1) > 2
@@ -219,13 +244,7 @@ bool validClock(const QJsonObject& o)
         return false;
     if (!enabled)
         return true;
-    if (top.isEmpty())
-        return false;
-    const auto sample = QDateTime::currentDateTime();
-    const auto topText = Planner::clockText(sample, top);
-    const auto bottomText = Planner::clockText(sample, bottom);
-    return !topText.isEmpty() && topText.size() < 96 && bottomText.size() < 96
-        && topText.count(u'\n') <= 2 && bottomText.count(u'\n') <= 2;
+    return clockLinesValid(top, bottom);
 }
 } // namespace
 
@@ -653,60 +672,83 @@ QString Planner::format(const QString& pattern) const
     return clockText(QDateTime::currentDateTime(), pattern);
 }
 
+QString Planner::clockPreviewNote(const QString& top, const QString& bottom) const
+{
+    return clockPreviewNoteAt(QDateTime::currentDateTime(), top, bottom);
+}
+
+bool Planner::clockLinesFit(const QString& top, const QString& bottom) const
+{
+    return clockLinesValid(top, bottom);
+}
+
+namespace {
+constexpr std::array<QStringView, 6> kClockTokens {
+    u"{lunar_short}",
+    u"{lunar}",
+    u"{festival}",
+    u"{term}",
+    u"{week}",
+    u"{n}",
+};
+
+template <typename OnFormat, typename OnToken>
+void forEachClockSegment(const QString& pattern, OnFormat&& onFormat, OnToken&& onToken)
+{
+    qsizetype pos = 0;
+    while (pos < pattern.size()) {
+        qsizetype hit = -1;
+        size_t chosen = 0;
+        for (size_t i = 0; i < kClockTokens.size(); ++i) {
+            const qsizetype idx = pattern.indexOf(kClockTokens[i], pos);
+            if (idx >= 0 && (hit < 0 || idx < hit)) {
+                hit = idx;
+                chosen = i;
+            }
+        }
+        if (hit < 0) {
+            onFormat(QStringView(pattern).mid(pos));
+            break;
+        }
+        const auto token = kClockTokens[chosen];
+        const bool quoted = hit > pos && pattern.at(hit - 1) == u'\''
+            && hit + token.size() < pattern.size() && pattern.at(hit + token.size()) == u'\'';
+        const qsizetype segEnd = quoted ? hit - 1 : hit;
+        if (segEnd > pos)
+            onFormat(QStringView(pattern).mid(pos, segEnd - pos));
+        onToken(chosen);
+        pos = hit + token.size() + (quoted ? 1 : 0);
+    }
+}
+} // namespace
+
 QString Planner::clockText(const QDateTime& now, const QString& pattern)
 {
     const QLocale loc;
     const QDate d = now.date();
     const Moon m = lunar(d);
-    struct Token {
-        QString key;
-        QString value;
+    const std::array<QString, kClockTokens.size()> values {
+        moonName(m, false),
+        moonName(m, true),
+        festival(d),
+        termName(d),
+        weekLabel(d),
+        u"\n"_s,
     };
-    const Token tokens[] = {
-        {u"{lunar_short}"_s, moonName(m, false)},
-        {u"{lunar}"_s, moonName(m, true)},
-        {u"{term}"_s, termName(d)},
-        {u"{week}"_s, weekLabel(d)},
-        {u"{n}"_s, u"\n"_s},
-    };
-    bool any = false;
+    QString result;
     bool hadEmpty = false;
     bool hadNewline = false;
-    for (const auto& t : tokens) {
-        if (pattern.contains(t.key)) {
-            any = true;
-            if (t.value.isEmpty())
+    forEachClockSegment(
+        pattern,
+        [&](QStringView segment) { result += loc.toString(now, segment); },
+        [&](size_t index) {
+            const QString& value = values[index];
+            if (value.isEmpty())
                 hadEmpty = true;
-            else if (t.value == u"\n"_s)
+            else if (value == u"\n"_s)
                 hadNewline = true;
-        }
-    }
-    if (!any)
-        return loc.toString(now, pattern);
-    QString result;
-    qsizetype pos = 0;
-    while (pos < pattern.size()) {
-        qsizetype hit = -1;
-        const Token* chosen = nullptr;
-        for (const auto& t : tokens) {
-            const qsizetype idx = pattern.indexOf(t.key, pos);
-            if (idx >= 0 && (hit < 0 || idx < hit)) {
-                hit = idx;
-                chosen = &t;
-            }
-        }
-        if (hit < 0 || !chosen) {
-            result += loc.toString(now, pattern.mid(pos));
-            break;
-        }
-        const bool quoted = hit > pos && pattern.at(hit - 1) == u'\''
-            && hit + chosen->key.size() < pattern.size() && pattern.at(hit + chosen->key.size()) == u'\'';
-        const qsizetype segEnd = quoted ? hit - 1 : hit;
-        if (segEnd > pos)
-            result += loc.toString(now, pattern.mid(pos, segEnd - pos));
-        result += chosen->value;
-        pos = hit + chosen->key.size() + (quoted ? 1 : 0);
-    }
+            result += value;
+        });
     if (hadNewline) {
         const auto rawLines = result.split(u'\n');
         QStringList cleanLines;
@@ -721,6 +763,77 @@ QString Planner::clockText(const QDateTime& now, const QString& pattern)
         result = result.simplified();
     }
     return result;
+}
+
+QString Planner::clockPreviewNoteAt(const QDateTime& now, const QString& top, const QString& bottom)
+{
+    const QString topTrimmed = top.trimmed();
+    const QString bottomTrimmed = bottom.trimmed();
+    const bool topFestival = topTrimmed.contains(u"{festival}"_s);
+    const bool bottomFestival = bottomTrimmed.contains(u"{festival}"_s);
+    const bool topTerm = topTrimmed.contains(u"{term}"_s);
+    const bool bottomTerm = bottomTrimmed.contains(u"{term}"_s);
+    const bool usesFestival = topFestival || bottomFestival;
+    const bool usesTerm = topTerm || bottomTerm;
+    if (!usesFestival && !usesTerm)
+        return {};
+    const QDate d = now.date();
+    const bool visibleToday = usesFestival ? (!festival(d).isEmpty() && (!usesTerm || !termName(d).isEmpty()))
+                                           : !termName(d).isEmpty();
+    if (visibleToday)
+        return {};
+    QDate sampleDate;
+    for (int offset = 1; offset <= 366; ++offset) {
+        const QDate candidate = d.addDays(offset);
+        const bool match = usesFestival ? !namedFestivals(candidate).isEmpty() : term(candidate) >= 0;
+        if (match) {
+            sampleDate = candidate;
+            break;
+        }
+    }
+    if (!sampleDate.isValid())
+        return {};
+    const QDateTime sample(sampleDate, now.time());
+    QStringList parts;
+    const auto appendLine = [&](const QString& pattern) {
+        const QString formatted = clockText(sample, pattern).replace(u'\n', u' ').simplified();
+        if (!formatted.isEmpty())
+            parts << formatted;
+    };
+    if (topFestival || (!usesFestival && topTerm))
+        appendLine(topTrimmed);
+    if (bottomFestival || (!usesFestival && bottomTerm))
+        appendLine(bottomTrimmed);
+    if (parts.isEmpty())
+        return {};
+    return usesFestival ? tr("节日示例：%1").arg(parts.join(u" · "_s)) : tr("节气示例：%1").arg(parts.join(u" · "_s));
+}
+
+bool Planner::clockShowsSeconds(const QString& pattern)
+{
+    bool shows = false;
+    forEachClockSegment(
+        pattern,
+        [&](QStringView segment) {
+            if (shows)
+                return;
+            bool inQuote = false;
+            for (QChar ch : segment) {
+                if (ch == u'\'') {
+                    inQuote = !inQuote;
+                } else if (!inQuote && (ch == u's' || ch == u'z')) {
+                    shows = true;
+                    return;
+                }
+            }
+        },
+        [](size_t) {});
+    return shows;
+}
+
+int Planner::clockRefreshIntervalMs(const QString& top, const QString& bottom)
+{
+    return (clockShowsSeconds(top) || clockShowsSeconds(bottom)) ? 1000 : 30000;
 }
 
 QVariantMap Planner::month() const

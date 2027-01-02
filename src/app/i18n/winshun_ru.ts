@@ -471,6 +471,10 @@
         <translation>Счетчик на метках типов</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>Упрощённые и традиционные иероглифы</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>Нечеткий поиск (FZF)</translation>
     </message>
@@ -2105,6 +2109,10 @@
     <message>
         <source>自动备份设置与收藏，一键导出迁移，或配合云备份插件同步到 WebDAV / GitHub</source>
         <translation>Автоматически сохраняйте настройки и избранное, переносите их на другой ПК или синхронизируйте в облако</translation>
+    </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>Вторая клавиша для показа в папке</translation>
     </message>
 </context>
 <context>
@@ -6563,6 +6571,14 @@
         <source>重试启动</source>
         <translation>Повторить запуск</translation>
     </message>
+    <message>
+        <source>获取授权</source>
+        <translation>Получить лицензию</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>Поддержать автора</translation>
+    </message>
 </context>
 <context>
     <name>PluginDevSection</name>
@@ -6785,6 +6801,34 @@
         <source>改名并安装</source>
         <translation>Переименовать и установить</translation>
     </message>
+    <message>
+        <source>已装的是 %1，要装的是 %2。新版本包含付费功能；不同意的话，已装的版本照常用。</source>
+        <translation>Установлена %1; версия %2 добавляет платные функции. При отказе продолжит работать текущая версия.</translation>
+    </message>
+    <message>
+        <source>含第三方付费功能</source>
+        <translation>Содержит сторонние платные функции</translation>
+    </message>
+    <message>
+        <source>下载安装本身免费；付费授权、续费与售后均由作者及外部平台负责，Win顺 不参与收款。</source>
+        <translation>Загрузка и установка бесплатны. Лицензии, продление и поддержку обеспечивает автор на внешней платформе; WinShun не принимает платежи.</translation>
+    </message>
+    <message>
+        <source>这是未审核的闭源原生插件，包含可执行程序或动态库且未公开源码。校验值只能核对下载是否完整，不代表代码安全。请自行查看作者仓库并判断是否信任；此类插件每次更新都需要确认。</source>
+        <translation>Этот непроверенный закрытый нативный плагин содержит исполняемые файлы или библиотеки без открытого исходного кода. Контрольная сумма подтверждает лишь целостность загрузки, а не безопасность кода. Проверьте репозиторий автора и решите, доверяете ли вы ему. Каждое обновление требует подтверждения.</translation>
+    </message>
+    <message>
+        <source>了解授权</source>
+        <translation>О лицензии</translation>
+    </message>
+    <message>
+        <source>打开外部页面：%1</source>
+        <translation>Открыть внешнюю страницу: %1</translation>
+    </message>
+    <message>
+        <source>查看仓库</source>
+        <translation>Репозиторий</translation>
+    </message>
 </context>
 <context>
     <name>PluginGalleryEntry</name>
@@ -6928,6 +6972,26 @@
         <source>不感兴趣：不再显示在插件库里，以后可以找回</source>
         <translation>Не интересует: больше не показывать в библиотеке плагинов, позже можно вернуть</translation>
     </message>
+    <message>
+        <source>新版本包含付费功能，更新时会先向你说明</source>
+        <translation>В новой версии появились платные функции; перед обновлением будет запрос</translation>
+    </message>
+    <message>
+        <source>获取授权</source>
+        <translation>Получить лицензию</translation>
+    </message>
+    <message>
+        <source>获取授权：%1</source>
+        <translation>Получить лицензию: %1</translation>
+    </message>
+    <message>
+        <source>赞赏作者</source>
+        <translation>Поддержать автора</translation>
+    </message>
+    <message>
+        <source>赞赏作者：%1</source>
+        <translation>Поддержать автора: %1</translation>
+    </message>
 </context>
 <context>
     <name>PluginGallerySection</name>
@@ -7032,10 +7096,6 @@
         <translation>Библиотека плагинов</translation>
     </message>
     <message>
-        <source>下载插件;安装插件;更新插件;官方插件;商店;市场;store;gallery;download;official</source>
-        <translation>скачать плагины;установить плагины;обновить плагины;официальные плагины;библиотека;магазин;маркетплейс;галерея;download;install;update;store;marketplace;gallery;official</translation>
-    </message>
-    <message>
         <source>刷新</source>
         <translation>Обновить</translation>
     </message>
@@ -7078,6 +7138,30 @@
     <message>
         <source>剩下的插件都标了不感兴趣</source>
         <translation>Остальные плагины помечены как неинтересные</translation>
+    </message>
+    <message>
+        <source>下载插件;安装插件;更新插件;官方插件;免费插件;付费插件;赞赏;商店;市场;store;gallery;download;official;free;paid;sponsor</source>
+        <translation>скачать плагин;установить плагин;обновить плагин;официальные плагины;бесплатные плагины;платные плагины;поддержать;магазин;каталог</translation>
+    </message>
+    <message>
+        <source>只看免费</source>
+        <translation>Только бесплатные</translation>
+    </message>
+    <message>
+        <source>这一类的免费插件都标了不感兴趣</source>
+        <translation>Все бесплатные плагины в этой категории скрыты</translation>
+    </message>
+    <message>
+        <source>这一类里没有免费插件</source>
+        <translation>В этой категории нет бесплатных плагинов</translation>
+    </message>
+    <message>
+        <source>免费插件都标了不感兴趣</source>
+        <translation>Все бесплатные плагины скрыты</translation>
+    </message>
+    <message>
+        <source>没有找到免费插件</source>
+        <translation>Бесплатные плагины не найдены</translation>
     </message>
 </context>
 <context>
@@ -7372,6 +7456,26 @@
     <message>
         <source>晃动找鼠标</source>
         <translation>Встряхните, чтобы найти мышь</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>Пакетная медиа-студия</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>Требуется лицензия</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>Покупка или подписка</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>Бесплатный 7-дневный пробный период со всеми функциями</translation>
+    </message>
+    <message>
+        <source>¥29 / ¥12/年</source>
+        <translation>$4.99 / $1.99/год</translation>
     </message>
 </context>
 <context>
@@ -8111,6 +8215,18 @@
         <translation>Убрать из избранного</translation>
     </message>
     <message>
+        <source>重命名</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>设置别名</source>
+        <translation>Установить псевдоним</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>Свойства</translation>
+    </message>
+    <message>
         <source>在终端中打开（Shift+点击以管理员身份）</source>
         <translation>Открыть в терминале (Shift+клик — от имени администратора)</translation>
     </message>
@@ -8327,6 +8443,22 @@
     <message>
         <source>加入收藏夹，已收藏的再点一次移除</source>
         <translation>Добавить в избранное; кликнуть по избранному снова — убрать</translation>
+    </message>
+    <message>
+        <source>重命名</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>重命名文件或文件夹，或为应用设置别名</source>
+        <translation>Переименовать файл или папку либо задать псевдоним приложения</translation>
+    </message>
+    <message>
+        <source>属性</source>
+        <translation>Свойства</translation>
+    </message>
+    <message>
+        <source>打开 Windows 属性窗口（Alt+Enter）</source>
+        <translation>Открыть окно свойств Windows (Alt+Enter)</translation>
     </message>
     <message>
         <source>显示的按钮，从左到右；拖动调整顺序，点一下取消显示</source>
@@ -9126,12 +9258,16 @@
         <translation>Общее › Хранение</translation>
     </message>
     <message>
-        <source>未开启 · 轻按修饰键后按字母直接粘贴（含第九条以后），启动器和剪贴板共用</source>
-        <translation>Отключено · Нажмите модификаторную клавишу, чтобы вставить любую строку по букве (включая строки после 9); общий с лаунчером</translation>
+        <source>未开启 · 可设为打开即按字母或数字直接粘贴（含第九条以后），启动器和剪贴板共用</source>
+        <translation>Отключено · Можно сразу открывать с вставкой по буквам или цифрам (включая строки после 9); общий с лаунчером</translation>
     </message>
     <message>
         <source>跟随数字键</source>
         <translation>То же, что клавиши чисел</translation>
+    </message>
+    <message>
+        <source>已开启（%1，打开即直达）· 启动器和剪贴板共用</source>
+        <translation>Включено (%1, сразу при открытии) · Общий с лаунчером</translation>
     </message>
     <message>
         <source>已开启（%1）· 启动器和剪贴板共用</source>
@@ -10654,8 +10790,8 @@
         <translation>Кнопки в строке</translation>
     </message>
     <message>
-        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;delete;trash;copy;terminal;button;action</source>
-        <translation>кнопка;действие;быстрая команда;настройка;порядок;удалить;мусорная корзина;корзина;случайно;скопировать;путь;терминал;предпросмотр;избранное;администратор</translation>
+        <source>按钮;快捷命令;快捷按钮;自定义;顺序;删除;垃圾桶;回收站;误删;复制;路径;终端;预览;收藏;管理员;重命名;改名;属性;delete;trash;copy;terminal;button;action;rename;properties</source>
+        <translation>кнопка;действие;быстрая команда;настройка;порядок;удалить;мусорная корзина;корзина;случайно;скопировать;путь;терминал;предпросмотр;избранное;администратор;переименовать;свойства</translation>
     </message>
     <message>
         <source>缩略图;预览;图片;照片;视频;PDF;thumbnail;preview</source>
@@ -11679,6 +11815,22 @@
         <translation>Регулярные выражения</translation>
     </message>
     <message>
+        <source>简繁体互认</source>
+        <translation>Упрощённые и традиционные иероглифы</translation>
+    </message>
+    <message>
+        <source>简体;繁体;简繁;繁简;中文;汉字;匹配</source>
+        <translation>упрощённые;традиционные;китайский;иероглифы;поиск</translation>
+    </message>
+    <message>
+        <source>搜名称时，“图书馆”和“圖書館”都能找到对方</source>
+        <translation>图书馆 и 圖書館 дают одни и те же результаты при поиске по имени</translation>
+    </message>
+    <message>
+        <source>只匹配名称，不转换文件内容。比如“发”也能找到“發”和“髮”。只找原字就加双引号。</source>
+        <translation>Только для названий. Например, по запросу 发 найдутся также 發 и 髮. Для точного поиска используйте двойные кавычки.</translation>
+    </message>
+    <message>
         <source>模糊匹配（FZF）</source>
         <translation>Нечёткий поиск (FZF)</translation>
     </message>
@@ -11851,8 +12003,8 @@
         <translation>Показать строку поиска</translation>
     </message>
     <message>
-        <source>搜索框;搜索;隐藏;关闭;输入框;打字</source>
-        <translation>строка поиска;поиск;скрыть;отключить;поле;набор текста</translation>
+        <source>搜索框;搜索;隐藏;关闭;输入框;打字;数字;1-9;快贴;直贴;quick</source>
+        <translation>строка поиска;поиск;скрыть;отключить;поле;набор текста;цифры;1-9;быстрая вставка</translation>
     </message>
     <message>
         <source>输入程序文件名，例如 KeePass.exe</source>
@@ -12019,8 +12171,8 @@
         <translation>Переворачивает список при открытии над курсором, чтобы свежая запись была ближе; при выключении всегда сверху вниз</translation>
     </message>
     <message>
-        <source>关掉后打字不再搜索；方向键、Enter 和快捷键照常可用</source>
-        <translation>При выключении ввод не фильтрует список; стрелки, Enter и клавиши работают</translation>
+        <source>关掉后打字不再搜索，可直接按 1–9 粘贴可见条目（Shift+1–9 切换纯文本或原格式）；方向键、Enter 和快捷键照常可用</source>
+        <translation>При выключении ввод не фильтрует список, а клавиши 1–9 сразу вставляют видимые записи (Shift+1–9 меняет формат); стрелки, Enter и клавиши работают</translation>
     </message>
     <message>
         <source>例如 Win+Alt+V</source>
@@ -12045,6 +12197,14 @@
     <message>
         <source>已内置 Xshell、MobaXterm、PuTTY、mintty，可补充其他终端</source>
         <translation>Встроено для Xshell, MobaXterm, PuTTY и mintty; добавьте другие терминалы здесь</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 保留格式</source>
+        <translation>Поиск скрыт: 1–9 (или %1+1–9) вставляет видимую запись; с Shift сохраняет форматирование</translation>
+    </message>
+    <message>
+        <source>已关闭搜索框：可直接按 1–9（或 %1+1–9）粘贴，加 Shift 贴纯文本</source>
+        <translation>Поиск скрыт: 1–9 (или %1+1–9) вставляет видимую запись; с Shift вставляет обычный текст</translation>
     </message>
     <message>
         <source>按 %1+1 至 9 粘贴可见条目，加 Shift 保留格式</source>
@@ -14406,6 +14566,18 @@
         <source>插件库里的相关功能</source>
         <translation>Подходящие плагины в библиотеке</translation>
     </message>
+    <message>
+        <source>打开所在位置的备用键</source>
+        <translation>Вторая клавиша для показа в папке</translation>
+    </message>
+    <message>
+        <source>打开所在文件夹;打开目录;定位;快捷键;左手;Ctrl+Enter;Ctrl+G</source>
+        <translation>расположение файла;открыть папку;показать в папке;сочетание клавиш;левая рука;Ctrl+Enter;Ctrl+G</translation>
+    </message>
+    <message>
+        <source>仅在搜索框和搜索面板中生效。可设为 Ctrl+G，不影响文件对话框跳转。Ctrl+Enter 仍可用。Backspace 清除，Esc 取消。</source>
+        <translation>Только в строке и панели поиска. Можно назначить Ctrl+G. В файловых диалогах переход по Ctrl+G сохранится. Ctrl+Enter по-прежнему работает. Backspace удаляет сочетание, Esc отменяет ввод.</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -14654,6 +14826,10 @@
         <translation>Переименовать файл или папку либо задать псевдоним приложения</translation>
     </message>
     <message>
+        <source>打开属性</source>
+        <translation>Открыть свойства</translation>
+    </message>
+    <message>
         <source>在收藏磁贴和“应用 › 收藏”里调整顺序</source>
         <translation>Изменить порядок плиток в избранном и «Приложения › Избранное»</translation>
     </message>
@@ -14856,6 +15032,10 @@
     <message>
         <source>移动窗口；要每次都开在那里，选“上次的位置”</source>
         <translation>Переместить окно; чтобы открывать всегда там, выберите «Где оно было в последний раз»</translation>
+    </message>
+    <message>
+        <source>打开所在位置</source>
+        <translation>Открыть расположение файла</translation>
     </message>
 </context>
 <context>
@@ -20794,6 +20974,30 @@
         <translation>«%1» нет места для открытия</translation>
     </message>
     <message>
+        <source>属性</source>
+        <translation>Свойства</translation>
+    </message>
+    <message>
+        <source>“%1”的属性</source>
+        <translation>Свойства «%1»</translation>
+    </message>
+    <message>
+        <source>无法打开属性</source>
+        <translation>Не удалось открыть свойства</translation>
+    </message>
+    <message>
+        <source>无法打开“%1”的属性</source>
+        <translation>Не удалось открыть свойства «%1»</translation>
+    </message>
+    <message>
+        <source>“%1”没有可以查看的属性</source>
+        <translation>У «%1» нет свойств для просмотра</translation>
+    </message>
+    <message>
+        <source>选中的项目没有可以查看的属性</source>
+        <translation>У выбранных элементов нет свойств для просмотра</translation>
+    </message>
+    <message>
         <source>已复制打开它的命令</source>
         <translation>Команда скопирована</translation>
     </message>
@@ -22274,6 +22478,86 @@
     <message>
         <source>审核状态未标注</source>
         <translation>Статус проверки не указан</translation>
+    </message>
+    <message>
+        <source>永久买断</source>
+        <translation>Разовая покупка</translation>
+    </message>
+    <message>
+        <source>按年付费</source>
+        <translation>Годовая подписка</translation>
+    </message>
+    <message>
+        <source>买断或按年</source>
+        <translation>Покупка или подписка</translation>
+    </message>
+    <message>
+        <source>含付费</source>
+        <translation>Есть платные</translation>
+    </message>
+    <message>
+        <source>含付费 · %1</source>
+        <translation>Платные · %1</translation>
+    </message>
+    <message>
+        <source>付费买断</source>
+        <translation>Платный</translation>
+    </message>
+    <message>
+        <source>付费授权</source>
+        <translation>Платный</translation>
+    </message>
+    <message>
+        <source>%1 买断</source>
+        <translation>%1 навсегда</translation>
+    </message>
+    <message>
+        <source>%1/年</source>
+        <translation>%1/год</translation>
+    </message>
+    <message>
+        <source>付费 · %1</source>
+        <translation>Платный · %1</translation>
+    </message>
+    <message>
+        <source>含付费功能</source>
+        <translation>Есть платные функции</translation>
+    </message>
+    <message>
+        <source>需购买授权</source>
+        <translation>Требуется лицензия</translation>
+    </message>
+    <message>
+        <source>未审核的闭源原生插件</source>
+        <translation>Непроверенный закрытый нативный плагин</translation>
+    </message>
+    <message>
+        <source>源码未公开（闭源）</source>
+        <translation>Исходный код закрыт</translation>
+    </message>
+    <message>
+        <source>收费：%1</source>
+        <translation>Оплата: %1</translation>
+    </message>
+    <message>
+        <source>交易与售后由作者及外部平台负责，Win顺 不参与收款</source>
+        <translation>Оплату и поддержку обеспечивает автор на внешней платформе; WinShun не принимает платежи</translation>
+    </message>
+    <message>
+        <source>每日归档免费，加密同步与批量导出需授权</source>
+        <translation>Ежедневный архив бесплатен; шифрованная синхронизация и пакетный экспорт — по лицензии</translation>
+    </message>
+    <message>
+        <source>批量音视频工坊</source>
+        <translation>Пакетная медиа-студия</translation>
+    </message>
+    <message>
+        <source>av 文件：一键批量压制、提取音轨与自定义工作流</source>
+        <translation>av файл: пакетное перекодирование, извлечение аудио и сценарии</translation>
+    </message>
+    <message>
+        <source>支持 7 天全功能免费试用</source>
+        <translation>Бесплатный 7-дневный пробный период со всеми функциями</translation>
     </message>
 </context>
 <context>
